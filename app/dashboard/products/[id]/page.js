@@ -175,6 +175,12 @@ export default function ProductViewPage() {
                 ) : (
                   <Badge className="bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300">{t("In stock")}</Badge>
                 )}
+                {product.held > 0 && (
+                  <Link href="/dashboard/orders?tab=drafts" className="block rounded-lg bg-violet-50 p-2.5 text-sm text-violet-800 hover:bg-violet-100 dark:bg-violet-950/50 dark:text-violet-300">
+                    <span className="font-semibold">{t("{0} held online", { 0: product.held })}</span>
+                    <span className="block text-xs opacity-80">{t("Promised to online orders not finalized yet - {0} free to sell.", { 0: Math.max(0, product.quantity - product.held) })}</span>
+                  </Link>
+                )}
                 <p className="text-xs text-gray-500 dark:text-gray-400">{t("Low Stock Threshold")}: {threshold}</p>
               </CardContent>
             </Card>

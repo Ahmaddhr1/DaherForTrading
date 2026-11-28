@@ -1,8 +1,9 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { connectToDB } from "@/core/platform/connectDb";
 import { respondError } from "@/core/shared/serviceError";
 import { isEnabled } from "@/modules/server";
 import { placeOrder } from "@/modules/store/service";
+import { notifyNewOrder } from "@/modules/store/notify";
 import { storeKeyRejected } from "@/modules/store/http";
 
 // POST { customer: { name, phone, address, notes }, items: [{ productId, quantity }] }
@@ -14,7 +15,16 @@ export async function POST(req) {
   if (rejected) return rejected;
   await connectToDB();
   try {
-    return NextResponse.json({ order: await placeOrder(await req.json()) }, { status: 201 });
+    const { id, ...order } = await placeOrder(await req.json());
+    // Email the shop once the buyer has their answer (doesn't slow checkout).
+    const appUrl = process.env.APP_URL || new URL(req.url).origin;
+    const alert = () => notifyNewOrder(id, appUrl);
+    try {
+      after(alert);
+    } catch {
+      alert(); // outside a request (tests): just fire it
+    }
+    return NextResponse.json({ order }, { status: 201 });
   } catch (e) {
     return respondError(e, { error: "Couldn't place the order" });
   }

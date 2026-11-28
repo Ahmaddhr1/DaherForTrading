@@ -18,6 +18,7 @@ import { useHasPermission } from "@/core/platform/useHasPermission";
 import { PhotoGallery } from "@/modules/ui/PhotoGallery";
 import { useAllProducts } from "@/modules/ui/ProductModuleFields";
 import { cn } from "@/core/shared/utils";
+import { NotificationPermissionButton } from "./OnlineOrderAlerts";
 
 const TABS = [
   ["general", "General", Globe],
@@ -525,6 +526,7 @@ export default function WebsiteSettings() {
         )}
 
         {tab === "checkout" && (
+          <>
           <Card className="shadow-sm border-gray-200 dark:border-gray-800">
             <CardHeader>
               <CardTitle className="text-lg">{t("Online orders")}</CardTitle>
@@ -542,6 +544,30 @@ export default function WebsiteSettings() {
               </Field>
             </CardContent>
           </Card>
+          <Card className="mt-4 shadow-sm border-gray-200 dark:border-gray-800">
+            <CardHeader>
+              <CardTitle className="text-lg">{t("New order alerts")}</CardTitle>
+              <CardDescription>{t("Know the moment someone orders: by email, and with a pop-up and a sound while Invento is open.")}</CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-4 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <Toggle checked={s.notify?.email !== false} onChange={(v) => set("notify.email", v)} label="Email me when an order arrives" hint="Sent to every owner with an email address on their account" />
+              </div>
+              <Field label="Also email" hint="Up to 5 addresses, separated by commas" wide>
+                <Input
+                  value={Array.isArray(s.notify?.emails) ? s.notify.emails.join(", ") : s.notify?.emails || ""}
+                  onChange={(e) => set("notify.emails", e.target.value)}
+                  placeholder="orders@example.com"
+                  inputMode="email"
+                />
+              </Field>
+              <div className="sm:col-span-2 space-y-1">
+                <NotificationPermissionButton className="inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-900" />
+                <p className="text-xs text-gray-500 dark:text-gray-400">{t("Shows a notification on this phone or computer even when Invento is in the background (while it's open in a tab).")}</p>
+              </div>
+            </CardContent>
+          </Card>
+          </>
         )}
 
         {tab === "seo" && (

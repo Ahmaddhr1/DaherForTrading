@@ -28,6 +28,7 @@ let rowIdCounter = 1;
 
 export default function EditOrderPage() {
   const t = useT();
+  const heldOf = (p) => (order?.source === "store" && order?.status === "draft" ? 0 : p?.held || 0);
   const { orderId } = useParams();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -425,7 +426,7 @@ export default function EditOrderPage() {
                         renderOption={(product) => (
                           <span>
                             {product.name}{" "}
-                            <span className="text-gray-400 dark:text-gray-500">(${getTierPrice(product, priceTier).toFixed(2)} {t("· stock:")} {product.quantity})
+                            <span className="text-gray-400 dark:text-gray-500">(${getTierPrice(product, priceTier).toFixed(2)} {t("· stock:")} {product.quantity}{product.held > 0 ? ` · ${t("{0} held online", { 0: product.held })}` : ""})
                             </span>
                           </span>
                         )}
@@ -468,6 +469,15 @@ export default function EditOrderPage() {
                           onChange={(e) => handleRowChange(row.id, "quantity", e.target.value)}
                           required
                         />
+                        {(() => {
+                          // Units promised to online orders (not finalized yet) are
+                          // still counted in stock - warn before selling them here.
+                          const prod = products.find((x) => x._id === row.productId);
+                          const held = heldOf(prod);
+                          return held > 0 && row.quantity > prod.quantity - held ? (
+                            <p className="text-xs text-violet-700 dark:text-violet-300">{t("{0} of these are held for online orders - only {1} free to sell", { 0: held, 1: Math.max(0, prod.quantity - held) })}</p>
+                          ) : null;
+                        })()}
                       </div>
 
                       <div className="space-y-2">

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { connectToDB } from "@/core/platform/connectDb";
 import Product from "@/core/products/models/Products";
+import { withHeld } from "@/core/orders/heldStock";
 
 
 export async function GET(req) {
@@ -85,7 +86,7 @@ export async function GET(req) {
 
     return NextResponse.json(
       {
-        products,
+        products: await withHeld(products),
         total,
         page,
         totalPages: Math.ceil(total / limit),

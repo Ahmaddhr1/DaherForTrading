@@ -74,11 +74,19 @@ export default function QuickSale() {
   }, [products, query, category, hasVariants]);
 
   const inCart = (id) => cart.find((l) => l.product._id === id);
+  // Units held by online orders (not finalized yet) are still in stock, but
+  // promised to someone: say so before they're sold over the counter.
+  const warnHeld = (product, quantity) => {
+    if (product.held > 0 && quantity > product.quantity - product.held) {
+      toast.warning(t("{0} of \"{1}\" held for online orders - make sure this isn't one of them", { 0: product.held, 1: product.name }));
+    }
+  };
   const add = (product, unit) => {
     if (product.quantity <= 0) {
       toast.error(t("\"{0}\" is out of stock", { 0: product.name }));
       return;
     }
+    warnHeld(product, (inCart(product._id)?.quantity || 0) + 1);
     setCart((c) => {
       const line = c.find((l) => l.product._id === product._id);
       if (line) {
@@ -102,6 +110,7 @@ export default function QuickSale() {
         if (l.product._id !== id) return [l];
         if (quantity <= 0) return [];
         const q = Math.min(quantity, l.product.quantity);
+        if (q > l.quantity) warnHeld(l.product, q);
         return [{ ...l, quantity: q, units: l.units.slice(0, q) }];
       })
     );
@@ -369,6 +378,11 @@ function Badge({ count }) {
   return <span className="absolute end-1.5 top-1.5 rounded-full bg-blue-600 px-2 py-0.5 text-xs font-bold text-white shadow">{count}</span>;
 }
 
+function HeldTag({ held }) {
+  const t = useT();
+  return <span className="w-fit rounded-full bg-violet-100 px-1.5 py-0.5 text-[10px] font-semibold text-violet-800 dark:bg-violet-950 dark:text-violet-300">{t("{0} held online", { 0: held })}</span>;
+}
+
 function ProductTile({ product, count, onClick }) {
   const t = useT();
   const out = product.quantity <= 0;
@@ -381,6 +395,7 @@ function ProductTile({ product, count, onClick }) {
         <span className="font-semibold ltr-text">{money(product.price)}</span>
         <span className={cn("text-[11px]", out ? "text-red-600" : product.quantity <= (product.lowStockThreshold ?? 0) ? "text-amber-600" : "text-gray-500")}>{out ? t("Out of stock") : t("{0} left", { 0: product.quantity })}</span>
       </span>
+      {product.held > 0 && <HeldTag held={product.held} />}
     </button>
   );
 }
@@ -388,6 +403,7 @@ function ProductTile({ product, count, onClick }) {
 function StyleTile({ card, count, onClick }) {
   const t = useT();
   const stock = card.variants.reduce((n, v) => n + (v.quantity || 0), 0);
+  const held = card.variants.reduce((n, v) => n + (v.held || 0), 0);
   const prices = card.variants.map((v) => v.price || 0);
   const min = Math.min(...prices), max = Math.max(...prices);
   const cover = card.variants.find((v) => v.img?.[0])?.img?.[0];
@@ -401,6 +417,7 @@ function StyleTile({ card, count, onClick }) {
         <span className="font-semibold ltr-text">{min === max ? money(min) : `${money(min)}+`}</span>
         <span className={cn("text-[11px]", stock ? "text-gray-500" : "text-red-600")}>{stock ? t("{0} left", { 0: stock }) : t("Out of stock")}</span>
       </span>
+      {held > 0 && <HeldTag held={held} />}
     </button>
   );
 }

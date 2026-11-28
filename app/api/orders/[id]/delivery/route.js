@@ -27,8 +27,10 @@ export async function PATCH(req, { params }) {
     }
     const order = await Order.findById(id);
     if (!order) return NextResponse.json({ message: "Order not found" }, { status: 404 });
-    if (order.status === "draft") {
-      return NextResponse.json({ message: "Finalize the draft before delivering it" }, { status: 400 });
+    // A draft (e.g. an online order being confirmed) can already be
+    // scheduled, but it only goes out once it's finalized.
+    if (order.status === "draft" && ["out_for_delivery", "delivered", "failed"].includes(deliveryStatus)) {
+      return NextResponse.json({ message: "Finalize the order before it goes out for delivery" }, { status: 400 });
     }
 
     const before = await auditView("Order", order);

@@ -1,7 +1,7 @@
 // Online store: nothing is public until published; the catalog applies
 // sales, hides what's hidden and shows the right badges; orders arrive as
 // drafts at store prices and can be finalized as paid walk-in sales.
-import { describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect, afterEach, vi } from "vitest";
 import { call, loginAs } from "./helpers";
 import { makeProduct } from "./fixtures";
 import Order from "@/core/orders/models/Orders";
@@ -11,6 +11,15 @@ import { GET as catalog } from "@/app/api/public/store/route";
 import { POST as placeOrder } from "@/app/api/public/store/orders/route";
 import { GET as getSettings, PUT as saveSettings } from "@/app/api/modules/store/route";
 import { PUT as finalize } from "@/app/api/orders/[id]/finalize/route";
+import { GET as productById } from "@/app/api/products/[id]/route";
+import { GET as allProducts } from "@/app/api/products/route";
+import { GET as newOrders } from "@/app/api/modules/store/new-orders/route";
+import Admin from "@/core/platform/models/Admin";
+import { notifyNewOrder } from "@/modules/store/notify";
+
+// No real email in tests: record what would be sent.
+const sent = vi.hoisted(() => []);
+vi.mock("@/core/platform/mailer", () => ({ sendNewOrderEmail: async (msg) => sent.push(msg), sendOtpEmail: async () => {}, sendBackupEmail: async () => {} }));
 
 afterEach(() => {
   delete process.env.STORE_KEY;
@@ -76,7 +85,13 @@ describe("online store", () => {
     expect(ok.body.order.total).toBe(910); // 2 x (500 - 50) + delivery 10 - the browser's price is ignored
     const draft = await Order.findOne({ source: "store" }).sort({ createdAt: -1 });
     expect(draft).toMatchObject({ status: "draft", customerNameText: "Maya", contactPhone: "+961 70 123 456", contactAddress: "Jounieh", deliveryAddress: "Jounieh" });
-    expect((await Product.findById(sofa._id)).quantity).toBe(3); // nothing reserved yet
+    expect((await Product.findById(sofa._id)).quantity).toBe(3); // stock moves only when finalized...
+    loginAs(null);
+    const held = (await call(catalog)).body.products.find((p) => p.name === "Sofa");
+    expect(held.inStock).toBe(true); // ...but the store holds the 2 ordered: only 1 left to sell
+    const second = await call(placeOrder, { body: { customer: { name: "Rami", phone: "70 999 888" }, items: [{ productId: sofa._id, quantity: 2 }] } });
+    expect(second.status).toBe(400);
+    expect(second.body.error).toMatch(/Only 1 left/);
 
     const before = await dailyClosing(...today());
     loginAs("owner");
@@ -87,5 +102,58 @@ describe("online store", () => {
     expect((await Product.findById(sofa._id)).quantity).toBe(1);
     const after = await dailyClosing(...today());
     expect(after.collected - before.collected).toBe(910);
+  });
+
+  it("the last piece can only be ordered once; finalizing from the order's phone links or creates the customer", async () => {
+    const vase = await makeProduct({ name: "Vase", price: 30, initialPrice: 10, quantity: 1 });
+    loginAs("owner");
+    await call(saveSettings, { method: "PUT", body: { published: true, hiddenIds: [], sales: [], checkout: { enabled: true, deliveryFee: 0 } } });
+    loginAs(null);
+    expect((await call(placeOrder, { body: { customer: { name: "Lina Haddad", phone: "03 123 456" }, items: [{ productId: vase._id, quantity: 1 }] } })).status).toBe(201);
+    const late = await call(placeOrder, { body: { customer: { name: "Omar", phone: "71 222 333" }, items: [{ productId: vase._id, quantity: 1 }] } });
+    expect(late.status).toBe(400);
+    expect(late.body.error).toMatch(/sold out/);
+    expect((await call(catalog)).body.products.find((p) => p.name === "Vase").inStock).toBe(false);
+
+    const draft = await Order.findOne({ customerNameText: "Lina Haddad" });
+    loginAs("owner");
+    const res = await call(finalize, { method: "PUT", params: { id: draft._id }, body: { customerFromContact: true } });
+    expect(res.status).toBe(200);
+    const done = await Order.findById(draft._id).populate("customer");
+    expect(done.status).toBe("pending");
+    expect(done.customer).toMatchObject({ fullName: "Lina Haddad", phoneNumber: 3123456, debt: 30 });
+    expect((await Product.findById(vase._id)).quantity).toBe(0);
+  });
+
+  it("the app shows held units, counts waiting online orders, and emails the owners", async () => {
+    const rug = await makeProduct({ name: "Rug", price: 200, initialPrice: 90, quantity: 3 });
+    await Admin.create({ adminname: "boss", password: "x".repeat(20), role: "owner", email: "boss@example.com" });
+    await Admin.create({ adminname: "clerk", password: "x".repeat(20), role: "employee", email: "clerk@example.com" });
+    loginAs("owner");
+    await call(saveSettings, { method: "PUT", body: { published: true, hiddenIds: [], sales: [], checkout: { enabled: true, deliveryFee: 0 }, notify: { email: true, emails: "orders@example.com, BOSS@example.com" } } });
+    expect((await call(saveSettings, { method: "PUT", body: { notify: { emails: "not-an-email" } } })).status).toBe(400);
+
+    const before = (await call(newOrders)).body.count;
+    loginAs(null);
+    const ok = await call(placeOrder, { body: { customer: { name: "Nour", phone: "70 111 222", address: "Achrafieh" }, items: [{ productId: rug._id, quantity: 2 }] } });
+    expect(ok.status).toBe(201);
+    expect(ok.body.order.id).toBeUndefined(); // the store only gets the number and total
+
+    loginAs("owner");
+    expect((await call(productById, { params: { id: rug._id } })).body).toMatchObject({ quantity: 3, held: 2 });
+    expect((await call(allProducts)).body.find((p) => p.name === "Rug").held).toBe(2);
+    const waiting = (await call(newOrders)).body;
+    expect(waiting.count).toBe(before + 1);
+    expect(waiting.latest[0]).toMatchObject({ name: "Nour", total: 400 });
+
+    sent.length = 0;
+    const draft = await Order.findOne({ customerNameText: "Nour" });
+    expect(await notifyNewOrder(draft._id, "https://shop-admin.example.com/")).toEqual({ sent: 2 });
+    expect(sent[0].to).toBe("boss@example.com, orders@example.com"); // owners (not employees) + extra, no duplicates
+    expect(sent[0]).toMatchObject({ name: "Nour", total: 400, link: `https://shop-admin.example.com/dashboard/orders/${draft._id}` });
+    expect(sent[0].lines).toEqual([{ name: "Rug", quantity: 2, amount: 400 }]);
+
+    await call(saveSettings, { method: "PUT", body: { notify: { email: false } } });
+    expect(await notifyNewOrder(draft._id, "https://x")).toEqual({ sent: 0 });
   });
 });

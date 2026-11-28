@@ -6,6 +6,7 @@ import StoreSettings from "./models/StoreSettings";
 import Product from "@/core/products/models/Products";
 import Category from "@/core/products/models/Category";
 import Order from "@/core/orders/models/Orders";
+import { heldStock } from "@/core/orders/heldStock";
 import AppSettings from "@/core/settings/models/AppSettings";
 import { priceOrderItems, PricingError } from "@/core/orders/orderPricing";
 import { ServiceError } from "@/core/shared/serviceError";
@@ -123,6 +124,17 @@ export async function updateSettings(input) {
     });
     set("pages", list);
   }
+  if (s.notify) {
+    if (s.notify.email !== undefined) set("notify.email", !!s.notify.email);
+    if (s.notify.emails !== undefined) {
+      const list = (Array.isArray(s.notify.emails) ? s.notify.emails : String(s.notify.emails).split(/[\s,;]+/))
+        .map((e) => String(e).trim().toLowerCase())
+        .filter(Boolean);
+      const badEmail = list.find((e) => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e));
+      if (badEmail) throw bad(`"${badEmail}" isn't an email address`);
+      set("notify.emails", [...new Set(list)].slice(0, 5));
+    }
+  }
   if (s.checkout) {
     if (s.checkout.enabled !== undefined) set("checkout.enabled", !!s.checkout.enabled);
     if (s.checkout.note !== undefined) set("checkout.note", str(s.checkout.note, 300));
@@ -205,14 +217,15 @@ function publicProduct(p, ctx) {
   const groupId = variant?.group ? String(variant.group) : null;
   const compareAt = onSale ? money(p.price) : Number(catalog.compareAtPrice) > price ? money(catalog.compareAtPrice) : null;
   const madeToOrder = !!p.extra?.furniture?.madeToOrder;
-  const inStock = p.quantity > 0 || madeToOrder;
-  const low = p.quantity > 0 && p.quantity <= (p.lowStockThreshold ?? 0);
+  const qty = available(p, ctx);
+  const inStock = qty > 0 || madeToOrder;
+  const low = qty > 0 && qty <= (p.lowStockThreshold ?? 0);
   const age = (Date.now() - new Date(p.createdAt).getTime()) / 864e5;
   const isNew = settings.newIds.includes(String(p._id)) || (groupId && settings.newIds.includes(groupId)) || (settings.newDays > 0 && age <= settings.newDays);
   const badges = [];
   if (settings.badges.sale && onSale) badges.push("sale");
   if (settings.badges.new && isNew) badges.push("new");
-  if (settings.badges.madeToOrder && madeToOrder && p.quantity <= 0) badges.push("madeToOrder");
+  if (settings.badges.madeToOrder && madeToOrder && qty <= 0) badges.push("madeToOrder");
   if (settings.badges.lowStock && low) badges.push("lowStock");
   if (!inStock) badges.push("soldOut");
   const details = detailRows(p);
@@ -231,7 +244,7 @@ function publicProduct(p, ctx) {
     onSale,
     saleEnds,
     inStock,
-    stockLeft: settings.showStockLeft && low ? p.quantity : null,
+    stockLeft: settings.showStockLeft && low ? qty : null,
     madeToOrder,
     leadTimeDays: p.extra?.furniture?.leadTimeDays || null,
     badges,
@@ -250,14 +263,23 @@ function publicProduct(p, ctx) {
   };
 }
 
+// Stock held by online orders that are still drafts (see core/orders/heldStock.js).
+export async function reservedStock() {
+  return heldStock();
+}
+
+const available = (p, ctx) => Math.max(0, (Number(p.quantity) || 0) - (ctx.reserved?.get(String(p._id)) || 0));
+
 async function context(settings) {
-  const [hexes, cats, groups] = await Promise.all([
+  const [reserved, hexes, cats, groups] = await Promise.all([
+    reservedStock(),
     variantHexes(),
     Category.find({}).select("name").lean(),
     ProductGroup.find({}).select("name").lean().catch(() => []),
   ]);
   return {
     settings,
+    reserved,
     sales: activeSales(settings),
     hexes,
     categories: new Map(cats.map((c) => [String(c._id), c])),
@@ -322,6 +344,16 @@ function autoLayout() {
 
 // ---- Online orders ---------------------------------------------------------
 
+// Open online orders (drafts from the store) for the dashboard's alerts and
+// badges: how many are waiting, and the newest few.
+export async function openOnlineOrders() {
+  const [count, latest] = await Promise.all([
+    Order.countDocuments({ source: "store", status: "draft" }),
+    Order.find({ source: "store", status: "draft" }).sort({ createdAt: -1 }).limit(5).select("customerNameText total createdAt").lean(),
+  ]);
+  return { count, latest: latest.map((o) => ({ id: String(o._id), name: o.customerNameText, total: money(o.total), createdAt: o.createdAt })) };
+}
+
 const PHONE = /^[+\d][\d\s()-]{5,29}$/;
 
 export async function placeOrder(input) {
@@ -347,8 +379,14 @@ export async function placeOrder(input) {
     const p = await Product.findOne({ $and: [{ _id: it.productId }, visibleFilter(settings)] }).lean();
     if (!p) throw bad("A product in your cart is no longer available.");
     const pub = publicProduct(p, ctx);
-    if (!pub.madeToOrder && p.quantity < qty) throw bad(p.quantity > 0 ? `Only ${p.quantity} left of "${p.name}".` : `"${p.name}" is sold out.`);
-    lines.push({ productId: p._id, quantity: qty, price: pub.price });
+    const left = available(p, ctx);
+    if (!pub.madeToOrder && left < qty) throw bad(left > 0 ? `Only ${left} left of "${p.name}".` : `"${p.name}" is sold out.`);
+    lines.push({ productId: p._id, quantity: qty, price: pub.price, stock: pub.madeToOrder ? null : p.quantity, name: p.name });
+  }
+  const held = lines.filter((l) => l.stock != null).map((l) => ({ id: String(l.productId), stock: l.stock, name: l.name }));
+  for (const l of lines) {
+    delete l.stock;
+    delete l.name;
   }
   if (settings.checkout.deliveryFee > 0) lines.push({ isCustom: true, name: "Delivery", quantity: 1, price: settings.checkout.deliveryFee });
 
@@ -376,5 +414,15 @@ export async function placeOrder(input) {
     status: "draft",
     profit: priced.profit,
   });
-  return { number: String(order._id).slice(-6).toUpperCase(), total: money(order.total) };
+  // Two buyers checking out the last piece at the same moment: whoever's
+  // order made it go over gives way.
+  if (held.length) {
+    const now = await reservedStock();
+    const over = held.find((h) => (now.get(h.id) || 0) > h.stock);
+    if (over) {
+      await Order.deleteOne({ _id: order._id });
+      throw bad(`"${over.name}" just sold out - please update your cart.`);
+    }
+  }
+  return { id: String(order._id), number: String(order._id).slice(-6).toUpperCase(), total: money(order.total) };
 }

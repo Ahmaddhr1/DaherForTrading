@@ -26,7 +26,7 @@ export default function DeliveryPanel({ order }) {
   const [person, setPerson] = useState(order.deliveryPerson || "");
   const [date, setDate] = useState(dayValue(order.deliveryDate));
   const [slot, setSlot] = useState(order.deliverySlot || "");
-  const [address, setAddress] = useState(order.deliveryAddress || "");
+  const [address, setAddress] = useState(order.deliveryAddress || order.contactAddress || "");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -34,8 +34,8 @@ export default function DeliveryPanel({ order }) {
     setPerson(order.deliveryPerson || "");
     setDate(dayValue(order.deliveryDate));
     setSlot(order.deliverySlot || "");
-    setAddress(order.deliveryAddress || "");
-  }, [order.deliveryStatus, order.deliveryPerson, order.deliveryDate, order.deliverySlot, order.deliveryAddress]);
+    setAddress(order.deliveryAddress || order.contactAddress || "");
+  }, [order.deliveryStatus, order.deliveryPerson, order.deliveryDate, order.deliverySlot, order.deliveryAddress, order.contactAddress]);
 
   const { data: people } = useQuery({
     queryKey: ["delivery-people"],
@@ -44,14 +44,15 @@ export default function DeliveryPanel({ order }) {
     staleTime: 60_000,
   });
 
-  if (order.status === "draft") return null;
+  // A draft can be scheduled while it's being confirmed; it goes out once finalized.
+  const isDraft = order.status === "draft";
   const info = deliveryInfo(order.deliveryStatus);
   const dirty =
     status !== (order.deliveryStatus || "") ||
     person.trim() !== (order.deliveryPerson || "") ||
     date !== dayValue(order.deliveryDate) ||
     slot.trim() !== (order.deliverySlot || "") ||
-    address.trim() !== (order.deliveryAddress || "");
+    address.trim() !== (order.deliveryAddress || order.contactAddress || "");
 
   const save = async () => {
     setSaving(true);
@@ -95,7 +96,7 @@ export default function DeliveryPanel({ order }) {
                 className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm dark:bg-gray-900"
               >
                 <option value="">{t("No delivery")}</option>
-                {DELIVERY_STATUSES.map((s) => (
+                {DELIVERY_STATUSES.filter((s) => !isDraft || s.value === "preparing").map((s) => (
                   <option key={s.value} value={s.value}>{t(s.label)}</option>
                 ))}
               </select>
@@ -124,6 +125,7 @@ export default function DeliveryPanel({ order }) {
               <Label htmlFor="delivery-address" className="text-xs">{t("Delivery address")}</Label>
               <textarea id="delivery-address" rows={2} value={address} maxLength={300} onChange={(e) => setAddress(e.target.value)} placeholder={t("Street, building, floor - and any notes for the driver")} className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm dark:bg-input/30" />
             </div>
+            {isDraft && <p className="text-xs text-gray-500 dark:text-gray-400">{t("You can plan the delivery now - it can go out once the order is finalized.")}</p>}
             <Button onClick={save} disabled={!dirty || saving} className="w-full flex items-center gap-2" data-keep-label>
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
               {t("Save delivery")}

@@ -25,6 +25,7 @@ import { ProductModuleFields } from "@/modules/ui/ProductModuleFields";
 import { PhotoGallery } from "@/modules/ui/PhotoGallery";
 import StockAdjustments from "../StockAdjustments";
 import { useHasPermission } from "@/core/platform/useHasPermission";
+import { shrinkImage } from "@/core/shared/shrinkImage";
 
 const fetchProduct = async (id) => {
   const res = await axios.get(`/api/products/${id}`);
@@ -147,7 +148,7 @@ const EditProductPage = () => {
         img = photos;
       } else if (imageFile) {
         const uploadData = new FormData();
-        uploadData.append("file", imageFile);
+        uploadData.append("file", await shrinkImage(imageFile));
         const { data: uploadResult } = await axios.post("/api/products/upload-image", uploadData);
         img = [uploadResult.url];
       } else if (imageRemoved) {

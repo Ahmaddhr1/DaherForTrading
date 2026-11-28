@@ -102,3 +102,54 @@ export async function sendOtpEmail({ to, adminname, code }) {
       : [],
   });
 }
+
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+// "New online order" alert for the shop: who ordered, what, the total, and
+// a button straight to the order in Invento.
+export async function sendNewOrderEmail({ to, shopName, number, name, phone, address, notes, lines, total, link }) {
+  const transport = getTransporter();
+  const money = (n) => `$${Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const rows = lines
+    .map((l) => `<tr><td style="padding:8px 0;color:#141413;font-size:14px;">${esc(l.quantity)} × ${esc(l.name)}</td><td style="padding:8px 0;text-align:right;color:#141413;font-size:14px;white-space:nowrap;">${money(l.amount)}</td></tr>`)
+    .join("");
+  await transport.sendMail({
+    from: senderAddress(),
+    to,
+    subject: `New online order #${number} - ${name} - ${money(total)}`,
+    text: [
+      `New online order #${number}${shopName ? ` on ${shopName}` : ""}`,
+      "",
+      `${name} · ${phone}`,
+      address ? `Address: ${address}` : null,
+      notes ? `Note: ${notes}` : null,
+      "",
+      ...lines.map((l) => `${l.quantity} x ${l.name} - ${money(l.amount)}`),
+      `Total: ${money(total)}`,
+      "",
+      `Open it in Invento: ${link}`,
+    ]
+      .filter((x) => x !== null)
+      .join("\n"),
+    html: `
+      <div style="font-family:Arial,Helvetica,sans-serif;background:#f4f3ee;padding:28px 14px;">
+        <div style="max-width:480px;margin:0 auto;background:#fff;border-radius:14px;overflow:hidden;border:1px solid #e6e3d9;">
+          <div style="background:#141413;padding:20px 24px;color:#fff;">
+            <div style="font-size:12px;letter-spacing:.12em;text-transform:uppercase;opacity:.7;">${esc(shopName || "Invento")}</div>
+            <div style="font-size:20px;font-weight:bold;margin-top:6px;">New online order #${esc(number)}</div>
+          </div>
+          <div style="padding:22px 24px;">
+            <p style="margin:0;font-size:16px;font-weight:bold;color:#141413;">${esc(name)}</p>
+            <p style="margin:4px 0 0;font-size:14px;color:#55544f;">${esc(phone)}</p>
+            ${address ? `<p style="margin:4px 0 0;font-size:14px;color:#55544f;">${esc(address)}</p>` : ""}
+            ${notes ? `<p style="margin:10px 0 0;font-size:14px;color:#55544f;background:#f4f3ee;border-radius:8px;padding:8px 10px;">${esc(notes)}</p>` : ""}
+            <table style="width:100%;border-collapse:collapse;margin-top:16px;border-top:1px solid #e6e3d9;">${rows}
+              <tr><td style="padding:12px 0 0;border-top:1px solid #e6e3d9;font-weight:bold;font-size:16px;color:#141413;">Total</td><td style="padding:12px 0 0;border-top:1px solid #e6e3d9;text-align:right;font-weight:bold;font-size:16px;color:#141413;">${money(total)}</td></tr>
+            </table>
+            <a href="${esc(link)}" style="display:block;margin-top:22px;background:#d97757;color:#fff;text-decoration:none;text-align:center;font-weight:bold;font-size:15px;padding:13px;border-radius:999px;">Open the order</a>
+            <p style="margin:14px 0 0;font-size:12px;color:#8a8984;text-align:center;">The items are held for this buyer until you finalize or delete the order.</p>
+          </div>
+        </div>
+      </div>`,
+  });
+}

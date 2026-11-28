@@ -14,6 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { useModules } from "../ModulesProvider";
 import { useOptionLists, ListSelect, ChipPicker, visibleValues } from "./lists";
+import { shrinkImage } from "@/core/shared/shrinkImage";
 
 const textareaCls =
   "w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] dark:bg-input/30";
@@ -290,7 +291,7 @@ function FilesInput({ value, onChange, max, accept = "application/pdf" }) {
     for (const file of list) {
       try {
         const fd = new FormData();
-        fd.append("file", file);
+        fd.append("file", await shrinkImage(file));
         const { data } = await axios.post("/api/modules/files", fd);
         added.push({ name: data.name, url: data.url });
       } catch (e) {

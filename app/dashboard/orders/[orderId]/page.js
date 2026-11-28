@@ -1,7 +1,8 @@
 "use client";
-import { t } from "@/core/shared/i18n";
+// One order, in full: who it's for (with WhatsApp / call), every item,
+// the totals, and what can be done next - finish a draft, record a
+// payment, open the invoice.
 import { useT } from "@/core/shared/i18n/LangProvider";
-
 import { useParams, useRouter } from "next/navigation";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
@@ -9,343 +10,424 @@ import { useEffect, useState } from "react";
 import { toast } from "@/core/shared/i18n/toast";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { FormSkeleton } from "@/components/ui/skeleton-patterns";
-import { Loader2, CheckCircle, PencilLine, Trash2 } from "lucide-react";
+import { Modal } from "@/components/ui/modal";
+import { Loader2, CheckCircle, PencilLine, Trash2, FileText, Phone, MapPin, StickyNote, UserPlus, Users, Banknote, ChevronRight, Globe } from "lucide-react";
 import Link from "next/link";
 import OrderCustomerName from "../components/OrderCustomerName";
+import DeliveryPanel from "@/components/DeliveryPanel";
+import LinkCustomerModal from "../components/LinkCustomerModal";
+import { OrderStatusBadge } from "../components/OrderCard";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useHasPermission } from "@/core/platform/useHasPermission";
+import { useSettings } from "@/core/shared/currency";
+import { whatsappLink } from "@/core/shared/phone";
+import { orderNumber } from "@/core/orders/orderNumber";
+import { dateLocale } from "@/core/shared/i18n";
+
+const money = (n) => `$${Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+const WhatsAppIcon = (p) => (
+  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" {...p}>
+    <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z" />
+  </svg>
+);
+
+// The message the shop sends the buyer: every item, the delivery line and
+// the total, ready to confirm in one tap.
+function orderMessage(order, { businessName, t }) {
+  const name = order.customer?.fullName || order.customerNameText || "";
+  const lines = (order.products || []).map((p) => {
+    const line = Number(p.price) * Number(p.quantity) - Number(p.discount || 0);
+    return p.isCustom && /^delivery$/i.test(p.name) ? `${t("Delivery")}: ${money(line)}` : `• ${p.quantity} × ${p.name} - ${money(line)}`;
+  });
+  return [
+    t("Hello {0}, thank you for your order #{1}{2}!", { 0: name, 1: orderNumber(order._id), 2: businessName ? ` ${t("from")} ${businessName}` : "" }).replace(/\s+,/, ","),
+    "",
+    ...lines,
+    "",
+    `${t("Total")}: ${money(order.total)}`,
+    order.deliveryAddress || order.contactAddress ? `${t("Delivery address")}: ${order.deliveryAddress || order.contactAddress}` : null,
+    "",
+    t("Please reply to confirm, and tell us a good time for delivery."),
+  ]
+    .filter((x) => x !== null)
+    .join("\n");
+}
 
 export default function OrderDetailsPage() {
   const t = useT();
   const { orderId } = useParams();
   const queryClient = useQueryClient();
-  const [amountPaid, setAmountPaid] = useState("");
   const router = useRouter();
+  const [amountPaid, setAmountPaid] = useState("");
+  const [confirmAction, setConfirmAction] = useState(null); // payment | finalize | walkin | contact
+  const [chooseOpen, setChooseOpen] = useState(false);
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [deleteDraftOpen, setDeleteDraftOpen] = useState(false);
   const { hasPermission: canFinalizeOrders } = useHasPermission("canFinalizeOrders");
+  const { data: settings } = useSettings();
 
-  const {
-    data: order,
-    isLoading,
-    error,
-  } = useQuery({
+  const { data: order, isLoading, error } = useQuery({
     queryKey: ["order", orderId],
-    queryFn: async () => {
-      const res = await axios.get(`/api/orders/${orderId}`);
-      return res.data;
-    },
+    queryFn: async () => (await axios.get(`/api/orders/${orderId}`)).data,
     enabled: !!orderId,
   });
 
-  const remainingBalance = order
-    ? order.remainingBalance ?? order.total - (order.amountpaid || 0)
-    : 0;
+  const remainingBalance = order ? order.remainingBalance ?? order.total - (order.amountpaid || 0) : 0;
 
-  // Default the payment amount to the full remaining balance, like the normal payments flow.
   useEffect(() => {
-    if (order && order.status !== "paid") {
-      setAmountPaid(remainingBalance > 0 ? String(remainingBalance) : "");
-    }
+    if (order && order.status !== "paid") setAmountPaid(remainingBalance > 0 ? String(remainingBalance) : "");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [order?._id, remainingBalance]);
 
-  const mutation = useMutation({
-    mutationFn: async (amount) => {
-      const res = await axios.put(`/api/orders/${orderId}/paritallypaid`, {
-        amountpaid: Number(amount),
-      });
-      return res.data;
-    },
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: ["order", orderId] });
+    queryClient.invalidateQueries({ queryKey: ["orders"] });
+    queryClient.invalidateQueries({ queryKey: ["customer-orders"] });
+    queryClient.invalidateQueries({ queryKey: ["customers"] });
+  };
+
+  const payment = useMutation({
+    mutationFn: async (amount) => (await axios.put(`/api/orders/${orderId}/paritallypaid`, { amountpaid: Number(amount) })).data,
     onSuccess: (data) => {
       toast.success(data.message || "Payment recorded");
-      queryClient.invalidateQueries({ queryKey: ["order", orderId] });
+      refresh();
       queryClient.invalidateQueries({ queryKey: ["payments-history"] });
-      queryClient.invalidateQueries({ queryKey: ["customers"] });
       setAmountPaid("");
       router.replace("/dashboard/customers/" + order?.customer?._id);
     },
-    onError: (err) => {
-      toast.error(err.response?.data?.error || "Failed to update payment");
-    },
+    onError: (err) => toast.error(err.response?.data?.error || "Failed to update payment"),
   });
 
-  const [confirmAction, setConfirmAction] = useState(null); // "payment" | "finalize" | null
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (!amountPaid || Number(amountPaid) <= 0) return toast.error("Please enter a valid amount");
-    setConfirmAction("payment");
-  };
-
-  const finalizeMutation = useMutation({
-    mutationFn: async (asWalkIn = false) => {
-      const res = await axios.put(`/api/orders/${orderId}/finalize`, asWalkIn ? { asWalkIn: true } : {});
-      return res.data;
-    },
+  const finalize = useMutation({
+    mutationFn: async (body) => (await axios.put(`/api/orders/${orderId}/finalize`, body || {})).data,
     onSuccess: () => {
       toast.success("Order finalized!");
-      queryClient.invalidateQueries({ queryKey: ["order", orderId] });
-      queryClient.invalidateQueries({ queryKey: ["customer-orders"] });
-      queryClient.invalidateQueries({ queryKey: ["customer", order?.customer?._id] });
+      setChooseOpen(false);
+      refresh();
     },
-    onError: (err) => {
-      toast.error(err.response?.data?.message || "Failed to finalize order");
-    },
+    onError: (err) => toast.error(err.response?.data?.message || "Failed to finalize order"),
   });
 
-  const deleteDraftMutation = useMutation({
-    mutationFn: async () => {
-      const res = await axios.delete(`/api/orders/${orderId}`);
-      return res.data;
-    },
+  const deleteDraft = useMutation({
+    mutationFn: async () => (await axios.delete(`/api/orders/${orderId}`)).data,
     onSuccess: () => {
       toast.success("Draft deleted");
       router.push(order?.customer?._id ? `/dashboard/customers/${order.customer._id}` : "/dashboard/orders");
     },
-    onError: (err) => {
-      toast.error(err.response?.data?.message || "Failed to delete draft");
-    },
+    onError: (err) => toast.error(err.response?.data?.message || "Failed to delete draft"),
   });
-
-  const handleFinalize = () => {
-    setConfirmAction("finalize");
-  };
 
   const confirmProceed = () => {
     const action = confirmAction;
     setConfirmAction(null);
-    if (action === "payment") mutation.mutate(amountPaid);
-    if (action === "finalize") finalizeMutation.mutate(false);
-    if (action === "walkin") finalizeMutation.mutate(true);
-  };
-
-  const [deleteDraftOpen, setDeleteDraftOpen] = useState(false);
-
-  const handleDeleteDraft = () => setDeleteDraftOpen(true);
-
-  const confirmDeleteDraft = () => {
-    deleteDraftMutation.mutate(undefined, { onSuccess: () => setDeleteDraftOpen(false) });
+    if (action === "payment") payment.mutate(amountPaid);
+    if (action === "finalize") finalize.mutate({});
+    if (action === "walkin") finalize.mutate({ asWalkIn: true });
+    if (action === "contact") finalize.mutate({ customerFromContact: true });
   };
 
   if (isLoading) {
     return (
-      <div className="max-w-xl mx-auto p-6 space-y-6">
-        <Skeleton className="h-8 w-64 mx-auto" />
-        <Card>
-          <CardContent className="space-y-4 py-6">
-            <Skeleton className="h-4 w-40" />
-            <Skeleton className="h-4 w-32" />
-            <Skeleton className="h-4 w-36" />
-            <Skeleton className="h-6 w-24" />
-            <FormSkeleton fields={1} />
-          </CardContent>
-        </Card>
+      <div className="max-w-2xl mx-auto p-4 sm:p-6 space-y-4">
+        <Skeleton className="h-8 w-56" />
+        <Skeleton className="h-28 w-full" />
+        <Skeleton className="h-64 w-full" />
       </div>
     );
   }
-  if (error)
-    return (<p className="text-center text-red-500 mt-10">{t("Error loading order")}</p>);
+  if (error || !order) return <p className="text-center text-red-500 mt-10">{t("Error loading order")}</p>;
+
+  const cc = settings?.phoneCountryCode || "961";
+  const phone = order.contactPhone || (order.customer?.phoneNumber ? String(order.customer.phoneNumber) : "");
+  const address = order.deliveryAddress || order.contactAddress;
+  const wa = phone ? whatsappLink(phone, orderMessage(order, { businessName: settings?.businessName, t }), cc) : null;
+  const created = new Date(order.createdAt);
+  const subtotal = (order.products || []).reduce((s, p) => s + Number(p.price) * Number(p.quantity), 0);
+  const isDraft = order.status === "draft";
+  const canFromContact = !order.customer && order.customerNameText && order.contactPhone;
 
   const paymentAmount = parseFloat(amountPaid) || 0;
   const remainingAfterPayment = Math.max(0, remainingBalance - paymentAmount);
   const isValidAmount = paymentAmount > 0 && paymentAmount <= remainingBalance;
 
   return (
-    <div className="max-w-xl mx-auto p-6 space-y-6">
-      <h1 className="text-2xl font-semibold text-center">
-        {t("Payment for Order #")}{orderId?.slice(-6).toUpperCase()}
-      </h1>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">{t("Order Summary")}</CardTitle>
-          <CardDescription>
-            <OrderCustomerName order={order} />
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-1">
-            <p>
-              <span className="font-medium">{t("Total:")}</span> $
-              {order.total.toFixed(2)}
-            </p>
-            <p>
-              <span className="font-medium">{t("Paid:")}</span> $
-              {order.amountpaid?.toFixed(2) || 0}
-            </p>
-            <p>
-              <span className="font-medium">{t("Remaining:")}</span> $
-              {remainingBalance.toFixed(2)}
-            </p>
-            <p>
-              <span className="font-medium">{t("Status:")}</span>
-              <span
-                className={`ms-1 px-2 py-1 rounded-full text-sm ${
-                  order.status === "paid"
-                    ? "bg-green-100 dark:bg-green-900/30 text-green-700"
-                    : order.status === "partiallyPaid"
-                    ? "bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700"
-                    : order.status === "draft"
-                    ? "bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300"
-                    : "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300"
-                }`}
-              >
-                {t(order.status)}
+    <div className="max-w-2xl mx-auto p-4 sm:p-6 space-y-4">
+      {/* Header */}
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold">
+            {t("Order")} <span className="font-mono">#{orderNumber(order._id)}</span>
+          </h1>
+          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+            {created.toLocaleDateString(dateLocale())} · {created.toLocaleTimeString(dateLocale() || [], { hour: "2-digit", minute: "2-digit" })}
+            {order.source === "store" && (
+              <span className="ms-2 inline-flex items-center gap-1 text-violet-600 dark:text-violet-400">
+                <Globe className="h-3.5 w-3.5" /> {t("From your online store")}
               </span>
-            </p>
+            )}
+          </p>
+        </div>
+        <OrderStatusBadge status={order.status} />
+      </div>
+
+      {/* Customer */}
+      <Card>
+        <CardContent className="p-4 space-y-3">
+          <div className="font-semibold text-gray-900 dark:text-gray-100">
+            <OrderCustomerName order={{ ...order, contactPhone: undefined }} />
           </div>
-
-          {order.status === "pending" && (
-            <Link href={`/dashboard/orders/${orderId}/edit`}>
-              <Button variant="outline" className="w-full flex items-center gap-2">
-                <PencilLine className="h-4 w-4" />
-                {t("Update Order")}
-              </Button>
-            </Link>
-          )}
-
-          {order.status === "draft" && (
-            <div className="space-y-3">
-              <p className="text-sm text-gray-600 dark:text-gray-400 text-center">
-                {t(
-                  "This is a draft - it hasn't been finalized yet, so stock and the customer's debt haven't been affected."
-                )}
+          <div className="space-y-1.5 text-sm text-gray-600 dark:text-gray-300">
+            {phone && (
+              <p className="flex items-center gap-2">
+                <Phone className="h-4 w-4 shrink-0 text-gray-400" />
+                <a href={`tel:${phone}`} className="ltr-text hover:underline">{phone}</a>
               </p>
-              <Link href={`/dashboard/orders/${orderId}/edit`}>
-                <Button variant="outline" className="w-full flex items-center gap-2">
-                  <PencilLine className="h-4 w-4" />
-                  {t("Continue Editing")}
-                </Button>
-              </Link>
-              <Button
-                onClick={handleFinalize}
-                disabled={finalizeMutation.isPending || !canFinalizeOrders}
-                className="w-full flex items-center gap-2 bg-green-600 hover:bg-green-700"
-              >
-                {finalizeMutation.isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <CheckCircle className="h-4 w-4" />
-                )}
-                {t("Finalize Order")}
-              </Button>
-              {!order.customer && (
-                <Button
-                  variant="outline"
-                  onClick={() => setConfirmAction("walkin")}
-                  disabled={finalizeMutation.isPending || !canFinalizeOrders}
-                  className="w-full flex items-center gap-2"
-                >
-                  <CheckCircle className="h-4 w-4" />
-                  {t("Finalize as walk-in sale (paid)")}
-                </Button>
+            )}
+            {address && (
+              <p className="flex items-start gap-2">
+                <MapPin className="h-4 w-4 shrink-0 mt-0.5 text-gray-400" /> {address}
+              </p>
+            )}
+            {order.notes && order.source !== "store" && (
+              <p className="flex items-start gap-2 whitespace-pre-line">
+                <StickyNote className="h-4 w-4 shrink-0 mt-0.5 text-gray-400" /> {order.notes}
+              </p>
+            )}
+            {order.source === "store" && /Note: (.+)/.test(order.notes || "") && (
+              <p className="flex items-start gap-2">
+                <StickyNote className="h-4 w-4 shrink-0 mt-0.5 text-gray-400" /> {order.notes.match(/Note: (.+)/)[1]}
+              </p>
+            )}
+          </div>
+          {phone && (
+            <div className="grid grid-cols-2 gap-2">
+              {wa && (
+                <a href={wa} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-[#25D366] px-3 text-sm font-semibold text-white hover:brightness-95">
+                  <WhatsAppIcon className="h-4 w-4" /> {t("WhatsApp")}
+                </a>
               )}
-              <Button
-                variant="outline"
-                onClick={handleDeleteDraft}
-                disabled={deleteDraftMutation.isPending}
-                className="w-full flex items-center gap-2 text-red-600 hover:text-red-700 hover:bg-red-50"
-              >
-                {deleteDraftMutation.isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Trash2 className="h-4 w-4" />
-                )}
-                {t("Delete Draft")}
-              </Button>
+              <a href={`tel:${phone}`} className="inline-flex h-10 items-center justify-center gap-2 rounded-md border px-3 text-sm font-semibold hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-900">
+                <Phone className="h-4 w-4" /> {t("Call")}
+              </a>
             </div>
           )}
+          {wa && <p className="text-xs text-gray-500 dark:text-gray-400">{t("WhatsApp opens with a message listing the items and the total, ready to send.")}</p>}
+        </CardContent>
+      </Card>
 
-          {order.status !== "paid" && order.status !== "draft" && (
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-gray-700 dark:text-gray-300">{t("Payment Amount ($)")}</label>
-                <Input
-                  type="number"
-                  placeholder={t("Enter amount to pay")}
-                  value={amountPaid}
-                  onChange={(e) => {
-                    const value = e.target.value;
-                    if (value === "" || /^\d*\.?\d{0,3}$/.test(value)) {
-                      setAmountPaid(value);
-                    }
-                  }}
-                  min="0"
-                  max={remainingBalance}
-                  step="0.001"
-                />
-                <p className="text-xs text-gray-500 dark:text-gray-400">
-                  {t(
-                    "Defaults to the full remaining balance. Enter a smaller amount for a partial payment."
-                  )}
-                </p>
-              </div>
+      {/* Items */}
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-base">{t("Items")} <span className="text-sm font-normal text-gray-500">({order.products?.length || 0})</span></CardTitle>
+        </CardHeader>
+        <CardContent className="p-4 pt-0">
+          <ul className="divide-y divide-gray-100 dark:divide-gray-800">
+            {(order.products || []).map((p, i) => {
+              const line = Number(p.price) * Number(p.quantity) - Number(p.discount || 0);
+              return (
+                <li key={p._id || i} className="flex items-start justify-between gap-3 py-2.5">
+                  <div className="min-w-0">
+                    <p className="font-medium text-gray-900 dark:text-gray-100">{p.name}</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">
+                      {p.quantity} × {money(p.price)}
+                      {Number(p.discount) > 0 && <span className="ms-2 text-green-600">-{money(p.discount)}</span>}
+                    </p>
+                  </div>
+                  <span className="font-semibold tabular-nums whitespace-nowrap">{money(line)}</span>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="mt-2 space-y-1 border-t pt-3 text-sm dark:border-gray-800">
+            {(order.discountTotal > 0 || order.taxAmount > 0) && (
+              <div className="flex justify-between text-gray-500"><span>{t("Subtotal")}</span><span className="tabular-nums">{money(subtotal)}</span></div>
+            )}
+            {order.discountTotal > 0 && <div className="flex justify-between text-green-600"><span>{t("Discount")}</span><span className="tabular-nums">-{money(order.discountTotal)}</span></div>}
+            {order.taxAmount > 0 && <div className="flex justify-between text-gray-500"><span>{t("Tax")} ({order.taxRate}%)</span><span className="tabular-nums">{money(order.taxAmount)}</span></div>}
+            <div className="flex justify-between text-base font-bold"><span>{t("Total")}</span><span className="tabular-nums">{money(order.total)}</span></div>
+            {!isDraft && (
+              <>
+                <div className="flex justify-between text-gray-500"><span>{t("Paid")}</span><span className="tabular-nums">{money(order.amountpaid)}</span></div>
+                <div className={`flex justify-between font-semibold ${remainingBalance > 0 ? "text-red-600" : "text-green-600"}`}><span>{t("Remaining")}</span><span className="tabular-nums">{money(remainingBalance)}</span></div>
+              </>
+            )}
+          </div>
+        </CardContent>
+      </Card>
 
-              <div className="bg-gray-50 dark:bg-gray-950 rounded-lg p-4 flex items-center justify-between">
-                <span className="text-sm font-medium text-gray-700 dark:text-gray-300">{t("Remaining After Payment")}</span>
-                <span className={`font-bold ${remainingAfterPayment > 0 ? "text-red-600" : "text-green-600"}`}>
-                  ${remainingAfterPayment.toLocaleString()}
-                </span>
-              </div>
-
+      {/* Next steps */}
+      <Card>
+        <CardContent className="p-4 space-y-3">
+          {isDraft && (
+            <>
+              <p className="text-sm text-gray-600 dark:text-gray-400">
+                {t("This is a draft - it hasn't been finalized yet, so stock and the customer's debt haven't been affected.")}
+              </p>
               <Button
-                type="submit"
-                disabled={mutation.isPending || !isValidAmount || !canFinalizeOrders}
-                className="w-full"
+                data-keep-label
+                onClick={() => (order.customer ? setConfirmAction("finalize") : setChooseOpen(true))}
+                disabled={finalize.isPending || !canFinalizeOrders}
+                className="h-11 w-full bg-green-600 text-white hover:bg-green-700"
               >
-                {mutation.isPending ? (
-                  <span className="flex items-center gap-2 justify-center">
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    {t("Recording Payment...")}
-                  </span>
-                ) : (
-                  t("Record Payment")
-                )}
+                {finalize.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle className="h-4 w-4" />}
+                {t("Finalize Order")}
+              </Button>
+              <div className="grid grid-cols-2 gap-2">
+                <Button data-keep-label variant="outline" className="h-10 w-full" onClick={() => router.push(`/dashboard/orders/${orderId}/edit`)}>
+                  <PencilLine className="h-4 w-4" /> {t("Edit")}
+                </Button>
+                <Button data-keep-label variant="outline" className="h-10 w-full text-red-600 hover:text-red-700" onClick={() => setDeleteDraftOpen(true)} disabled={deleteDraft.isPending}>
+                  {deleteDraft.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />} {t("Delete")}
+                </Button>
+              </div>
+            </>
+          )}
+
+          {!isDraft && order.status !== "paid" && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!isValidAmount) return toast.error("Please enter a valid amount");
+                setConfirmAction("payment");
+              }}
+              className="space-y-3"
+            >
+              <label className="text-sm font-medium text-gray-700 dark:text-gray-300">{t("Payment Amount ($)")}</label>
+              <Input
+                type="number"
+                value={amountPaid}
+                onChange={(e) => (e.target.value === "" || /^\d*\.?\d{0,3}$/.test(e.target.value)) && setAmountPaid(e.target.value)}
+                min="0"
+                max={remainingBalance}
+                step="0.001"
+              />
+              <div className="flex items-center justify-between rounded-lg bg-gray-50 p-3 text-sm dark:bg-gray-950">
+                <span>{t("Remaining After Payment")}</span>
+                <span className={`font-bold ${remainingAfterPayment > 0 ? "text-red-600" : "text-green-600"}`}>{money(remainingAfterPayment)}</span>
+              </div>
+              <Button data-keep-label type="submit" disabled={payment.isPending || !isValidAmount || !canFinalizeOrders} className="h-11 w-full">
+                {payment.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Banknote className="h-4 w-4" />}
+                {t("Record Payment")}
               </Button>
             </form>
           )}
 
           {order.status === "paid" && (
-            <p className="text-green-600 font-medium text-center mt-4 flex items-center justify-center gap-2">
-              <CheckCircle className="h-4 w-4" />
-              {t("Order is fully paid.")}
+            <p className="flex items-center justify-center gap-2 font-medium text-green-600">
+              <CheckCircle className="h-4 w-4" /> {t("Order is fully paid.")}
             </p>
+          )}
+
+          {!isDraft && (
+            <div className="grid grid-cols-2 gap-2">
+              {order.status === "pending" && (
+                <Button data-keep-label variant="outline" className="h-10 w-full" onClick={() => router.push(`/dashboard/orders/${orderId}/edit`)}>
+                  <PencilLine className="h-4 w-4" /> {t("Edit")}
+                </Button>
+              )}
+              <Button data-keep-label variant="outline" className={`h-10 w-full ${order.status === "pending" ? "" : "col-span-2"}`} onClick={() => router.push(`/dashboard/invoices/${orderId}`)}>
+                <FileText className="h-4 w-4" /> {t("Invoice")}
+              </Button>
+            </div>
           )}
         </CardContent>
       </Card>
+
+      {/* Delivery: schedule it (even while it's a draft being confirmed) */}
+      <DeliveryPanel order={order} />
+
+      {/* Finalizing a draft that has no customer yet */}
+      <Modal open={chooseOpen} onClose={() => setChooseOpen(false)} title={t("Who is this order for?")} description={t("A finalized order needs a customer - or it can be a paid walk-in sale.")}>
+        <div className="space-y-2">
+          {canFromContact && (
+            <ChoiceButton
+              icon={UserPlus}
+              title={t("Use {0}", { 0: order.customerNameText })}
+              sub={order.contactPhone}
+              hint={t("Links the customer with this phone, or adds them as a new customer. The order goes on their account.")}
+              onClick={() => setConfirmAction("contact")}
+            />
+          )}
+          <ChoiceButton
+            icon={Users}
+            title={t("Choose a customer")}
+            hint={t("Search your customers or add a new one.")}
+            onClick={() => {
+              setChooseOpen(false);
+              setLinkOpen(true);
+            }}
+          />
+          <ChoiceButton
+            icon={Banknote}
+            title={t("Walk-in sale (paid)")}
+            hint={t("Paid in full now (e.g. cash on delivery). No customer account needed.")}
+            onClick={() => setConfirmAction("walkin")}
+          />
+        </div>
+      </Modal>
+
+      <LinkCustomerModal
+        open={linkOpen}
+        onClose={() => {
+          setLinkOpen(false);
+          refresh();
+        }}
+        order={order}
+      />
+
       <ConfirmDialog
         open={deleteDraftOpen}
         onClose={() => setDeleteDraftOpen(false)}
         title={t("Delete draft?")}
         description={t("Delete this draft? This cannot be undone.")}
-        onConfirm={confirmDeleteDraft}
-        loading={deleteDraftMutation.isPending}
+        onConfirm={() => deleteDraft.mutate(undefined, { onSuccess: () => setDeleteDraftOpen(false) })}
+        loading={deleteDraft.isPending}
       />
       <ConfirmDialog
         open={!!confirmAction}
         onClose={() => setConfirmAction(null)}
-        title={confirmAction === "walkin" ? t("Finalize as a paid walk-in sale?") : confirmAction === "finalize" ? t("Finalize draft?") : t("Record payment?")}
+        title={
+          confirmAction === "walkin"
+            ? t("Finalize as a paid walk-in sale?")
+            : confirmAction === "contact"
+            ? t("Finalize for {0}?", { 0: order.customerNameText })
+            : confirmAction === "finalize"
+            ? t("Finalize draft?")
+            : t("Record payment?")
+        }
         description={
           confirmAction === "walkin"
-            ? t("The customer paid ${0} (e.g. cash on delivery). Stock goes down and the money counts on today's closing - no customer account needed.", { 0: order?.total.toFixed(2) })
+            ? t("The customer paid ${0} (e.g. cash on delivery). Stock goes down and the money counts on today's closing - no customer account needed.", { 0: order.total.toFixed(2) })
+            : confirmAction === "contact"
+            ? t("{0} is linked (or added as a customer), stock goes down and ${1} goes on their account.", { 0: order.customerNameText, 1: order.total.toFixed(2) })
             : confirmAction === "finalize"
-            ? t(
-            "Finalize this draft into a real order for ${0}? This will deduct stock and add to the customer's debt.",
-            {
-              0: order?.total.toFixed(2)
-            }
-          )
-            : t("Record a payment of ${0} for this order?", {
-            0: Number(amountPaid || 0).toFixed(2)
-          })
+            ? t("Finalize this draft into a real order for ${0}? This will deduct stock and add to the customer's debt.", { 0: order.total.toFixed(2) })
+            : t("Record a payment of ${0} for this order?", { 0: Number(amountPaid || 0).toFixed(2) })
         }
-        confirmLabel={confirmAction === "walkin" ? t("Finalize as paid") : confirmAction === "finalize" ? t("Finalize Order") : t("Record Payment")}
+        confirmLabel={confirmAction === "walkin" ? t("Finalize as paid") : confirmAction === "payment" ? t("Record Payment") : t("Finalize Order")}
         variant="default"
         onConfirm={confirmProceed}
-        loading={mutation.isPending || finalizeMutation.isPending}
+        loading={payment.isPending || finalize.isPending}
       />
     </div>
+  );
+}
+
+function ChoiceButton({ icon: Icon, title, sub, hint, onClick }) {
+  return (
+    <button type="button" onClick={onClick} className="flex w-full items-center gap-3 rounded-xl border p-3 text-start transition hover:border-gray-400 hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-900">
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gray-100 dark:bg-gray-800">
+        <Icon className="h-5 w-5" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold">{title}</span>
+        {sub && <span className="block text-sm font-medium ltr-text">{sub}</span>}
+        <span className="block text-xs text-gray-500 dark:text-gray-400">{hint}</span>
+      </span>
+      <ChevronRight className="h-4 w-4 shrink-0 text-gray-400 rtl:rotate-180" />
+    </button>
   );
 }

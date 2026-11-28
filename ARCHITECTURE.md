@@ -133,3 +133,11 @@ costs, hidden products or unpublished stores) and posts checkouts to
   it's finalized: for a customer as usual, or as a walk-in sale
   (`PUT /api/orders/:id/finalize` with `{ asWalkIn: true }`), which marks it
   paid and is counted in the daily closing by `walkInPaidAt`.
+
+Held stock: `core/orders/heldStock.js` sums the items of store drafts. The
+store treats them as sold; the product endpoints add `held` so the dashboard
+can show and warn. New orders: the order route emails the owners after the
+response (`after()`, `modules/store/notify.js`; set `APP_URL` if the link in
+the email should point somewhere other than the request's address), and the
+dashboard polls `/api/modules/store/new-orders` every 30 s for the pop-up
+and badges.

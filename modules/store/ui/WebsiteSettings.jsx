@@ -215,6 +215,14 @@ export default function WebsiteSettings() {
                   ))}
                 </div>
               </Field>
+              <Field label="Layout">
+                <select value={s.layout || "auto"} onChange={(e) => set("layout", e.target.value)} className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm dark:bg-input/30">
+                  <option value="auto">{t("Automatic - suits your business")}</option>
+                  <option value="furniture">{t("Showroom - big photos, slow and grand (furniture)")}</option>
+                  <option value="clothing">{t("Lookbook - editorial grid, sizes on hover (clothing)")}</option>
+                  <option value="classic">{t("Classic - clean and simple")}</option>
+                </select>
+              </Field>
               <Field label="Animations">
                 <select value={s.motion} onChange={(e) => set("motion", e.target.value)} className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm dark:bg-input/30">
                   <option value="full">{t("Full - smooth and lively")}</option>

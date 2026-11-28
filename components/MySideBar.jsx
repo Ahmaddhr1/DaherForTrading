@@ -14,6 +14,7 @@ import { toast } from "@/core/shared/i18n/toast";
 import { GlobalSearchModal } from "@/components/GlobalSearchModal";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { hasPermission } from "@/core/platform/permissions";
+import { useOnlineOrders } from "@/modules/store/ui/OnlineOrderAlerts";
 
 // Desktop-only navigation (lg and up). On mobile, navigation is handled by
 // MobileBottomBar instead - see components/MobileBottomBar.jsx.
@@ -47,6 +48,15 @@ export function MySideBar() {
     queryFn: async () => (await axios.get("/api/admin/me")).data,
   });
   const isOwner = me?.role === "owner";
+  // Online orders waiting in Drafts: a count on Orders and Drafts.
+  const online = useOnlineOrders().count;
+  const badgeFor = (label) => (label === "Orders" || label === "Drafts" ? online : 0);
+  const Pill = ({ n }) =>
+    n > 0 ? (
+      <span className={`${isCollapsed ? "absolute -top-1.5 -end-2" : "ms-auto"} min-w-5 h-5 rounded-full bg-violet-600 px-1.5 text-[11px] font-bold leading-5 text-white text-center`} title={t("{0} online orders waiting", { 0: n })}>
+        {n}
+      </span>
+    ) : null;
   const canSee = (tab) => (!tab.ownerOnly || isOwner) && (!tab.permission || hasPermission(me, tab.permission));
   // A hidden parent normally hides its children too, except children
   // marked promoteIfParentHidden (e.g. Overdue Debt under Dashboard), which
@@ -94,8 +104,12 @@ export function MySideBar() {
           href={tab.path}
           className={`flex items-center flex-1 p-4 ${isCollapsed ? "justify-center" : ""}`}
         >
-          <span>{tab.icon}</span>
+          <span className="relative">
+            {tab.icon}
+            {isCollapsed && <Pill n={badgeFor(tab.label)} />}
+          </span>
           {!isCollapsed && <span className="ms-3">{t(tab.label)}</span>}
+          {!isCollapsed && <Pill n={badgeFor(tab.label)} />}
         </Link>
         {hasChildren && !isCollapsed && (
           <button
@@ -134,8 +148,12 @@ export function MySideBar() {
             : "bg-amber-500/10 border-amber-400 hover:bg-amber-500 hover:text-gray-900"
         }`}
       >
-        <span>{child.icon}</span>
+        <span className="relative">
+          {child.icon}
+          {isCollapsed && <Pill n={badgeFor(child.label)} />}
+        </span>
         {!isCollapsed && <span className="ms-3">{t(child.label)}</span>}
+        {!isCollapsed && <Pill n={badgeFor(child.label)} />}
       </Link>
     );
   };

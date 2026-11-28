@@ -12,6 +12,7 @@ import { logActivity } from "@/core/audit/activityLog";
 import { auditView, diffViews, snapshotChanges, describeChanges } from "@/core/audit/audit";
 import { requirePermission } from "@/core/platform/permissions";
 import { sanitizeProductExtra } from "@/modules/server";
+import { withHeld } from "@/core/orders/heldStock";
 
 // GET a product by ID
 export async function GET(_, { params }) {
@@ -29,7 +30,7 @@ export async function GET(_, { params }) {
         { status: 404 }
       );
     }
-    return NextResponse.json(product, { status: 200 });
+    return NextResponse.json((await withHeld([product]))[0], { status: 200 });
   } catch {
     return NextResponse.json(
       { error: "Error fetching product" },

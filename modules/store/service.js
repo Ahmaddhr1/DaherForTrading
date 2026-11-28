@@ -6,6 +6,7 @@ import StoreSettings from "./models/StoreSettings";
 import Product from "@/core/products/models/Products";
 import Category from "@/core/products/models/Category";
 import Order from "@/core/orders/models/Orders";
+import { heldStock } from "@/core/orders/heldStock";
 import AppSettings from "@/core/settings/models/AppSettings";
 import { priceOrderItems, PricingError } from "@/core/orders/orderPricing";
 import { ServiceError } from "@/core/shared/serviceError";
@@ -122,6 +123,17 @@ export async function updateSettings(input) {
       return { slug, title: str(p.title, 80), body: String(p.body || "").slice(0, 20000), showInFooter: p.showInFooter !== false };
     });
     set("pages", list);
+  }
+  if (s.notify) {
+    if (s.notify.email !== undefined) set("notify.email", !!s.notify.email);
+    if (s.notify.emails !== undefined) {
+      const list = (Array.isArray(s.notify.emails) ? s.notify.emails : String(s.notify.emails).split(/[\s,;]+/))
+        .map((e) => String(e).trim().toLowerCase())
+        .filter(Boolean);
+      const badEmail = list.find((e) => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e));
+      if (badEmail) throw bad(`"${badEmail}" isn't an email address`);
+      set("notify.emails", [...new Set(list)].slice(0, 5));
+    }
   }
   if (s.checkout) {
     if (s.checkout.enabled !== undefined) set("checkout.enabled", !!s.checkout.enabled);
@@ -251,18 +263,9 @@ function publicProduct(p, ctx) {
   };
 }
 
-// Stock held by online orders that are still drafts. A draft doesn't take
-// stock in Invento (that happens when it's finalized), so without this two
-// buyers could both order the last piece. The store treats held units as
-// gone; finalizing deducts them for real, deleting the draft frees them.
+// Stock held by online orders that are still drafts (see core/orders/heldStock.js).
 export async function reservedStock() {
-  const rows = await Order.aggregate([
-    { $match: { source: "store", status: "draft" } },
-    { $unwind: "$products" },
-    { $match: { "products.productId": { $ne: null }, "products.isCustom": { $ne: true } } },
-    { $group: { _id: "$products.productId", qty: { $sum: "$products.quantity" } } },
-  ]);
-  return new Map(rows.map((r) => [String(r._id), r.qty]));
+  return heldStock();
 }
 
 const available = (p, ctx) => Math.max(0, (Number(p.quantity) || 0) - (ctx.reserved?.get(String(p._id)) || 0));
@@ -341,6 +344,16 @@ function autoLayout() {
 
 // ---- Online orders ---------------------------------------------------------
 
+// Open online orders (drafts from the store) for the dashboard's alerts and
+// badges: how many are waiting, and the newest few.
+export async function openOnlineOrders() {
+  const [count, latest] = await Promise.all([
+    Order.countDocuments({ source: "store", status: "draft" }),
+    Order.find({ source: "store", status: "draft" }).sort({ createdAt: -1 }).limit(5).select("customerNameText total createdAt").lean(),
+  ]);
+  return { count, latest: latest.map((o) => ({ id: String(o._id), name: o.customerNameText, total: money(o.total), createdAt: o.createdAt })) };
+}
+
 const PHONE = /^[+\d][\d\s()-]{5,29}$/;
 
 export async function placeOrder(input) {
@@ -411,5 +424,5 @@ export async function placeOrder(input) {
       throw bad(`"${over.name}" just sold out - please update your cart.`);
     }
   }
-  return { number: String(order._id).slice(-6).toUpperCase(), total: money(order.total) };
+  return { id: String(order._id), number: String(order._id).slice(-6).toUpperCase(), total: money(order.total) };
 }

@@ -105,6 +105,12 @@ const storeSettingsSchema = new mongoose.Schema(
       note: { type: String, trim: true, maxlength: 300, default: "" },
       deliveryFee: { type: Number, min: 0, default: 0 },
     },
+    // New-order alerts (never sent to the store): email the owners (and any
+    // extra addresses) the moment an online order arrives.
+    notify: {
+      email: { type: Boolean, default: true },
+      emails: { type: [String], default: [] },
+    },
     seo: {
       title: { type: String, trim: true, maxlength: 80, default: "" },
       description: { type: String, trim: true, maxlength: 200, default: "" },

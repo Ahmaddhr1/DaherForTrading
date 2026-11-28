@@ -3,6 +3,8 @@
 ## 2026-11-28
 
 ### Online store
+- **Held stock in the app**: products promised to online orders show "N held online" on the products list, the product page and Quick Sale; Quick Sale and new/edited orders warn before selling a held piece.
+- **New online order alerts**: an email to every owner (plus extra addresses, Settings -> Website -> Checkout) with the items, total and a link to the order; inside Invento a pop-up with a chime, an optional phone/computer notification, and a count on Orders and Drafts.
 - **Stock is held for online orders**: a draft from the store reserves its items, so the last piece can't be sold online twice. Finalizing takes the stock for real; deleting the draft frees it.
 - **Order page**: every item, totals, the buyer's phone and address, **WhatsApp** (opens with the items and total ready to send) and **Call**; delivery can be planned while the order is still a draft; labeled buttons on phones.
 - **Finalize without a customer**: choose "Use <name and phone from the order>" (links or creates the customer), pick a customer, or a paid walk-in sale.

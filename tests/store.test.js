@@ -1,7 +1,7 @@
 // Online store: nothing is public until published; the catalog applies
 // sales, hides what's hidden and shows the right badges; orders arrive as
 // drafts at store prices and can be finalized as paid walk-in sales.
-import { describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect, afterEach, vi } from "vitest";
 import { call, loginAs } from "./helpers";
 import { makeProduct } from "./fixtures";
 import Order from "@/core/orders/models/Orders";
@@ -11,6 +11,15 @@ import { GET as catalog } from "@/app/api/public/store/route";
 import { POST as placeOrder } from "@/app/api/public/store/orders/route";
 import { GET as getSettings, PUT as saveSettings } from "@/app/api/modules/store/route";
 import { PUT as finalize } from "@/app/api/orders/[id]/finalize/route";
+import { GET as productById } from "@/app/api/products/[id]/route";
+import { GET as allProducts } from "@/app/api/products/route";
+import { GET as newOrders } from "@/app/api/modules/store/new-orders/route";
+import Admin from "@/core/platform/models/Admin";
+import { notifyNewOrder } from "@/modules/store/notify";
+
+// No real email in tests: record what would be sent.
+const sent = vi.hoisted(() => []);
+vi.mock("@/core/platform/mailer", () => ({ sendNewOrderEmail: async (msg) => sent.push(msg), sendOtpEmail: async () => {}, sendBackupEmail: async () => {} }));
 
 afterEach(() => {
   delete process.env.STORE_KEY;
@@ -114,5 +123,37 @@ describe("online store", () => {
     expect(done.status).toBe("pending");
     expect(done.customer).toMatchObject({ fullName: "Lina Haddad", phoneNumber: 3123456, debt: 30 });
     expect((await Product.findById(vase._id)).quantity).toBe(0);
+  });
+
+  it("the app shows held units, counts waiting online orders, and emails the owners", async () => {
+    const rug = await makeProduct({ name: "Rug", price: 200, initialPrice: 90, quantity: 3 });
+    await Admin.create({ adminname: "boss", password: "x".repeat(20), role: "owner", email: "boss@example.com" });
+    await Admin.create({ adminname: "clerk", password: "x".repeat(20), role: "employee", email: "clerk@example.com" });
+    loginAs("owner");
+    await call(saveSettings, { method: "PUT", body: { published: true, hiddenIds: [], sales: [], checkout: { enabled: true, deliveryFee: 0 }, notify: { email: true, emails: "orders@example.com, BOSS@example.com" } } });
+    expect((await call(saveSettings, { method: "PUT", body: { notify: { emails: "not-an-email" } } })).status).toBe(400);
+
+    const before = (await call(newOrders)).body.count;
+    loginAs(null);
+    const ok = await call(placeOrder, { body: { customer: { name: "Nour", phone: "70 111 222", address: "Achrafieh" }, items: [{ productId: rug._id, quantity: 2 }] } });
+    expect(ok.status).toBe(201);
+    expect(ok.body.order.id).toBeUndefined(); // the store only gets the number and total
+
+    loginAs("owner");
+    expect((await call(productById, { params: { id: rug._id } })).body).toMatchObject({ quantity: 3, held: 2 });
+    expect((await call(allProducts)).body.find((p) => p.name === "Rug").held).toBe(2);
+    const waiting = (await call(newOrders)).body;
+    expect(waiting.count).toBe(before + 1);
+    expect(waiting.latest[0]).toMatchObject({ name: "Nour", total: 400 });
+
+    sent.length = 0;
+    const draft = await Order.findOne({ customerNameText: "Nour" });
+    expect(await notifyNewOrder(draft._id, "https://shop-admin.example.com/")).toEqual({ sent: 2 });
+    expect(sent[0].to).toBe("boss@example.com, orders@example.com"); // owners (not employees) + extra, no duplicates
+    expect(sent[0]).toMatchObject({ name: "Nour", total: 400, link: `https://shop-admin.example.com/dashboard/orders/${draft._id}` });
+    expect(sent[0].lines).toEqual([{ name: "Rug", quantity: 2, amount: 400 }]);
+
+    await call(saveSettings, { method: "PUT", body: { notify: { email: false } } });
+    expect(await notifyNewOrder(draft._id, "https://x")).toEqual({ sent: 0 });
   });
 });

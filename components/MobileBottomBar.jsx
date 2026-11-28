@@ -15,6 +15,7 @@ import { useCart } from "@/core/orders/cartContext";
 import { GlobalSearchModal } from "@/components/GlobalSearchModal";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { hasPermission } from "@/core/platform/permissions";
+import { useOnlineOrders } from "@/modules/store/ui/OnlineOrderAlerts";
 
 // Searches both top-level tabs and any nested `children` (see
 // SideBarTabs.js) - mobile doesn't nest them visually, it just needs to
@@ -43,6 +44,8 @@ export function MobileBottomBar() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const { itemCount, openCart } = useCart();
+  // Online orders waiting in Drafts: a count on the Orders slot and on Drafts.
+  const online = useOnlineOrders().count;
 
   // Drives whether ownerOnly/permission-gated tabs show up in the "More"
   // sheet - the real enforcement is server-side in middleware.js, this
@@ -86,7 +89,11 @@ export function MobileBottomBar() {
       key: "orders",
       label: "Orders",
       icon: <ClipboardList size={20} />,
-      items: [...(isOwner || hasPermission(me, "canCreateOrders") ? ["Quick Sale"] : []), "Orders", "Deliveries", "Drafts", "Returns"].map(findTab).filter(Boolean),
+      items: [...(isOwner || hasPermission(me, "canCreateOrders") ? ["Quick Sale"] : []), "Orders", "Deliveries", "Drafts", "Returns"]
+        .map(findTab)
+        .filter(Boolean)
+        .map((tab) => (tab.label === "Drafts" && online > 0 ? { ...tab, badge: online } : tab)),
+      badge: online,
     },
     {
       key: "cart",
@@ -289,6 +296,7 @@ export function MobileBottomBar() {
                   >
                     {item.icon}
                     {t(item.label)}
+                    {item.badge > 0 && <span className="ms-auto min-w-5 h-5 rounded-full bg-violet-600 px-1.5 text-center text-[11px] font-bold leading-5 text-white">{item.badge}</span>}
                   </Link>
                 )
               )}

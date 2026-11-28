@@ -3,6 +3,7 @@ import { MobileBottomBar } from "@/components/MobileBottomBar";
 import { PageBackBar } from "@/components/PageBackBar";
 import { CartProvider } from "@/core/orders/cartContext";
 import CartDrawer from "@/app/dashboard/products/CartDrawer";
+import OnlineOrderAlerts from "@/modules/store/ui/OnlineOrderAlerts";
 
 export default function RootLayout({ children }) {
   return (
@@ -17,6 +18,7 @@ export default function RootLayout({ children }) {
         </main>
         <MobileBottomBar />
         <CartDrawer />
+        <OnlineOrderAlerts />
       </div>
     </CartProvider>
   );

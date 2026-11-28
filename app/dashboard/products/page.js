@@ -609,6 +609,9 @@ export default function ProductsPage() {
                             <Box className="h-3 w-3 me-1" />
                             {product?.quantity} {t(product.unit || "pcs")} {t("in stock")}
                           </div>
+                          {product.held > 0 && (
+                            <div className="mt-1 text-[11px] font-semibold text-violet-700 dark:text-violet-300">{t("{0} held online", { 0: product.held })}</div>
+                          )}
                         </TableCell>
 
                         {/* Price */}

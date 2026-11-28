@@ -62,7 +62,7 @@ export async function updateSettings(input) {
     if (u && !/^https?:\/\//i.test(u)) throw bad("The store address must start with https://");
     set("storeUrl", u.replace(/\/+$/, ""));
   }
-  for (const k of ["language", "theme", "motion"]) if (s[k] !== undefined) set(k, s[k]);
+  for (const k of ["language", "theme", "motion", "layout"]) if (s[k] !== undefined) set(k, s[k]);
   for (const [k, max] of [["name", 60], ["tagline", 140], ["announcement", 160]]) if (s[k] !== undefined) set(k, str(s[k], max));
   for (const k of ["logo"]) if (s[k] !== undefined) set(k, str(s[k], 500));
   if (s.accent !== undefined) {
@@ -296,6 +296,7 @@ function publicSite(s) {
     accent: s.accent,
     theme: s.theme,
     motion: s.motion,
+    layout: s.layout === "auto" || !s.layout ? autoLayout() : s.layout,
     announcement: s.announcement,
     hero: s.hero,
     story: s.story,
@@ -308,6 +309,15 @@ function publicSite(s) {
     seo: s.seo,
     edition: enabledModules(),
   };
+}
+
+// The look that suits the business: furniture gets the grand, slow
+// showroom layout, clothing the lookbook. Everyone else gets classic.
+function autoLayout() {
+  const mods = enabledModules();
+  if (mods.includes("furniture")) return "furniture";
+  if (mods.includes("apparel")) return "clothing";
+  return "classic";
 }
 
 // ---- Online orders ---------------------------------------------------------

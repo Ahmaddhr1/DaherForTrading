@@ -57,6 +57,8 @@ const storeSettingsSchema = new mongoose.Schema(
     accent: { type: String, default: "#D97757" },
     theme: { type: String, enum: ["ivory", "stone", "night"], default: "ivory" },
     motion: { type: String, enum: ["full", "subtle", "off"], default: "full" },
+    // Page layouts and animations: "auto" follows the edition.
+    layout: { type: String, enum: ["auto", "classic", "furniture", "clothing"], default: "auto" },
     // Homepage
     announcement: { type: String, trim: true, maxlength: 160, default: "" },
     hero: {

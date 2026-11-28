@@ -2199,6 +2199,11 @@ const AR = {
   "Featured": "مميز",
   "Online store": "المتجر الإلكتروني",
   "A website for your customers: products, sales, photos, and online orders that arrive as drafts.": "موقع لزبائنك: المنتجات، التخفيضات، الصور، وطلبات إلكترونية تصل كمسودات.",
+  "Layout": "التصميم",
+  "Automatic - suits your business": "تلقائي - يناسب نشاطك",
+  "Showroom - big photos, slow and grand (furniture)": "صالة عرض - صور كبيرة وحركة هادئة وفخمة (أثاث)",
+  "Lookbook - editorial grid, sizes on hover (clothing)": "كتالوج أزياء - شبكة مجلة والمقاسات عند التمرير (ملابس)",
+  "Classic - clean and simple": "كلاسيكي - بسيط وأنيق",
 };
 
 export default AR;

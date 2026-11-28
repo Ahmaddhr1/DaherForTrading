@@ -20,6 +20,7 @@ import RecurringDisbursement from "@/core/expenses/models/RecurringDisbursement"
 import OptionList from "@/modules/lists/models/OptionList";
 import ProductGroup from "@/modules/variants/models/ProductGroup";
 import SerialUnit from "@/modules/serials/models/SerialUnit";
+import StoreSettings from "@/modules/store/models/StoreSettings";
 
 // Deliberately excludes Admin and LoginAttempt - restoring business data
 // must never touch login credentials or rate-limit state.
@@ -41,6 +42,7 @@ const COLLECTION_MODELS = {
   optionlists: OptionList,
   productgroups: ProductGroup,
   serialunits: SerialUnit,
+  storesettings: StoreSettings,
 };
 
 export async function POST(req) {

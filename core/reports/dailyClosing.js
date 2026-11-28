@@ -24,7 +24,7 @@ export async function dailyClosing(start, end) {
     AppSettings.findOne({ key: "app" }).select("dollarRate").lean(),
     // Walk-in sales are paid in cash when made (no Payment record - there's
     // no customer), and their returns are refunded in cash.
-    Order.find({ ...inDay, walkIn: true, status: "paid" }).select("total createdAt").sort({ createdAt: 1 }).lean(),
+    Order.find({ walkIn: true, status: "paid", $or: [{ walkInPaidAt: inDay.createdAt }, { walkInPaidAt: null, ...inDay }] }).select("total createdAt").sort({ createdAt: 1 }).lean(),
     Return.find({ ...inDay, walkIn: true }).select("totalRefundAmount createdAt").sort({ createdAt: 1 }).lean(),
   ]);
 

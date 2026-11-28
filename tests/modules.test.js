@@ -16,19 +16,19 @@ afterEach(() => {
 
 describe("editions", () => {
   it("base Invento runs only expiry; each edition gets its bundle", () => {
-    expect(resolveModules(undefined)).toEqual(["expiry"]);
-    expect(resolveModules("nonsense")).toEqual(["expiry"]);
-    expect(resolveModules("clothing")).toEqual(["catalog", "variants", "apparel"]);
-    expect(resolveModules("electronics")).toEqual(["catalog", "variants", "electronics", "serials"]);
-    expect(resolveModules(" Furniture ")).toEqual(["catalog", "variants", "furniture"]);
+    expect(resolveModules(undefined)).toEqual(["expiry", "store"]);
+    expect(resolveModules("nonsense")).toEqual(["expiry", "store"]);
+    expect(resolveModules("clothing")).toEqual(["catalog", "variants", "apparel", "store"]);
+    expect(resolveModules("electronics")).toEqual(["catalog", "variants", "electronics", "serials", "store"]);
+    expect(resolveModules(" Furniture ")).toEqual(["catalog", "variants", "furniture", "store"]);
   });
 
   it("INVENTO_MODULES adds and removes single modules, pulling in requirements", () => {
-    expect(resolveModules("furniture", "+serials,-nope")).toEqual(["catalog", "variants", "serials", "furniture"]);
-    expect(resolveModules("base", "+apparel")).toEqual(["expiry", "catalog", "variants", "apparel"]);
-    expect(resolveModules("base", "-expiry")).toEqual([]);
+    expect(resolveModules("furniture", "+serials,-nope")).toEqual(["catalog", "variants", "serials", "furniture", "store"]);
+    expect(resolveModules("base", "+apparel")).toEqual(["expiry", "catalog", "variants", "apparel", "store"]);
+    expect(resolveModules("base", "-expiry,-store")).toEqual([]);
     // removing a requirement on purpose switches off what needs it
-    expect(resolveModules("clothing", "-variants")).toEqual(["catalog"]);
+    expect(resolveModules("clothing", "-variants")).toEqual(["catalog", "store"]);
   });
 
   it("reads the environment on every call", () => {

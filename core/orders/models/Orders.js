@@ -15,6 +15,14 @@ const orderSchema = new mongoose.Schema(
     // A walk-in sale from the Quick Sale screen: no customer account, paid in
     // full when it's made (customerNameText may hold a name for the receipt).
     walkIn: { type: Boolean, default: false, index: true },
+    // When a walk-in sale was paid (a draft finalized later counts on that day).
+    walkInPaidAt: { type: Date, default: null },
+    // Where the order came from: "" (made in the app) or "store" (placed on
+    // the online store - saved as a draft for the shop to confirm).
+    source: { type: String, default: "", index: true },
+    // Contact the online customer typed at checkout (no customer account yet).
+    contactPhone: { type: String, trim: true, maxlength: 40, default: "" },
+    contactAddress: { type: String, trim: true, maxlength: 300, default: "" },
     customerNameText: {
       type: String,
       trim: true,

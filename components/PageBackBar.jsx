@@ -24,6 +24,7 @@ const SEGMENT_LABELS = {
   serials: "Serials & Warranty",
   deliveries: "Deliveries",
   options: "Product options",
+  website: "Website",
   report: "Sizes report",
 };
 

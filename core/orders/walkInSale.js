@@ -49,6 +49,7 @@ export async function createWalkInSale({ input, user }) {
   const order = await Order.create({
     customer: null,
     walkIn: true,
+    walkInPaidAt: new Date(),
     customerNameText: typeof customerName === "string" ? customerName.trim().slice(0, 80) : "",
     products: priced.enrichedProducts,
     total: priced.total,

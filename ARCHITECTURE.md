@@ -95,6 +95,9 @@ picks its edition with environment variables:
 | electronics | catalog, variants, electronics, serials |
 | furniture | catalog, variants, furniture |
 
+Every edition also has `store` (the online shop), which stays off until it's
+published in Settings -> Website.
+
 Change a variable in Vercel -> Redeploy. A switched-off module disappears from
 menus, forms and pages, and its API answers 404; its data stays in the
 database, so switching it back on brings everything back.
@@ -112,3 +115,21 @@ form. Values used by products can be hidden but not deleted.
 
 Variants are ordinary products (`extra.variant = { group, options }`), so
 orders, returns, purchases, barcodes, labels and reports need no changes.
+
+## Online store (`modules/store`)
+
+The storefront is a separate repository (Invento-store) with no database. It
+reads `GET /api/public/store` (published settings + visible catalog; never
+costs, hidden products or unpublished stores) and posts checkouts to
+`POST /api/public/store/orders`. If `STORE_KEY` is set, both need the header
+`x-store-key` with the same value.
+
+- Settings live in one `StoreSettings` document, edited in Settings -> Website
+  (`PUT /api/modules/store`, needs canManageSettings).
+- Store prices come from `storePrice()` (best active sale); the browser's
+  prices are ignored.
+- An online order is saved as a **draft** with `source: "store"`,
+  `customerNameText`, `contactPhone`, `contactAddress`. Nothing moves until
+  it's finalized: for a customer as usual, or as a walk-in sale
+  (`PUT /api/orders/:id/finalize` with `{ asWalkIn: true }`), which marks it
+  paid and is counted in the daily closing by `walkInPaidAt`.

@@ -213,6 +213,14 @@ const ACTION_VERBS = {
   update: "updated",
   restore: "backup restored",
   clear: "cleared",
+  walkIn: "walk-in sale (paid)",
+  delivery: "delivery updated",
+  serialsAdd: "serial numbers recorded",
+  serialsAssign: "serial numbers assigned",
+  serialStatus: "serial status changed",
+  listCreate: "option list created",
+  listEdit: "option list edited",
+  listDelete: "option list deleted",
 };
 const ENTITY_WORDS = {
   recurringDisbursement: "Recurring disbursement",
@@ -236,7 +244,7 @@ export function describeAction(action = "", tr = identity) {
 // before/after columns are labelled on the activity pages.
 export function actionKind(action = "") {
   const verb = action.split(".")[1] || "";
-  if (verb === "create") return "create";
+  if (verb === "create" || verb === "walkIn") return "create";
   if (verb === "delete" || verb === "bulkDelete" || verb === "clear") return "delete";
   return "change";
 }

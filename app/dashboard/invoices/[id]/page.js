@@ -311,7 +311,7 @@ export default function OrderDetailsPage() {
               <CardContent className="space-y-3">
                 <div>
                   <p className="text-sm font-medium text-gray-500 dark:text-gray-400">{t("Full Name")}</p>
-                  <p className="text-gray-900 dark:text-gray-100">{order.customer?.fullName || t("Not provided")}</p>
+                  <p className="text-gray-900 dark:text-gray-100">{order.customer?.fullName || order.customerNameText || (order.walkIn ? t("Walk-in customer") : t("Not provided"))}</p>
                 </div>
                 <Separator />
                 <div>

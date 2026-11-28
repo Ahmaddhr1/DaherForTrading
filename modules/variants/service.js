@@ -7,6 +7,7 @@ import Product from "@/core/products/models/Products";
 import Category from "@/core/products/models/Category";
 import Order from "@/core/orders/models/Orders";
 import Return from "@/core/orders/models/Return";
+import Purchase from "@/core/suppliers/models/Purchase";
 import { ServiceError } from "@/core/shared/serviceError";
 import { logActivity } from "@/core/audit/activityLog";
 import OptionList from "../lists/models/OptionList";
@@ -287,6 +288,9 @@ export async function deleteStyle(id, admin) {
   const ids = (await Product.find({ "extra.variant.group": group._id }).select("_id")).map((p) => p._id);
   if (await Order.exists({ "products.productId": { $in: ids } })) {
     throw bad("This style can't be deleted because customers have ordered it.");
+  }
+  if (await Purchase.exists({ product: { $in: ids } })) {
+    throw bad("This style can't be deleted because it has supplier purchases.");
   }
   await Product.deleteMany({ _id: { $in: ids } });
   if (group.category) await Category.findByIdAndUpdate(group.category, { $pull: { products: { $in: ids } } });

@@ -186,3 +186,71 @@ export async function checkUnitsForSale(lines) {
     if (busy) throw bad(`${busy.serial} isn't in stock`);
   }
 }
+
+// ---- Keeping units in line with order changes ------------------------------
+
+// After an order line is lowered or the order is deleted: units beyond what
+// the order now holds go back to stock. keepByProduct: { productId: qty }
+// (empty = the order is gone, release everything).
+export async function releaseUnitsForOrder(orderId, keepByProduct = {}, admin = null, note = "Order changed") {
+  if (!isId(orderId)) return 0;
+  const units = await SerialUnit.find({ order: orderId, status: "sold" }).sort({ soldAt: 1, _id: 1 });
+  const kept = {};
+  let released = 0;
+  for (const u of units) {
+    const pid = String(u.product);
+    kept[pid] = (kept[pid] || 0) + 1;
+    if (kept[pid] <= (Number(keepByProduct[pid]) || 0)) continue;
+    u.status = "in_stock";
+    u.order = null;
+    u.customer = null;
+    u.soldAt = null;
+    u.warrantyEndsAt = null;
+    u.history.push({ status: "in_stock", note, by: admin?.adminname || "" });
+    await u.save();
+    released += 1;
+  }
+  return released;
+}
+
+// Before a return is saved: which sold units of this order come back.
+// items: [{ productId, quantity }] being returned now; alreadyReturned:
+// { productId: qty } returned earlier; soldQty: { productId: qty on the order };
+// chosen: unit ids the user ticked. Returns the unit ids to mark returned.
+export async function planReturnedUnits({ orderId, items, alreadyReturned = {}, soldQty = {}, chosen = [] }) {
+  const out = [];
+  const picked = new Set((chosen || []).map(String));
+  for (const item of items || []) {
+    if (!item.productId) continue;
+    const pid = String(item.productId);
+    const units = await SerialUnit.find({ order: orderId, product: pid, status: "sold" }).select("_id serial");
+    if (!units.length) continue;
+    const stillSold = (Number(soldQty[pid]) || 0) - (Number(alreadyReturned[pid]) || 0) - (Number(item.quantity) || 0);
+    const mustReturn = Math.max(0, units.length - Math.max(0, stillSold));
+    if (!mustReturn) continue;
+    const mine = units.filter((u) => picked.has(String(u._id)));
+    if (mine.length) {
+      if (mine.length !== mustReturn) throw bad(`Pick ${mustReturn} serial number(s) that came back`);
+      out.push(...mine.map((u) => u._id));
+    } else if (mustReturn === units.length) {
+      out.push(...units.map((u) => u._id)); // all of them came back - no choice to make
+    } else {
+      throw bad(`Pick which ${mustReturn} serial number(s) came back`);
+    }
+  }
+  return out;
+}
+
+export async function markUnitsReturned(unitIds, admin = null, note = "Customer return") {
+  for (const id of unitIds) {
+    const u = await SerialUnit.findById(id);
+    if (!u || u.status !== "sold") continue;
+    u.status = "returned";
+    u.history.push({ status: "returned", note, by: admin?.adminname || "" });
+    await u.save();
+  }
+}
+
+export async function hasUnits(productIds) {
+  return !!(await SerialUnit.exists({ product: { $in: productIds } }));
+}

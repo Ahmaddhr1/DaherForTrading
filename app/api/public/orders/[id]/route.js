@@ -24,7 +24,7 @@ export async function GET(req, { params }) {
 
     return NextResponse.json(
       {
-        customerName: order.customer?.fullName || "Customer",
+        customerName: order.customer?.fullName || order.customerNameText || (order.walkIn ? "Walk-in customer" : "Customer"),
         dollarRate: settings?.dollarRate || 0,
         products: order.products.map((p) => ({
           name: p.name,

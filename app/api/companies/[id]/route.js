@@ -1,7 +1,9 @@
+import mongoose from "mongoose";
 import { connectToDB } from "@/core/platform/connectDb";
 import Company from "@/core/suppliers/models/Company";
 import Purchase from "@/core/suppliers/models/Purchase";
 import { NextResponse } from "next/server";
+import SupplierPayment from "@/core/payments/models/SupplierPayment";
 import { getUserFromCookie } from "@/core/platform/auth";
 import { logActivity } from "@/core/audit/activityLog";
 import { auditView, diffViews, snapshotChanges, extraChange, describeChanges } from "@/core/audit/audit";
@@ -10,6 +12,10 @@ import { requirePermission } from "@/core/platform/permissions";
 // GET one company
 export async function GET(req, { params }) {
   await connectToDB();
+  // A malformed id is simply "not found", not a server error.
+  if (!mongoose.isValidObjectId((await params)?.id)) {
+    return NextResponse.json({ message: "Not found" }, { status: 404 });
+  }
   try {
     const { id } = params;
     const company = await Company.findById(id);
@@ -79,6 +85,15 @@ export async function DELETE(req, { params }) {
 
   try {
     const { id } = params;
+    // A supplier with purchases or payments keeps its history: deleting it
+    // would remove stock-in records, costs and expiry batches.
+    const [hasPurchases, hasPayments] = await Promise.all([Purchase.exists({ company: id }), SupplierPayment.exists({ company: id })]);
+    if (hasPurchases || hasPayments) {
+      return NextResponse.json(
+        { message: "This company has purchases or payments, so it can't be deleted. Its history stays in your reports." },
+        { status: 400 }
+      );
+    }
     const deletedCompany = await Company.findByIdAndDelete(id);
     if (!deletedCompany) {
       return NextResponse.json({ message: "Company not found" }, { status: 404 });

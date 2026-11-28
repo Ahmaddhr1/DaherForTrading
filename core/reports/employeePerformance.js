@@ -5,7 +5,7 @@ import Disbursement from "@/core/expenses/models/Disbursement";
 
 // Actions this view breaks out into their own counted/valued column -
 // everything else an admin does still counts toward their "Total Actions".
-const ORDER_ACTIONS = ["order.create"];
+const ORDER_ACTIONS = ["order.create", "order.walkIn"]; // walk-in Quick Sales count as orders too
 const PAYMENT_ACTIONS = ["payment.create"];
 const DISBURSEMENT_ACTIONS = ["disbursement.create"];
 const PRODUCT_ACTIONS = ["product.create"];

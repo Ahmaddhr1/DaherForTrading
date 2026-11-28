@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Loader2 } from "lucide-react";
+import { useModule } from "@/modules/ModulesProvider";
 
 function lineKey(item) {
   return item.productId ? String(item.productId) : `custom:${item.name}`;
@@ -21,7 +22,15 @@ export default function ProcessReturnModal({ open, onClose, order }) {
   const [quantities, setQuantities] = useState({});
   const [reason, setReason] = useState("");
   const [restocked, setRestocked] = useState(true);
+  const [unitIds, setUnitIds] = useState([]);
   const queryClient = useQueryClient();
+  const hasSerials = useModule("serials");
+  // Serial / IMEI units sold on this order: tick the ones that came back.
+  const { data: soldUnits = [] } = useQuery({
+    queryKey: ["serials", "order", order?._id],
+    queryFn: async () => (await axios.get(`/api/modules/serials/order/${order._id}`)).data.units,
+    enabled: open && hasSerials && !!order?._id,
+  });
 
   const { data } = useQuery({
     queryKey: ["order-returns", order?._id],
@@ -69,7 +78,7 @@ export default function ProcessReturnModal({ open, onClose, order }) {
         .filter((item) => item.quantity > 0);
 
       return (
-        await axios.post(`/api/orders/${order._id}/returns`, { items, reason, restocked })
+        await axios.post(`/api/orders/${order._id}/returns`, { items, reason, restocked, unitIds })
       ).data;
     },
     onSuccess: () => {
@@ -81,6 +90,8 @@ export default function ProcessReturnModal({ open, onClose, order }) {
       }
       setQuantities({});
       setReason("");
+      setUnitIds([]);
+      queryClient.invalidateQueries({ queryKey: ["serials"] });
       onClose();
     },
     onError: (error) => toast.error(error.response?.data?.error || "Failed to process return"),
@@ -127,6 +138,28 @@ export default function ProcessReturnModal({ open, onClose, order }) {
                 />
               </div>
             ))}
+            {soldUnits.filter((u) => u.status === "sold" && (parseInt(quantities[String(u.product)], 10) || 0) > 0).length > 0 && (
+              <div className="space-y-1.5 rounded-md border border-gray-200 p-2 dark:border-gray-800">
+                <p className="text-xs font-medium text-gray-600 dark:text-gray-300">{t("Which serial numbers came back?")}</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {soldUnits
+                    .filter((u) => u.status === "sold" && (parseInt(quantities[String(u.product)], 10) || 0) > 0)
+                    .map((u) => {
+                      const on = unitIds.includes(u._id);
+                      return (
+                        <button
+                          key={u._id}
+                          type="button"
+                          onClick={() => setUnitIds((ids) => (on ? ids.filter((x) => x !== u._id) : [...ids, u._id]))}
+                          className={`rounded-md border px-2 py-1 font-mono text-xs ltr-text ${on ? "border-blue-600 bg-blue-600 text-white" : "border-gray-300 dark:border-gray-700"}`}
+                        >
+                          {u.serial}
+                        </button>
+                      );
+                    })}
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="space-y-2">

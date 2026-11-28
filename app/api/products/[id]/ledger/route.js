@@ -52,7 +52,7 @@ export async function GET(req, { params }) {
       // other stock-affecting query in this app already follows.
       Order.find({ "products.productId": product._id, status: { $ne: "draft" } })
         .populate({ path: "customer", select: "fullName" })
-        .select("products customer createdAt")
+        .select("products customer customerNameText walkIn createdAt")
         .lean(),
       StockAdjustment.find({ product: id })
         .select("type quantityChange reason adminName createdAt")
@@ -85,7 +85,7 @@ export async function GET(req, { params }) {
           quantity: line.quantity,
           price: line.price,
           free: !!line.free,
-          customer: o.customer?.fullName || "Deleted Customer",
+          customer: o.customer?.fullName || (o.walkIn ? o.customerNameText || "Walk-in customer" : o.customerNameText || "Deleted Customer"),
           sourceId: o._id,
         });
       }

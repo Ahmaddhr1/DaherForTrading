@@ -1,9 +1,11 @@
+import mongoose from "mongoose";
 import { connectToDB } from "@/core/platform/connectDb";
 import Customer from "@/core/customers/models/Customers";
 import Order from "@/core/orders/models/Orders";
 import Payment from "@/core/payments/models/Payment";
 import { getCustomerOverdueInfo, DEFAULT_OVERDUE_DAYS } from "@/core/customers/overdueCustomers";
 import { NextResponse } from "next/server";
+import Return from "@/core/orders/models/Return";
 import { getUserFromCookie } from "@/core/platform/auth";
 import { requirePermission } from "@/core/platform/permissions";
 import { logActivity } from "@/core/audit/activityLog";
@@ -12,6 +14,10 @@ import { auditView, diffViews, snapshotChanges, extraChange, describeChanges } f
 // GET one customer
 export async function GET(req, { params }) {
   await connectToDB();
+  // A malformed id is simply "not found", not a server error.
+  if (!mongoose.isValidObjectId((await params)?.id)) {
+    return NextResponse.json({ message: "Not found" }, { status: 404 });
+  }
   try {
     const id = params.id;
     const customer = await Customer.findById(id).populate({
@@ -119,6 +125,19 @@ export async function DELETE(req, { params }) {
 
   try {
     const id = params.id;
+    // A customer with sales, payments or returns keeps their history: deleting
+    // them would erase past sales from reports and the daily closing.
+    const [hasSales, hasPayments, hasReturns] = await Promise.all([
+      Order.exists({ customer: id, status: { $ne: "draft" } }),
+      Payment.exists({ customer: id }),
+      Return.exists({ customer: id }),
+    ]);
+    if (hasSales || hasPayments || hasReturns) {
+      return NextResponse.json(
+        { message: "This customer has orders or payments, so they can't be deleted. Their history stays in your reports." },
+        { status: 400 }
+      );
+    }
     const deletedCustomer = await Customer.findByIdAndDelete(id);
     if (!deletedCustomer) {
       return NextResponse.json(

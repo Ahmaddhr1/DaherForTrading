@@ -23,6 +23,15 @@
 - **Quick Sale** (sidebar, and Orders on phones): sell without choosing a customer; the sale is saved as paid. Product grid with photos, search, category filter, barcode scan (Enter), and IMEI scan with the serials add-on (the unit is linked to the sale). Styles open a size/color/fabric picker. Retail prices; editable only with "Override pricing". Optional customer name for the receipt.
 - Walk-in sales count as cash on the **Daily Closing** ("of which walk-in sales"); returning a walk-in sale refunds cash instead of a debt.
 
+### Consistency check (all features)
+- **Deleting never erases history**: customers with sales/payments, suppliers with purchases, and products/styles with sales, purchases or serial numbers can't be deleted (also in bulk delete). Deleting a category keeps its products (they just lose the category).
+- **Stock always adds up**: changing the stock number on the product form is recorded as a stock correction; moving a product to another category updates both categories.
+- **Serial / IMEI units follow the order**: deleting an order or lowering a line puts its units back in stock; a return marks the units that came back (you pick them when there's a choice).
+- **Walk-in sales** show the typed name or "Walk-in customer" everywhere (receipt, invoice, returns, stock ledger, shared invoice) and count in employee performance.
+- **Backups** now include returns, recurring expenses, styles, option lists and serial units, and restore them.
+- Activity log labels for the new actions; a malformed link shows "not found" instead of an error.
+- Tests: stock = opening + purchases - sales + returns + adjustments, and debt = orders - payments - returns, after a mixed scenario across every screen.
+
 ### Deliveries
 - Schedule a delivery on the order: day, time window and address (furniture, appliances, any big order). New **Deliveries** page (Orders -> Deliveries): the next two weeks by day, overdue ones first.
 

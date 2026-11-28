@@ -2067,6 +2067,15 @@ const AR = {
   "Walk-in customer": "زبون عابر",
   "(walk-in)": "(عابر)",
   "of which walk-in sales": "منها مبيعات الزبائن العابرين",
+  "walk-in sale (paid)": "بيع لزبون عابر (مدفوع)",
+  "delivery updated": "تم تحديث التوصيل",
+  "serial numbers recorded": "تم تسجيل أرقام تسلسلية",
+  "serial numbers assigned": "تم ربط أرقام تسلسلية",
+  "serial status changed": "تغيّرت حالة الرقم التسلسلي",
+  "option list created": "تم إنشاء قائمة خيارات",
+  "option list edited": "تم تعديل قائمة خيارات",
+  "option list deleted": "تم حذف قائمة خيارات",
+  "Which serial numbers came back?": "أي الأرقام التسلسلية عادت؟",
 };
 
 export default AR;

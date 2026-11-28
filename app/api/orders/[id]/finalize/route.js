@@ -11,7 +11,10 @@ import { auditView, diffViews, snapshotChanges, diffOrderLines, extraChange, des
 // Converts a draft into a real pending order: validates stock against the
 // draft's saved line items (stock was never reserved while it was a draft),
 // deducts it, and only then counts the order toward the customer's debt.
-export async function PUT(_, { params }) {
+// Body (optional): { asWalkIn: true } - for a draft with no customer (e.g. an
+// online order paid on delivery): finalize it as a paid walk-in sale instead
+// of linking a customer. It then counts as cash on the day it's finalized.
+export async function PUT(req, { params }) {
   await connectToDB();
   const forbidden = await requirePermission(await getUserFromCookie(), "canFinalizeOrders");
   if (forbidden) return forbidden;
@@ -31,7 +34,9 @@ export async function PUT(_, { params }) {
       );
     }
 
-    if (!order.customer) {
+    const body = await req.json().catch(() => ({}));
+    const asWalkIn = !order.customer && body?.asWalkIn === true;
+    if (!order.customer && !asWalkIn) {
       return NextResponse.json(
         { message: "Link a customer before finalizing this draft." },
         { status: 400 }
@@ -71,6 +76,24 @@ export async function PUT(_, { params }) {
     }
 
     const beforeView = await auditView("Order", order);
+    if (asWalkIn) {
+      order.status = "paid";
+      order.walkIn = true;
+      order.walkInPaidAt = new Date();
+      order.amountpaid = order.total;
+      order.remainingBalance = 0;
+      await order.save();
+      await logActivity({
+        admin: await getUserFromCookie(),
+        action: "order.walkIn",
+        entityType: "Order",
+        entityId: order._id,
+        entityLabel: orderLabel(order),
+        summary: `Finalized draft ${orderLabel(order)} as a paid walk-in sale worth $${order.total.toFixed(2)}`,
+        changes: diffViews("Order", beforeView, await auditView("Order", order)),
+      });
+      return NextResponse.json({ message: "Order finalized as a paid walk-in sale", order }, { status: 200 });
+    }
     const debtBefore = (await Customer.findById(order.customer).select("debt").lean())?.debt ?? 0;
 
     order.status = "pending";

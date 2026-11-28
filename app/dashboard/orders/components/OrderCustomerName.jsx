@@ -12,6 +12,15 @@ export default function OrderCustomerName({ order, className = "" }) {
   if (order.customer) {
     return <span className={className}>{order.customer.fullName || t("Deleted Customer")}</span>;
   }
+  if (order.source === "store" && !order.customer) {
+    return (
+      <span className={className}>
+        {order.customerNameText || t("Online customer")}{" "}
+        <span className="whitespace-nowrap rounded-full bg-violet-100 px-1.5 py-0.5 text-[10px] font-semibold text-violet-800 dark:bg-violet-950 dark:text-violet-300">{t("Online order")}</span>
+        {order.contactPhone && <span className="ms-1 text-xs font-normal text-gray-500 ltr-text">{order.contactPhone}</span>}
+      </span>
+    );
+  }
   if (order.walkIn) {
     return (
       <span className={className}>

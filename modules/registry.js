@@ -13,15 +13,18 @@ import apparel from "./apparel/manifest";
 import electronics from "./electronics/manifest";
 import serials from "./serials/manifest";
 import furniture from "./furniture/manifest";
+import store from "./store/manifest";
 
-export const MODULES = { expiry, catalog, variants, apparel, electronics, serials, furniture };
+export const MODULES = { expiry, catalog, variants, apparel, electronics, serials, furniture, store };
 export const MODULE_IDS = Object.keys(MODULES);
 
 export const EDITIONS = {
-  base: { name: "Invento", modules: ["expiry"] },
-  clothing: { name: "Invento Clothing", modules: ["catalog", "variants", "apparel"] },
-  electronics: { name: "Invento Electronics", modules: ["catalog", "variants", "electronics", "serials"] },
-  furniture: { name: "Invento Furniture", modules: ["catalog", "variants", "furniture"] },
+  // Every edition has the online store (it stays off until it's published
+  // in Settings -> Website).
+  base: { name: "Invento", modules: ["expiry", "store"] },
+  clothing: { name: "Invento Clothing", modules: ["catalog", "variants", "apparel", "store"] },
+  electronics: { name: "Invento Electronics", modules: ["catalog", "variants", "electronics", "serials", "store"] },
+  furniture: { name: "Invento Furniture", modules: ["catalog", "variants", "furniture", "store"] },
 };
 
 // Colors are shared by every edition that has variants, so they're defined once.

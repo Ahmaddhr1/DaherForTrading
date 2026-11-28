@@ -80,8 +80,8 @@ export default function OrderDetailsPage() {
   };
 
   const finalizeMutation = useMutation({
-    mutationFn: async () => {
-      const res = await axios.put(`/api/orders/${orderId}/finalize`);
+    mutationFn: async (asWalkIn = false) => {
+      const res = await axios.put(`/api/orders/${orderId}/finalize`, asWalkIn ? { asWalkIn: true } : {});
       return res.data;
     },
     onSuccess: () => {
@@ -117,7 +117,8 @@ export default function OrderDetailsPage() {
     const action = confirmAction;
     setConfirmAction(null);
     if (action === "payment") mutation.mutate(amountPaid);
-    if (action === "finalize") finalizeMutation.mutate();
+    if (action === "finalize") finalizeMutation.mutate(false);
+    if (action === "walkin") finalizeMutation.mutate(true);
   };
 
   const [deleteDraftOpen, setDeleteDraftOpen] = useState(false);
@@ -230,6 +231,17 @@ export default function OrderDetailsPage() {
                 )}
                 {t("Finalize Order")}
               </Button>
+              {!order.customer && (
+                <Button
+                  variant="outline"
+                  onClick={() => setConfirmAction("walkin")}
+                  disabled={finalizeMutation.isPending || !canFinalizeOrders}
+                  className="w-full flex items-center gap-2"
+                >
+                  <CheckCircle className="h-4 w-4" />
+                  {t("Finalize as walk-in sale (paid)")}
+                </Button>
+              )}
               <Button
                 variant="outline"
                 onClick={handleDeleteDraft}
@@ -314,9 +326,11 @@ export default function OrderDetailsPage() {
       <ConfirmDialog
         open={!!confirmAction}
         onClose={() => setConfirmAction(null)}
-        title={confirmAction === "finalize" ? t("Finalize draft?") : t("Record payment?")}
+        title={confirmAction === "walkin" ? t("Finalize as a paid walk-in sale?") : confirmAction === "finalize" ? t("Finalize draft?") : t("Record payment?")}
         description={
-          confirmAction === "finalize"
+          confirmAction === "walkin"
+            ? t("The customer paid ${0} (e.g. cash on delivery). Stock goes down and the money counts on today's closing - no customer account needed.", { 0: order?.total.toFixed(2) })
+            : confirmAction === "finalize"
             ? t(
             "Finalize this draft into a real order for ${0}? This will deduct stock and add to the customer's debt.",
             {
@@ -327,7 +341,7 @@ export default function OrderDetailsPage() {
             0: Number(amountPaid || 0).toFixed(2)
           })
         }
-        confirmLabel={confirmAction === "finalize" ? t("Finalize Order") : t("Record Payment")}
+        confirmLabel={confirmAction === "walkin" ? t("Finalize as paid") : confirmAction === "finalize" ? t("Finalize Order") : t("Record Payment")}
         variant="default"
         onConfirm={confirmProceed}
         loading={mutation.isPending || finalizeMutation.isPending}

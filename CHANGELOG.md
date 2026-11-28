@@ -2,6 +2,11 @@
 
 ## 2026-11-28
 
+### Online store
+- **Settings -> Website**: full control of the shop's online store: publish/unpublish, store address, language (English/Arabic), name, logo, accent color, theme and motion; announcement bar; hero photo, title and button; main product; "our story"; homepage sections and their order; featured, hidden and "new" products (new by age or by hand); hide out-of-stock; sales with start/end dates (whole store, category or products, percent or amount); badges; contact details, social links and footer pages; checkout on/off, delivery fee and note; search and sharing.
+- **Online orders** arrive as drafts marked "Online order" with the customer's phone and address, at the store's prices (sales and delivery fee included). Finalize them for a customer, or **as a walk-in sale (paid)**.
+- **Invento Store** (separate repository): the storefront itself, deployed on its own and linked with `INVENTO_URL`.
+
 ### Editions & add-ons
 - **Module system**: one codebase, an edition per deployment via `INVENTO_EDITION` (`base`, `clothing`, `electronics`, `furniture`) and optional `INVENTO_MODULES` (`+serials,-expiry`). Settings shows the edition and its add-ons. Rules in `ARCHITECTURE.md`.
 - **Rich catalog**: up to 8 photos per product (reorder, first is the cover), brand, short and full description, tags.

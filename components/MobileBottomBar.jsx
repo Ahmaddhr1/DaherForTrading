@@ -36,6 +36,7 @@ export function MobileBottomBar() {
   const findTab = (label) => findTabIn(tabs, label);
   const moduleStockPages = useModuleNavLabels("Products");
   const moduleReportPages = useModuleNavLabels("Dashboard");
+  const moduleSettingsPages = useModuleNavLabels("Settings");
   const pathname = usePathname();
   const router = useRouter();
   const [openSection, setOpenSection] = useState(null);
@@ -145,6 +146,7 @@ export function MobileBottomBar() {
       items: [
         ...(isOwner ? [] : [...(hasHome ? [] : ["Overdue Debt"]), "Disbursements"]),
         "Settings",
+        ...moduleSettingsPages,
         ...(isOwner ? ["Admins", "Activity Log"] : []),
       ].map(findTab).filter(Boolean),
     },

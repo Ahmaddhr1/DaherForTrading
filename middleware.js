@@ -81,6 +81,7 @@ const PERMISSION_GATED_PATHS = [
   // an employee can't land on a form that would just 403 on submit.
   { test: (p) => p === '/dashboard/customers/create', permission: 'canCreateCustomers' },
   { test: (p) => /^\/dashboard\/customers\/[^/]+\/addorder$/.test(p), permission: 'canCreateOrders' },
+  { test: (p) => p === '/dashboard/pos', permission: 'canCreateOrders' },
   { test: (p) => p === '/dashboard/companies/create', permission: 'canCreateCompanies' },
   { test: (p) => /^\/dashboard\/companies\/[^/]+\/addpurchase$/.test(p), permission: 'canRecordPurchases' },
   { test: (p) => p === '/dashboard/products/add', permission: 'canCreateProducts' },

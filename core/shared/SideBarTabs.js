@@ -18,6 +18,7 @@ import {
     RotateCcw,
     Calculator,
     CalendarDays,
+    Zap,
   } from "lucide-react";
 
 // `ownerOnly: true` marks a tab shown only for role "owner" - never
@@ -56,6 +57,7 @@ const tabs =[
     { label: 'Products', path: '/dashboard/products', icon:<Box/>},
     { label: 'Categories', path: '/dashboard/categories', icon:<Boxes/>},
     { label: 'Stock History', path: '/dashboard/stock-history', icon:<PackageSearch/>},
+    { label: 'Quick Sale', path: '/dashboard/pos', icon:<Zap />, permission: 'canCreateOrders' },
     { label: 'Orders', path: '/dashboard/orders' ,icon:<ShoppingCart />, children: [
         { label: 'Deliveries', path: '/dashboard/deliveries', icon:<CalendarDays /> },
       ] },

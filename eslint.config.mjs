@@ -63,7 +63,7 @@ const eslintConfig = [
     },
   },
   {
-    files: ["core/**/*Service.js", "core/reports/dailyClosing.js"],
+    files: ["core/**/*Service.js", "core/reports/dailyClosing.js", "core/orders/walkInSale.js"],
     rules: {
       "no-restricted-imports": [
         "error",

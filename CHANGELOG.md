@@ -19,6 +19,10 @@
 - **Serials with purchases**: scan the serial / IMEI numbers while recording a supplier purchase; they're checked before anything is saved and kept with the supplier and the delivery.
 - **Furniture documents**: upload assembly / care PDFs per product.
 
+### Quick Sale (walk-in)
+- **Quick Sale** (sidebar, and Orders on phones): sell without choosing a customer; the sale is saved as paid. Product grid with photos, search, category filter, barcode scan (Enter), and IMEI scan with the serials add-on (the unit is linked to the sale). Styles open a size/color/fabric picker. Retail prices; editable only with "Override pricing". Optional customer name for the receipt.
+- Walk-in sales count as cash on the **Daily Closing** ("of which walk-in sales"); returning a walk-in sale refunds cash instead of a debt.
+
 ### Deliveries
 - Schedule a delivery on the order: day, time window and address (furniture, appliances, any big order). New **Deliveries** page (Orders -> Deliveries): the next two weeks by day, overdue ones first.
 

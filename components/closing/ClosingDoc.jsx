@@ -74,6 +74,7 @@ export default function ClosingDoc({ data, day, opening = 0, counted = null, pri
         <div className={`${box} p-3`}>
           <p className="mb-1 font-semibold">{t("Today's money")}</p>
           <Row label={t("Collected from customers")} value={data.collected} tone={printable ? "" : "text-green-700 dark:text-green-400"} />
+          {data.walkIn?.count > 0 && <Row label={t("of which walk-in sales")} value={data.walkIn.total - (data.walkIn.refunds || 0)} />}
           <Row label={t("Paid to suppliers")} value={-data.paidToSuppliers} />
           <Row label={t("Expenses")} value={-data.expensesTotal} />
           <div className="mt-1 border-t border-gray-300 pt-1">

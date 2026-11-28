@@ -171,3 +171,18 @@ export async function unitsForOrder(orderId) {
   if (!isId(orderId)) return [];
   return SerialUnit.find({ order: orderId }).select("serial product status warrantyEndsAt warrantyMonths soldAt").lean();
 }
+
+// Checks units picked at the till before a sale is saved: each must be in
+// stock, belong to its product, and a line can't get more than its quantity.
+// lines: [{ productId, quantity, unitIds }]
+export async function checkUnitsForSale(lines) {
+  for (const line of lines || []) {
+    const ids = [...new Set((line.unitIds || []).map(String))].filter(isId);
+    if (!ids.length) continue;
+    if (ids.length > (Number(line.quantity) || 0)) throw bad(`${ids.length} serial numbers for a quantity of ${line.quantity}`);
+    const units = await SerialUnit.find({ _id: { $in: ids }, product: line.productId }).select("serial status");
+    if (units.length !== ids.length) throw bad("Some serials don't belong to this product");
+    const busy = units.find((u) => u.status !== "in_stock");
+    if (busy) throw bad(`${busy.serial} isn't in stock`);
+  }
+}

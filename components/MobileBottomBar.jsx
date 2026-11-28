@@ -85,7 +85,7 @@ export function MobileBottomBar() {
       key: "orders",
       label: "Orders",
       icon: <ClipboardList size={20} />,
-      items: ["Orders", "Deliveries", "Drafts", "Returns"].map(findTab).filter(Boolean),
+      items: [...(isOwner || hasPermission(me, "canCreateOrders") ? ["Quick Sale"] : []), "Orders", "Deliveries", "Drafts", "Returns"].map(findTab).filter(Boolean),
     },
     {
       key: "cart",

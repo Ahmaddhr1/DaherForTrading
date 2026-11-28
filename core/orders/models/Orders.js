@@ -12,6 +12,9 @@ const orderSchema = new mongoose.Schema(
     },
     // Hand-typed customer name, used only while a draft has no real
     // `customer` linked yet. Ignored once `customer` is set.
+    // A walk-in sale from the Quick Sale screen: no customer account, paid in
+    // full when it's made (customerNameText may hold a name for the receipt).
+    walkIn: { type: Boolean, default: false, index: true },
     customerNameText: {
       type: String,
       trim: true,

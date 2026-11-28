@@ -6,6 +6,7 @@ import manifest from "./manifest";
 import Product from "@/core/products/models/Products";
 import Category from "@/core/products/models/Category";
 import Order from "@/core/orders/models/Orders";
+import Return from "@/core/orders/models/Return";
 import { ServiceError } from "@/core/shared/serviceError";
 import { logActivity } from "@/core/audit/activityLog";
 import OptionList from "../lists/models/OptionList";
@@ -291,4 +292,82 @@ export async function deleteStyle(id, admin) {
   if (group.category) await Category.findByIdAndUpdate(group.category, { $pull: { products: { $in: ids } } });
   await group.deleteOne();
   await logActivity({ admin, action: "product.delete", entityType: "Product", entityLabel: group.name, summary: `Deleted style "${group.name}" and its ${ids.length} variant(s)` });
+}
+
+// ---- Sales by size / color ------------------------------------------------
+// Units sold (minus units returned) per variant in a date range, from real
+// (non-draft) orders. Returns Map<productId string, { sold, revenue }>.
+async function soldByProduct(productIds, { from, to }) {
+  const range = {};
+  if (from) range.$gte = new Date(from);
+  if (to) range.$lte = new Date(to);
+  const match = { status: { $ne: "draft" }, ...(Object.keys(range).length ? { createdAt: range } : {}) };
+  const ids = productIds.map((id) => new mongoose.Types.ObjectId(String(id)));
+  const sold = await Order.aggregate([
+    { $match: match },
+    { $unwind: "$products" },
+    { $match: { "products.productId": { $in: ids } } },
+    {
+      $group: {
+        _id: "$products.productId",
+        sold: { $sum: "$products.quantity" },
+        revenue: { $sum: { $subtract: [{ $multiply: ["$products.price", "$products.quantity"] }, { $ifNull: ["$products.discount", 0] }] } },
+      },
+    },
+  ]);
+  const out = new Map(sold.map((s) => [String(s._id), { sold: s.sold, revenue: s.revenue }]));
+  {
+    const returned = await Return.aggregate([
+      { $match: Object.keys(range).length ? { createdAt: range } : {} },
+      { $unwind: "$items" },
+      { $match: { "items.productId": { $in: ids } } },
+      { $group: { _id: "$items.productId", qty: { $sum: "$items.quantity" } } },
+    ]);
+    for (const r of returned) {
+      const e = out.get(String(r._id)) || { sold: 0, revenue: 0 };
+      e.sold = Math.max(0, e.sold - r.qty);
+      out.set(String(r._id), e);
+    }
+  }
+  return out;
+}
+
+// One style: units sold per variant (for the stock grid's "Sold" view).
+export async function styleSales(id, range = {}) {
+  if (!isId(id)) throw new ServiceError(404, { error: "Style not found" });
+  const variants = await Product.find({ "extra.variant.group": new mongoose.Types.ObjectId(String(id)) }).select("_id");
+  const sold = await soldByProduct(variants.map((v) => v._id), range);
+  return { sold: Object.fromEntries([...sold].map(([k, v]) => [k, v.sold])) };
+}
+
+// Every style: units sold, revenue and stock per value of one option list,
+// e.g. which sizes sell and which sit on the shelf.
+export async function optionReport({ list, from, to }) {
+  if (!list) throw bad("Pick an option, e.g. Size");
+  const variants = await Product.find({ "extra.variant.options": { $elemMatch: { list } } }).select("quantity extra.variant").lean();
+  const sold = await soldByProduct(variants.map((v) => v._id), { from, to });
+  const rows = new Map();
+  for (const v of variants) {
+    const value = v.extra.variant.options.find((o) => o.list === list)?.value;
+    if (!value) continue;
+    const r = rows.get(value) || { value, sold: 0, revenue: 0, stock: 0, variants: 0 };
+    const s = sold.get(String(v._id));
+    r.sold += s?.sold || 0;
+    r.revenue += s?.revenue || 0;
+    r.stock += v.quantity || 0;
+    r.variants += 1;
+    rows.set(value, r);
+  }
+  const listDoc = await OptionList.findOne({ key: list }).lean();
+  const order = (listDoc?.values || []).map((x) => x.value);
+  const result = [...rows.values()].map((r) => ({
+    ...r,
+    revenue: Math.round(r.revenue * 100) / 100,
+    sellThrough: r.sold + r.stock > 0 ? Math.round((r.sold / (r.sold + r.stock)) * 1000) / 10 : 0,
+  }));
+  result.sort((a, b) => {
+    const ia = order.indexOf(a.value), ib = order.indexOf(b.value);
+    return (ia < 0 ? 1e9 : ia) - (ib < 0 ? 1e9 : ib);
+  });
+  return { list, name: listDoc?.optionName || listDoc?.name || list, rows: result };
 }

@@ -1,6 +1,6 @@
 // Field types the modules' product fields use, and how a submitted value is
 // cleaned. Shared by the server (validation) and the forms.
-export const FIELD_TYPES = ["text", "textarea", "number", "select", "multiselect", "boolean", "tags", "dimensions", "specs", "table"];
+export const FIELD_TYPES = ["text", "textarea", "number", "select", "multiselect", "boolean", "tags", "dimensions", "specs", "table", "products", "files"];
 
 const str = (v, max = 500) => (typeof v === "string" || typeof v === "number" ? String(v).trim().slice(0, max) : "");
 
@@ -47,6 +47,18 @@ export function cleanFieldValue(field, value) {
         .filter((r) => r.some(Boolean))
         .slice(0, 40);
       return columns.filter(Boolean).length && rows.length ? { columns, rows } : undefined;
+    }
+    case "products": {
+      // Other product ids (e.g. "complete the look").
+      const ids = (Array.isArray(value) ? value : []).map(String).filter((id) => /^[0-9a-f]{24}$/i.test(id));
+      return [...new Set(ids)].slice(0, field.max || 12);
+    }
+    case "files": {
+      // Uploaded documents: [{ name, url }] (assembly guide, care sheet...).
+      const files = (Array.isArray(value) ? value : [])
+        .map((f) => ({ name: str(f?.name, 120), url: str(f?.url, 500) }))
+        .filter((f) => f.name && /^https:\/\//.test(f.url));
+      return files.slice(0, field.max || 10);
     }
     default:
       return undefined;

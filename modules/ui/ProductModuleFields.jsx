@@ -2,8 +2,12 @@
 // The add-on fields of the enabled modules, rendered from their manifests
 // (modules/<id>/manifest.js -> fields). `value` is the product's `extra`
 // object; onChange gets the whole updated object.
-import { useState } from "react";
-import { Plus, Trash2, Wand2 } from "lucide-react";
+import { useRef, useState } from "react";
+import axios from "axios";
+import { useQuery } from "@tanstack/react-query";
+import { Plus, Trash2, Wand2, FileText, Loader2, Upload, X } from "lucide-react";
+import { toast } from "@/core/shared/i18n/toast";
+import { Combobox } from "@/components/ui/combobox";
 import { useT } from "@/core/shared/i18n/LangProvider";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -34,7 +38,7 @@ export function ProductModuleFields({ value = {}, onChange, only, exclude = [] }
             {section.fields.map((field) => {
               const id = `x-${section.module}-${field.key}`;
               const v = value[section.module]?.[field.key];
-              const wide = ["textarea", "specs", "table", "multiselect", "tags", "dimensions"].includes(field.type);
+              const wide = ["textarea", "specs", "table", "multiselect", "tags", "dimensions", "products", "files"].includes(field.type);
               return (
                 <div key={field.key} className={`space-y-2 ${wide ? "sm:col-span-2" : ""}`}>
                   {field.type !== "boolean" && (
@@ -80,6 +84,10 @@ function FieldInput({ id, field, value, onChange, list, byKey }) {
       return <SpecsInput value={value || []} onChange={onChange} templates={(field.templates || []).map(byKey).filter(Boolean)} />;
     case "table":
       return <TableInput value={value} onChange={onChange} />;
+    case "products":
+      return <ProductsInput value={value || []} onChange={onChange} max={field.max || 12} />;
+    case "files":
+      return <FilesInput value={value || []} onChange={onChange} max={field.max || 10} accept={field.accept} />;
     default:
       return <Input id={id} maxLength={field.max} placeholder={field.placeholder ? t(field.placeholder) : undefined} value={value || ""} onChange={(e) => onChange(e.target.value)} />;
   }
@@ -227,6 +235,91 @@ function TableInput({ value, onChange }) {
       <Button type="button" variant="outline" size="sm" onClick={() => emit(columns, [...rows, columns.map(() => "")])} className="flex items-center gap-1" data-keep-label>
         <Plus className="h-3.5 w-3.5" /> {t("Add row")}
       </Button>
+    </div>
+  );
+}
+
+// Shared, cached list of all products (also used by the details view).
+export function useAllProducts(enabled = true) {
+  return useQuery({ queryKey: ["products", "all-for-picker"], queryFn: async () => (await axios.get("/api/products")).data, enabled, staleTime: 60_000 });
+}
+
+// "Complete the look": pick other products to suggest with this one.
+function ProductsInput({ value, onChange, max }) {
+  const t = useT();
+  const { data: products = [] } = useAllProducts();
+  const byId = new Map(products.map((p) => [p._id, p]));
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap gap-1.5">
+        {value.map((id) => (
+          <span key={id} className="inline-flex items-center gap-1.5 rounded-full border border-gray-300 dark:border-gray-700 py-0.5 ps-1 pe-2 text-xs">
+            {byId.get(id)?.img?.[0] ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={byId.get(id).img[0]} alt="" className="h-5 w-5 rounded-full object-cover" />
+            ) : null}
+            {byId.get(id)?.name || t("Product")}
+            <button type="button" onClick={() => onChange(value.filter((x) => x !== id))} aria-label={t("Remove")} className="text-gray-500 hover:text-red-600">
+              <X className="h-3 w-3" />
+            </button>
+          </span>
+        ))}
+      </div>
+      {value.length < max && (
+        <Combobox
+          options={products.filter((p) => !value.includes(p._id))}
+          value=""
+          onChange={(id) => id && onChange([...value, id])}
+          placeholder={t("Add a product...")}
+        />
+      )}
+    </div>
+  );
+}
+
+// PDF / image documents (assembly guide, care sheet...).
+function FilesInput({ value, onChange, max, accept = "application/pdf" }) {
+  const t = useT();
+  const input = useRef(null);
+  const [busy, setBusy] = useState(false);
+  const upload = async (files) => {
+    const list = [...files].slice(0, max - value.length);
+    if (!list.length) return;
+    setBusy(true);
+    const added = [];
+    for (const file of list) {
+      try {
+        const fd = new FormData();
+        fd.append("file", file);
+        const { data } = await axios.post("/api/modules/files", fd);
+        added.push({ name: data.name, url: data.url });
+      } catch (e) {
+        toast.error(e.response?.data?.error || "Upload failed.");
+      }
+    }
+    setBusy(false);
+    if (added.length) onChange([...value, ...added]);
+  };
+  return (
+    <div className="space-y-2">
+      {value.map((f, i) => (
+        <div key={f.url} className="flex items-center gap-2 rounded-md border border-gray-200 dark:border-gray-800 px-3 py-2 text-sm">
+          <FileText className="h-4 w-4 shrink-0 text-red-600" />
+          <input value={f.name} onChange={(e) => onChange(value.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} className="min-w-0 flex-1 bg-transparent outline-none" maxLength={120} aria-label={t("Document name")} />
+          <a href={f.url} target="_blank" rel="noreferrer" className="text-xs text-blue-600 hover:underline">
+            {t("Open")}
+          </a>
+          <button type="button" onClick={() => onChange(value.filter((_, j) => j !== i))} aria-label={t("Remove")} className="text-gray-500 hover:text-red-600">
+            <Trash2 className="h-4 w-4" />
+          </button>
+        </div>
+      ))}
+      {value.length < max && (
+        <Button type="button" variant="outline" size="sm" onClick={() => input.current?.click()} disabled={busy} className="flex items-center gap-1.5" data-keep-label>
+          {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />} {t("Upload PDF")}
+        </Button>
+      )}
+      <input ref={input} type="file" accept={accept} multiple hidden onChange={(e) => { upload(e.target.files || []); e.target.value = ""; }} />
     </div>
   );
 }

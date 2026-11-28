@@ -19,6 +19,7 @@ const serialUnitSchema = new mongoose.Schema(
     serial: { type: String, required: true, trim: true, uppercase: true, unique: true, maxlength: 64 },
     status: { type: String, enum: ["in_stock", "sold", "returned", "defective"], default: "in_stock", index: true },
     supplier: { type: mongoose.Types.ObjectId, ref: "Company", default: null },
+    purchase: { type: mongoose.Types.ObjectId, ref: "Purchase", default: null }, // the delivery it came in
     note: { type: String, trim: true, maxlength: 300, default: "" },
     receivedAt: { type: Date, default: Date.now },
     order: { type: mongoose.Types.ObjectId, ref: "Order", default: null, index: true },

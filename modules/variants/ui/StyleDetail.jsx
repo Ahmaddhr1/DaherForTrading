@@ -38,6 +38,14 @@ export default function StyleDetail({ id }) {
   const [adding, setAdding] = useState(null); // option list key
   const [newValues, setNewValues] = useState([]);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const { hasPermission: canStats } = useHasPermission("canViewStats");
+  const [gridMode, setGridMode] = useState("stock"); // stock | sold
+  const soldFrom = useMemo(() => new Date(Date.now() - 90 * 864e5).toISOString(), []);
+  const { data: sales } = useQuery({
+    queryKey: ["style", id, "sales", soldFrom.slice(0, 10)],
+    queryFn: async () => (await axios.get(`/api/modules/styles/${id}/sales`, { params: { from: soldFrom } })).data,
+    enabled: canStats && gridMode === "sold",
+  });
 
   const key = ["style", id];
   const { data, isLoading, isError } = useQuery({ queryKey: key, queryFn: async () => (await axios.get(`/api/modules/styles/${id}`)).data });
@@ -112,8 +120,20 @@ export default function StyleDetail({ id }) {
 
       {colOpt && (
         <Card className="shadow-sm border-gray-200 dark:border-gray-800">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-lg">{t("Stock grid")}</CardTitle>
+          <CardHeader className="pb-2 flex flex-row flex-wrap items-center justify-between gap-2">
+            <CardTitle className="text-lg">{gridMode === "sold" ? t("Sold in the last 90 days") : t("Stock grid")}</CardTitle>
+            {canStats && (
+              <div className="inline-flex rounded-md border border-gray-200 dark:border-gray-800 p-0.5 text-xs">
+                {[
+                  ["stock", "Stock"],
+                  ["sold", "Sold"],
+                ].map(([k, label]) => (
+                  <button key={k} type="button" onClick={() => setGridMode(k)} className={`rounded px-2.5 py-1 ${gridMode === k ? "bg-gray-900 text-white dark:bg-gray-100 dark:text-gray-900" : "text-gray-600 dark:text-gray-300"}`}>
+                    {t(label)}
+                  </button>
+                ))}
+              </div>
+            )}
           </CardHeader>
           <CardContent className="overflow-x-auto">
             <table className="text-sm">
@@ -135,7 +155,8 @@ export default function StyleDetail({ id }) {
               </thead>
               <tbody>
                 {rowOpt.values.map((r) => {
-                  const rowTotal = colOpt.values.reduce((n, c) => n + (cell(r, c)?.quantity || 0), 0);
+                  const num = (v) => (gridMode === "sold" ? sales?.sold?.[v?._id] || 0 : v?.quantity || 0);
+                  const rowTotal = colOpt.values.reduce((n, c) => n + num(cell(r, c)), 0);
                   return (
                     <tr key={r} className="border-t border-gray-100 dark:border-gray-800">
                       <td className="p-2 font-medium">{t(r)}</td>
@@ -143,10 +164,20 @@ export default function StyleDetail({ id }) {
                         const v = cell(r, c);
                         if (!v) return <td key={c} className="p-2 text-center text-gray-300">—</td>;
                         const low = v.quantity <= (v.lowStockThreshold ?? 0);
+                        const tone =
+                          gridMode === "sold"
+                            ? num(v) > 0
+                              ? "bg-blue-50 text-blue-800 dark:bg-blue-950/50 dark:text-blue-300"
+                              : "bg-gray-50 text-gray-500 dark:bg-gray-900 dark:text-gray-400"
+                            : v.quantity === 0
+                              ? "bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-300"
+                              : low
+                                ? "bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300"
+                                : "bg-green-50 text-green-800 dark:bg-green-950/50 dark:text-green-300";
                         return (
                           <td key={c} className="p-1 text-center">
-                            <Link href={`/dashboard/products/${v._id}`} className={`block min-w-12 rounded-md px-2 py-1.5 font-semibold hover:ring-2 hover:ring-blue-400 ${v.quantity === 0 ? "bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-300" : low ? "bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300" : "bg-green-50 text-green-800 dark:bg-green-950/50 dark:text-green-300"}`}>
-                              {v.quantity}
+                            <Link href={`/dashboard/products/${v._id}`} className={`block min-w-12 rounded-md px-2 py-1.5 font-semibold hover:ring-2 hover:ring-blue-400 ${tone}`}>
+                              {num(v)}
                             </Link>
                           </td>
                         );
@@ -260,7 +291,7 @@ function SharedDetails({ group }) {
             <div key={`${s.module}.${f.key}`}>
               <dt className="text-gray-500">{t(f.label)}</dt>
               <dd className="font-medium">
-                {f.type === "specs" ? v.map((r) => `${r.label}: ${r.value}`).join(" · ") : f.type === "table" ? t("{0} rows", { 0: v.rows.length }) : f.type === "dimensions" ? `${v.w ?? "—"} × ${v.d ?? "—"} × ${v.h ?? "—"} ${v.unit}` : f.type === "boolean" ? t("Yes") : [].concat(v).map((x) => t(String(x))).join(", ")}
+                {f.type === "products" ? t("{0} products", { 0: v.length }) : f.type === "files" ? v.map((x) => x.name).join(", ") : f.type === "specs" ? v.map((r) => `${r.label}: ${r.value}`).join(" · ") : f.type === "table" ? t("{0} rows", { 0: v.rows.length }) : f.type === "dimensions" ? `${v.w ?? "—"} × ${v.d ?? "—"} × ${v.h ?? "—"} ${v.unit}` : f.type === "boolean" ? t("Yes") : [].concat(v).map((x) => t(String(x))).join(", ")}
               </dd>
             </div>
           ))}

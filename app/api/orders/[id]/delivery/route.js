@@ -5,12 +5,13 @@ import { getUserFromCookie } from "@/core/platform/auth";
 import { requirePermission } from "@/core/platform/permissions";
 import { logActivity } from "@/core/audit/activityLog";
 import { auditView, diffViews, describeChanges } from "@/core/audit/audit";
-import { DELIVERY_VALUES } from "@/core/orders/delivery";
+import { DELIVERY_VALUES, parseDeliveryDate } from "@/core/orders/delivery";
 
 // Set / change / clear an order's optional delivery: status and delivery
 // person. Needs canManageDeliveries (owners always pass). Doesn't touch
 // stock, totals or the payment status.
-// PATCH /api/orders/[id]/delivery { deliveryStatus: ""|preparing|..., deliveryPerson }
+// PATCH /api/orders/[id]/delivery { deliveryStatus: ""|preparing|..., deliveryPerson,
+//   deliveryDate: "yyyy-mm-dd"|"", deliverySlot, deliveryAddress }
 export async function PATCH(req, { params }) {
   await connectToDB();
   const admin = await getUserFromCookie();
@@ -18,7 +19,9 @@ export async function PATCH(req, { params }) {
   if (forbidden) return forbidden;
   try {
     const { id } = await params;
-    const { deliveryStatus, deliveryPerson } = await req.json();
+    const { deliveryStatus, deliveryPerson, deliveryDate, deliverySlot, deliveryAddress } = await req.json();
+    const date = parseDeliveryDate(deliveryDate);
+    if (date === "invalid") return NextResponse.json({ message: "Invalid delivery date" }, { status: 400 });
     if (deliveryStatus !== undefined && deliveryStatus !== "" && deliveryStatus !== null && !DELIVERY_VALUES.includes(deliveryStatus)) {
       return NextResponse.json({ message: "Invalid delivery status" }, { status: 400 });
     }
@@ -39,6 +42,11 @@ export async function PATCH(req, { params }) {
     if (deliveryPerson !== undefined) {
       order.deliveryPerson = String(deliveryPerson || "").trim().slice(0, 60);
     }
+    if (date !== undefined) order.deliveryDate = date;
+    if (deliverySlot !== undefined) order.deliverySlot = String(deliverySlot || "").trim().slice(0, 40);
+    if (deliveryAddress !== undefined) order.deliveryAddress = String(deliveryAddress || "").trim().slice(0, 300);
+    // Scheduling a delivery puts the order in the delivery flow.
+    if (date && !order.deliveryStatus && deliveryStatus === undefined) order.deliveryStatus = "preparing";
     await order.save();
 
     const changes = diffViews("Order", before, await auditView("Order", order));
@@ -54,7 +62,14 @@ export async function PATCH(req, { params }) {
       });
     }
     return NextResponse.json(
-      { deliveryStatus: order.deliveryStatus, deliveryPerson: order.deliveryPerson, deliveredAt: order.deliveredAt },
+      {
+        deliveryStatus: order.deliveryStatus,
+        deliveryPerson: order.deliveryPerson,
+        deliveredAt: order.deliveredAt,
+        deliveryDate: order.deliveryDate,
+        deliverySlot: order.deliverySlot,
+        deliveryAddress: order.deliveryAddress,
+      },
       { status: 200 }
     );
   } catch (error) {

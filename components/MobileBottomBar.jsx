@@ -35,6 +35,7 @@ export function MobileBottomBar() {
   const tabs = useModuleTabs(coreTabs);
   const findTab = (label) => findTabIn(tabs, label);
   const moduleStockPages = useModuleNavLabels("Products");
+  const moduleReportPages = useModuleNavLabels("Dashboard");
   const pathname = usePathname();
   const router = useRouter();
   const [openSection, setOpenSection] = useState(null);
@@ -76,7 +77,7 @@ export function MobileBottomBar() {
             key: "dashboard",
             label: "Home",
             icon: <Home size={20} />,
-            items: ["Dashboard", "Daily Closing", "Profit Margins", "Supplier Trends", "Overdue Debt"].map(findTab).filter(Boolean),
+            items: ["Dashboard", "Daily Closing", "Profit Margins", "Supplier Trends", ...moduleReportPages, "Overdue Debt"].map(findTab).filter(Boolean),
           },
         ]
       : []),
@@ -84,7 +85,7 @@ export function MobileBottomBar() {
       key: "orders",
       label: "Orders",
       icon: <ClipboardList size={20} />,
-      items: ["Orders", "Drafts", "Returns"].map(findTab).filter(Boolean),
+      items: ["Orders", "Deliveries", "Drafts", "Returns"].map(findTab).filter(Boolean),
     },
     {
       key: "cart",

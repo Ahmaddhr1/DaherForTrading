@@ -12,7 +12,7 @@ core/                    the base product - never knows add-ons exist
     models/              Admin, LoginAttempt
   shared/                small helpers used everywhere: dates, currency, i18n/, WhatsApp, business name, cn(), ServiceError
   audit/                 activity log + change diffs            models/ActivityLog
-  printing/              thermal / USB / Bluetooth printing, PDFs, statement documents
+  printing/              thermal / USB / Bluetooth / print-helper printing (receipt + label channels), TSPL/ZPL labels, PDFs, statements
   orders/                pricing, order numbers, cart, delivery, orderService, returnService
     models/              Order, Return
   payments/              recordPayment (the one place money paid is recorded)
@@ -37,6 +37,7 @@ app/                     Next.js routes and pages only - thin
   api/...                check login + permission, read the request, call a core service, return the response
   dashboard/...          pages
 components/              shared UI (components/ui = the design system)
+print-helper/            the Invento Print Helper for Windows (zipped into public/downloads by scripts/build-print-helper.py)
 tests/                   integration tests against a real throwaway MongoDB (see tests/README.md)
 ```
 

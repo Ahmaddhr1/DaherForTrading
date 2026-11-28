@@ -27,7 +27,13 @@ export function slugify(name) {
 export async function ensureLists() {
   const wanted = listsFor(enabledModules());
   if (!wanted.length) return;
-  const existing = new Set((await OptionList.find({ key: { $in: wanted.map((l) => l.key) } }).select("key")).map((l) => l.key));
+  const found = await OptionList.find({ key: { $in: wanted.map((l) => l.key) } }).select("key optionName");
+  const existing = new Set(found.map((l) => l.key));
+  // Lists seeded before option names existed get theirs once ("Size" for "Sizes").
+  for (const l of found) {
+    const optionName = wanted.find((w) => w.key === l.key)?.optionName;
+    if (!l.optionName && optionName) await OptionList.updateOne({ _id: l._id }, { $set: { optionName } });
+  }
   const missing = wanted.filter((l) => !existing.has(l.key));
   if (!missing.length) return;
   try {

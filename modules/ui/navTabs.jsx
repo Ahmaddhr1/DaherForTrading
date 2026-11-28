@@ -2,10 +2,10 @@
 // Adds the enabled modules' pages (Styles, Serials & Warranty...) to the
 // core navigation tabs, as children of their parent tab (e.g. Products).
 import { useMemo } from "react";
-import { Shirt, ScanLine, Puzzle } from "lucide-react";
+import { Shirt, ScanLine, Puzzle, BarChart3 } from "lucide-react";
 import { useModules } from "../ModulesProvider";
 
-const ICONS = { Shirt, ScanLine };
+const ICONS = { Shirt, ScanLine, BarChart3 };
 
 export function useModuleTabs(tabs) {
   const { nav } = useModules();

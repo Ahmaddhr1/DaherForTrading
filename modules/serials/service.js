@@ -46,7 +46,8 @@ export function warrantyStatus(unit, now = new Date()) {
   return { active: daysLeft > 0, endsAt, daysLeft: Math.max(0, daysLeft), months: unit.warrantyMonths };
 }
 
-export async function addUnits({ productId, serials, supplier, note }, admin) {
+// dryRun: only check (used by the purchase form before the purchase is saved).
+export async function addUnits({ productId, serials, supplier, purchase, note, dryRun = false }, admin) {
   if (!isId(productId)) throw notFound("Product not found");
   const product = await Product.findById(productId).select("name");
   if (!product) throw notFound("Product not found");
@@ -57,14 +58,17 @@ export async function addUnits({ productId, serials, supplier, note }, admin) {
   if (tooLong) throw bad(`"${tooLong.slice(0, 20)}..." is too long`);
   const existing = await SerialUnit.find({ serial: { $in: list } }).select("serial");
   if (existing.length) throw bad(`Already recorded: ${existing.map((u) => u.serial).slice(0, 10).join(", ")}`);
+  if (dryRun) return list.map((serial) => ({ serial }));
   const by = admin?.adminname || "";
+  const received = isId(purchase) ? "Received with a purchase" : "Received";
   const docs = await SerialUnit.insertMany(
     list.map((serial) => ({
       product: product._id,
       serial,
       supplier: isId(supplier) ? supplier : null,
+      purchase: isId(purchase) ? purchase : null,
       note: String(note || "").slice(0, 300),
-      history: [{ status: "in_stock", note: "Received", by }],
+      history: [{ status: "in_stock", note: received, by }],
     }))
   );
   await logActivity({ admin, action: "product.serialsAdd", entityType: "Product", entityId: product._id, entityLabel: product.name, summary: `Recorded ${docs.length} serial number(s) for "${product.name}"` });

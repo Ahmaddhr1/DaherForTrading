@@ -2,7 +2,8 @@
 // Read-only add-on details on the product page: photos, catalog, clothing /
 // electronics / furniture fields, and a link to the product's style.
 import Link from "next/link";
-import { Layers } from "lucide-react";
+import { Layers, FileText } from "lucide-react";
+import { useAllProducts } from "./ProductModuleFields";
 import { useT } from "@/core/shared/i18n/LangProvider";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useModules } from "../ModulesProvider";
@@ -14,10 +15,12 @@ export function ProductModuleDetails({ product }) {
   const { sections, has } = useModules();
   const { byKey } = useOptionLists(sections.length > 0 || has("variants"));
   const extra = product?.extra || {};
+  const needsProducts = sections.some((s) => s.fields.some((f) => f.type === "products" && extra[s.module]?.[f.key]?.length));
+  const { data: allProducts = [] } = useAllProducts(needsProducts);
   const variant = extra.variant;
   const photos = (product?.img || []).slice(1);
   const filled = sections
-    .map((s) => ({ ...s, rows: s.fields.filter((f) => displayFieldValue(f, extra[s.module]?.[f.key], t) || ["specs", "table"].includes(f.type) && extra[s.module]?.[f.key]) }))
+    .map((s) => ({ ...s, rows: s.fields.filter((f) => (["products", "files"].includes(f.type) ? extra[s.module]?.[f.key]?.length : displayFieldValue(f, extra[s.module]?.[f.key], t) || (["specs", "table"].includes(f.type) && extra[s.module]?.[f.key]))) }))
     .filter((s) => s.rows.length);
   if (!filled.length && !(has("variants") && variant) && !(has("catalog") && photos.length)) return null;
 
@@ -70,6 +73,44 @@ export function ProductModuleDetails({ product }) {
                           ))}
                         </tbody>
                       </table>
+                    </div>
+                  );
+                }
+                if (f.type === "products") {
+                  return (
+                    <div key={f.key} className="sm:col-span-2">
+                      <p className="mb-1 text-gray-500">{t(f.label)}</p>
+                      <div className="flex flex-wrap gap-2">
+                        {v.map((pid) => {
+                          const p = allProducts.find((x) => x._id === pid);
+                          if (!p) return null;
+                          return (
+                            <Link key={pid} href={`/dashboard/products/${pid}`} className="inline-flex items-center gap-2 rounded-lg border border-gray-200 dark:border-gray-800 p-1.5 pe-3 hover:border-blue-400">
+                              {p.img?.[0] ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img src={p.img[0]} alt="" className="h-8 w-8 rounded object-cover" />
+                              ) : (
+                                <span className="h-8 w-8 rounded bg-gray-100 dark:bg-gray-800" />
+                              )}
+                              <span className="text-xs font-medium">{p.name}</span>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                }
+                if (f.type === "files") {
+                  return (
+                    <div key={f.key} className="sm:col-span-2">
+                      <p className="mb-1 text-gray-500">{t(f.label)}</p>
+                      <div className="flex flex-wrap gap-2">
+                        {v.map((file) => (
+                          <a key={file.url} href={file.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-md border border-gray-200 dark:border-gray-800 px-2.5 py-1.5 text-xs hover:border-blue-400">
+                            <FileText className="h-3.5 w-3.5 text-red-600" /> {file.name}
+                          </a>
+                        ))}
+                      </div>
                     </div>
                   );
                 }

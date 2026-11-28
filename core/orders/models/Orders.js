@@ -101,6 +101,11 @@ const orderSchema = new mongoose.Schema(
     },
     deliveryPerson: { type: String, trim: true, maxlength: 60, default: "" },
     deliveredAt: { type: Date, default: null },
+    // Delivery scheduling (furniture, appliances, big orders): the day and
+    // time window agreed with the customer, and where to deliver.
+    deliveryDate: { type: Date, default: null, index: true },
+    deliverySlot: { type: String, trim: true, maxlength: 40, default: "" },
+    deliveryAddress: { type: String, trim: true, maxlength: 300, default: "" },
     taxAmount: {
       type: Number,
       default: 0,

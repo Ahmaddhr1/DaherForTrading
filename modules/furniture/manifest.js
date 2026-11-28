@@ -17,6 +17,7 @@ const furniture = {
     { key: "leadTimeDays", label: "Lead time (days)", type: "number", min: 0, max: 365, hint: "How long until it can be delivered" },
     { key: "warrantyMonths", label: "Warranty (months)", type: "number", min: 0, max: 240 },
     { key: "care", label: "Care instructions", type: "textarea", max: 1000 },
+    { key: "documents", label: "Assembly & care documents (PDF)", type: "files", max: 6, accept: "application/pdf,image/*" },
   ],
   lists: [
     { key: "fabric", name: "Fabrics", optionName: "Fabric", kind: "variant", swatch: true, values: [{ value: "Linen beige", hex: "#D8CBB3" }, { value: "Velvet green", hex: "#2F5D50" }, { value: "Boucle white", hex: "#F1EEE7" }, { value: "Leather brown", hex: "#6B4226" }, { value: "Grey fabric", hex: "#8A8D91" }] },

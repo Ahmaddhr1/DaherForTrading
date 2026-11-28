@@ -74,6 +74,7 @@ const PERMISSION_GATED_PATHS = [
   { test: (p) => p === '/api/dashboard' || p.startsWith('/api/dashboard/'), permission: 'canViewStats' },
   { test: (p) => p === '/api/reports' || p.startsWith('/api/reports/'), permission: 'canViewStats' },
   { test: (p) => p === '/dashboard/reports' || p.startsWith('/dashboard/reports/'), permission: 'canViewStats' },
+  { test: (p) => p === '/dashboard/styles/report', permission: 'canViewStats' },
   // Dedicated create/edit pages for the new per-page permissions below - the
   // record lists themselves stay open to every employee; only the pages
   // whose entire purpose is the gated action redirect away without it, so

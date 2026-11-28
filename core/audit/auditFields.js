@@ -63,6 +63,9 @@ export const AUDIT_FIELDS = {
     ["notes", "Notes"],
     ["deliveryStatus", "Delivery status", "delivery"],
     ["deliveryPerson", "Delivery person"],
+    ["deliveryDate", "Delivery date", "day"],
+    ["deliverySlot", "Delivery time"],
+    ["deliveryAddress", "Delivery address"],
   ],
   Payment: [
     ["customer", "Customer"],

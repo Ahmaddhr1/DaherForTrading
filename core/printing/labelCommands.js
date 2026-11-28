@@ -1,0 +1,95 @@
+// Barcode labels -> printer commands for thermal label printers.
+//   TSPL: Xprinter, TSC, Gprinter, HPRT, iDPRT and most other label printers
+//   ZPL:  Zebra
+// Each label is rendered as a black-and-white bitmap at 203 dpi (8 dots/mm),
+// so Arabic names and the exact on-screen layout print as they look.
+import { toCanvas } from "html-to-image";
+
+export const DOTS_PER_MM = 8; // 203 dpi
+export const LABEL_LANGUAGES = [
+  { key: "tspl", label: "TSPL (Xprinter, TSC, Gprinter...)" },
+  { key: "zpl", label: "ZPL (Zebra)" },
+];
+
+// Renders one label element to a canvas of exactly w x h mm in printer dots.
+export async function labelCanvas(el, widthMm, heightMm) {
+  try {
+    await document.fonts?.ready;
+  } catch {}
+  const w = widthMm * DOTS_PER_MM;
+  const rect = el.getBoundingClientRect();
+  const src = await toCanvas(el, { backgroundColor: "#ffffff", pixelRatio: w / (rect.width || w), cacheBust: true });
+  const c = document.createElement("canvas");
+  c.width = Math.round(widthMm * DOTS_PER_MM);
+  c.height = Math.round(heightMm * DOTS_PER_MM);
+  const ctx = c.getContext("2d", { willReadFrequently: true });
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, c.width, c.height);
+  ctx.drawImage(src, 0, 0, c.width, c.height);
+  return c;
+}
+
+// 1 bit per dot, rows padded to whole bytes; `black` is the bit value for ink.
+function packBits(canvas, black) {
+  const { width, height } = canvas;
+  const { data } = canvas.getContext("2d").getImageData(0, 0, width, height);
+  const bytesPerRow = Math.ceil(width / 8);
+  const out = new Uint8Array(bytesPerRow * height);
+  for (let y = 0; y < height; y++) {
+    for (let bx = 0; bx < bytesPerRow; bx++) {
+      let byte = black ? 0x00 : 0xff;
+      for (let bit = 0; bit < 8; bit++) {
+        const x = bx * 8 + bit;
+        if (x >= width) continue;
+        const i = (y * width + x) * 4;
+        const dark = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2] < 160;
+        if (dark) byte = black ? byte | (0x80 >> bit) : byte & ~(0x80 >> bit);
+      }
+      out[y * bytesPerRow + bx] = byte;
+    }
+  }
+  return { bytes: out, bytesPerRow, height };
+}
+
+const ascii = (s) => new TextEncoder().encode(s);
+function concat(parts) {
+  const total = parts.reduce((n, p) => n + p.length, 0);
+  const out = new Uint8Array(total);
+  let o = 0;
+  for (const p of parts) {
+    out.set(p, o);
+    o += p.length;
+  }
+  return out;
+}
+
+// TSPL: in BITMAP data a 0 bit prints black. `invert` flips it for the few
+// printers that read it the other way round.
+export function tsplLabel(canvas, { widthMm, heightMm, gapMm = 2, copies = 1, invert = false }) {
+  const { bytes, bytesPerRow, height } = packBits(canvas, invert);
+  return concat([
+    ascii(`SIZE ${widthMm} mm,${heightMm} mm\r\nGAP ${gapMm} mm,0 mm\r\nDIRECTION 1\r\nREFERENCE 0,0\r\nCLS\r\n`),
+    ascii(`BITMAP 0,0,${bytesPerRow},${height},0,`),
+    bytes,
+    ascii(`\r\nPRINT 1,${Math.max(1, copies)}\r\n`),
+  ]);
+}
+
+// ZPL: ^GFA graphic, 1 bit = black, hex encoded.
+export function zplLabel(canvas, { copies = 1, invert = false }) {
+  const { bytes, bytesPerRow } = packBits(canvas, !invert);
+  let hex = "";
+  for (const b of bytes) hex += b.toString(16).padStart(2, "0").toUpperCase();
+  return ascii(
+    `^XA^PW${canvas.width}^LL${canvas.height}^LH0,0^FO0,0^GFA,${bytes.length},${bytes.length},${bytesPerRow},${hex}^FS^PQ${Math.max(1, copies)}^XZ\r\n`
+  );
+}
+
+export async function labelsToCommands(elements, { language = "tspl", widthMm, heightMm, copies = 1, invert = false }) {
+  const parts = [];
+  for (const el of elements) {
+    const canvas = await labelCanvas(el, widthMm, heightMm);
+    parts.push(language === "zpl" ? zplLabel(canvas, { copies, invert }) : tsplLabel(canvas, { widthMm, heightMm, copies, invert }));
+  }
+  return concat(parts);
+}

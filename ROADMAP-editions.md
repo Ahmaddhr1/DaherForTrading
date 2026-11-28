@@ -1,6 +1,6 @@
-# Editions & add-ons: plan (not built yet)
+# Editions & add-ons: plan
 
-Status: module system, catalog, variants, clothing, electronics (+ serials), furniture and thermal label sizes are built (see CHANGELOG 2026-11-28). Next: direct TSPL/ZPL label printing, the print helper, then the store.
+Status: everything below except the store is built (see CHANGELOG 2026-11-28). The store will live in its own repository.
 Build order: module system → catalog + variants → clothing → electronics → furniture → store.
 
 ## How editions switch on

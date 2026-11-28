@@ -10,6 +10,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useT } from "@/core/shared/i18n/LangProvider";
+import DirectPrintButton, { useDirectPrint } from "@/components/DirectPrintButton";
+import { labelChannel } from "@/core/printing/escposPrinter";
+import { labelsToCommands, LABEL_LANGUAGES } from "@/core/printing/labelCommands";
 
 // Printable barcode labels: /print/labels?ids=a,b,c - one label per product
 // (or more with "Copies"), either laid out on A4 sticker sheets or one label
@@ -42,6 +45,12 @@ function BarcodeSvg({ code, height = 42, fontSize = 12, width = 1.6, className =
   return <svg ref={ref} className={className} />;
 }
 
+// "Was" price from the catalog add-on, shown crossed out when it's higher.
+const oldPrice = (p) => {
+  const v = Number(p.extra?.catalog?.compareAtPrice);
+  return v > Number(p.price || 0) ? v : null;
+};
+
 function Labels() {
   const t = useT();
   const router = useRouter();
@@ -49,16 +58,21 @@ function Labels() {
   const [copies, setCopies] = useState(1);
   const [size, setSize] = useState("a4");
   const [custom, setCustom] = useState({ w: 50, h: 30 });
+  const [language, setLanguage] = useState("tspl");
+  const [invert, setInvert] = useState(false);
+  const directPrint = useDirectPrint();
   useEffect(() => {
     const saved = readSaved();
     if (saved?.size) setSize(saved.size);
     if (saved?.custom) setCustom(saved.custom);
+    if (saved?.language) setLanguage(saved.language);
+    if (saved?.invert) setInvert(true);
   }, []);
   useEffect(() => {
     try {
-      localStorage.setItem(SIZE_KEY, JSON.stringify({ size, custom }));
+      localStorage.setItem(SIZE_KEY, JSON.stringify({ size, custom, language, invert }));
     } catch {}
-  }, [size, custom]);
+  }, [size, custom, language, invert]);
   const preset = SIZES.find((x) => x.key === size) || SIZES[0];
   const thermal = size !== "a4";
   const dim = size === "custom" ? { w: Math.max(20, Math.min(120, Number(custom.w) || 50)), h: Math.max(15, Math.min(120, Number(custom.h) || 30)) } : { w: preset.w, h: preset.h };
@@ -114,11 +128,39 @@ function Labels() {
             <Label htmlFor="copies" className="text-xs">{t("Copies of each")}</Label>
             <Input id="copies" type="number" min="1" max="100" value={copies} onChange={(e) => setCopies(parseInt(e.target.value, 10) || 1)} className="h-8 w-20" />
           </div>
-          <Button size="sm" onClick={() => window.print()} disabled={!labels.length} className="flex items-center gap-1" data-keep-label>
+          <Button size="sm" variant={thermal && directPrint ? "outline" : "default"} onClick={() => window.print()} disabled={!labels.length} className="flex items-center gap-1" data-keep-label>
             <Printer className="h-4 w-4" />
             {t("Print")}
           </Button>
         </div>
+        {thermal && directPrint && (
+          <div className="flex w-full flex-wrap items-end justify-end gap-2 border-t pt-3">
+            <div className="space-y-1">
+              <Label htmlFor="labelLang" className="text-xs">{t("Printer language")}</Label>
+              <select id="labelLang" value={language} onChange={(e) => setLanguage(e.target.value)} className="h-8 rounded-md border border-input bg-transparent px-2 text-sm">
+                {LABEL_LANGUAGES.map((l) => (
+                  <option key={l.key} value={l.key}>
+                    {l.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <label className="flex h-8 items-center gap-1.5 text-xs">
+              <input type="checkbox" checked={invert} onChange={(e) => setInvert(e.target.checked)} />
+              {t("Labels come out inverted (black/white swapped)")}
+            </label>
+            <DirectPrintButton
+              label="Print directly"
+              channel={labelChannel}
+              disabled={!withCode.length}
+              onPrint={(printer) =>
+                labelChannel.print(printer, () =>
+                  labelsToCommands([...document.querySelectorAll('.thermal-label[data-copy="0"]')], { language, widthMm: dim.w, heightMm: dim.h, copies: Math.max(1, Math.min(100, copies)), invert })
+                )
+              }
+            />
+          </div>
+        )}
       </div>
 
       {isLoading && (
@@ -141,11 +183,15 @@ function Labels() {
             {labels.map(({ p, key }) => (
               <div
                 key={key}
-                className="thermal-label flex flex-col items-center justify-center overflow-hidden border border-dashed border-gray-300 text-center print:border-0"
+                data-copy={key.split("-").pop()}
+                className="thermal-label flex flex-col items-center justify-center overflow-hidden border border-dashed border-gray-300 bg-white text-center print:border-0"
                 style={{ width: `${dim.w}mm`, height: `${dim.h}mm`, padding: "1.5mm", breakAfter: "page", pageBreakAfter: "always" }}
               >
                 <p className="w-full truncate font-semibold leading-tight" style={{ fontSize: dim.h < 28 ? "7pt" : "8pt" }}>{p.name}</p>
-                <p className="font-bold leading-tight" style={{ fontSize: dim.h < 28 ? "8pt" : "10pt" }}>${Number(p.price || 0).toFixed(2)}</p>
+                <p className="font-bold leading-tight" style={{ fontSize: dim.h < 28 ? "8pt" : "10pt" }}>
+                  {oldPrice(p) && <span className="me-1 font-normal line-through" style={{ fontSize: "0.8em" }}>${oldPrice(p).toFixed(2)}</span>}
+                  ${Number(p.price || 0).toFixed(2)}
+                </p>
                 <BarcodeSvg code={p.barcode} height={Math.max(18, Math.round(dim.h * 1.15))} fontSize={dim.h < 28 ? 9 : 11} width={dim.w < 45 ? 1.2 : 1.5} className="max-h-full max-w-full" />
               </div>
             ))}
@@ -156,7 +202,10 @@ function Labels() {
         {labels.map(({ p, key }) => (
           <div key={key} className="break-inside-avoid rounded border border-dashed border-gray-300 p-[3mm] text-center print:border-gray-200">
             <p className="truncate text-[11px] font-semibold leading-tight">{p.name}</p>
-            <p className="text-[11px] leading-tight">${Number(p.price || 0).toFixed(2)}</p>
+            <p className="text-[11px] leading-tight">
+              {oldPrice(p) && <span className="me-1 text-gray-500 line-through">${oldPrice(p).toFixed(2)}</span>}
+              ${Number(p.price || 0).toFixed(2)}
+            </p>
             <BarcodeSvg code={p.barcode} />
           </div>
         ))}

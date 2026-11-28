@@ -1,23 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Printer, Loader2, ChevronDown, Usb, Bluetooth, Plus, Check, RefreshCw } from "lucide-react";
+import { Printer, Loader2, ChevronDown, Usb, Bluetooth, Plus, Check, RefreshCw, MonitorDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/core/shared/i18n/toast";
 import { useT } from "@/core/shared/i18n/LangProvider";
-import {
-  isDirectPrintSupported,
-  supportsUsb,
-  supportsSerial,
-  getSavedPrinter,
-  listPrinters,
-  selectPrinter,
-  addUsbPrinter,
-  addSerialPrinter,
-  printReceiptDirect,
-  onPrinterChange,
-  UsbBlockedError,
-} from "@/core/printing/escposPrinter";
+import { isDirectPrintSupported, supportsUsb, supportsSerial, receiptChannel, printReceiptDirect, UsbBlockedError } from "@/core/printing/escposPrinter";
+
+// Where the shop downloads the Invento Print Helper (print-helper/ in the repo,
+// copied to public/ so every deployment serves it).
+const HELPER_DOWNLOAD = "/downloads/invento-print-helper.zip";
 
 // One-click thermal printing on computers (Chrome/Edge). The printer list
 // shows every printer this site may use - USB printers (WebUSB) and
@@ -30,9 +22,12 @@ export function useDirectPrint() {
 }
 
 const TypeIcon = ({ type, className = "h-4 w-4" }) =>
-  type === "usb" ? <Usb className={className} /> : <Bluetooth className={className} />;
+  type === "usb" ? <Usb className={className} /> : type === "helper" ? <Printer className={className} /> : <Bluetooth className={className} />;
 
-export default function DirectPrintButton({ label = "Print Receipt" }) {
+// channel: which remembered printer to use (receipts by default, or labels).
+// onPrint(printer): what to print; defaults to the receipt on the page.
+export default function DirectPrintButton({ label = "Print Receipt", channel = receiptChannel, onPrint = printReceiptDirect, disabled = false }) {
+  const { getSavedPrinter, listPrinters, selectPrinter, addUsbPrinter, addSerialPrinter, onPrinterChange } = channel;
   const t = useT();
   const [printer, setPrinter] = useState(null);
   const [printers, setPrinters] = useState([]);
@@ -40,7 +35,7 @@ export default function DirectPrintButton({ label = "Print Receipt" }) {
   const [busy, setBusy] = useState(false);
   const panelRef = useRef(null);
 
-  const refresh = async () => setPrinters(await listPrinters());
+  const refresh = async (fresh = false) => setPrinters(await listPrinters({ fresh }));
 
   useEffect(() => {
     let alive = true;
@@ -94,12 +89,14 @@ export default function DirectPrintButton({ label = "Print Receipt" }) {
     }
     setBusy(true);
     try {
-      await printReceiptDirect(p);
+      await onPrint(p);
       toast.success("Sent to printer");
     } catch (err) {
       console.error(err);
       if (err instanceof UsbBlockedError) {
-        toast.error("Windows is using this USB printer's driver, so the browser can't open it. Use Thermal Receipt for this printer, or pick a Bluetooth / COM printer.");
+        toast.error("Windows is using this USB printer's driver, so the browser can't open it. Install the Invento Print Helper (in the printer menu) to print through Windows, or pick a Bluetooth / COM printer.");
+      } else if (p.type === "helper") {
+        toast.error("The Invento Print Helper didn't answer. Make sure it's running on this computer.");
       } else {
         toast.error("Couldn't reach the printer. Check it's on and connected, or pick it again.");
       }
@@ -110,7 +107,7 @@ export default function DirectPrintButton({ label = "Print Receipt" }) {
 
   return (
     <div className="relative flex items-center gap-2" ref={panelRef}>
-      <Button onClick={print} disabled={busy} className="flex items-center gap-2" data-keep-label>
+      <Button onClick={print} disabled={busy || disabled} className="flex items-center gap-2" data-keep-label>
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Printer className="h-4 w-4" />}
         {busy ? t("Printing...") : t(label)}
       </Button>
@@ -118,7 +115,7 @@ export default function DirectPrintButton({ label = "Print Receipt" }) {
         type="button"
         onClick={() => {
           setOpen((v) => !v);
-          refresh();
+          refresh(true);
         }}
         className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1.5 text-xs font-medium ${
           printer
@@ -145,7 +142,7 @@ export default function DirectPrintButton({ label = "Print Receipt" }) {
         <div className="absolute start-0 top-full z-40 mt-2 w-80 rounded-lg border border-gray-200 bg-white p-2 shadow-lg dark:border-gray-800 dark:bg-gray-900">
           <div className="flex items-center justify-between px-2 py-1">
             <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{t("Printers")}</p>
-            <button type="button" onClick={refresh} className="rounded p-1 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200" aria-label={t("Refresh")}>
+            <button type="button" onClick={() => refresh(true)} className="rounded p-1 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200" aria-label={t("Refresh")}>
               <RefreshCw className="h-3.5 w-3.5" />
             </button>
           </div>
@@ -173,7 +170,7 @@ export default function DirectPrintButton({ label = "Print Receipt" }) {
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-medium">{t(p.label)}</span>
                         <span className="block text-xs text-gray-500 dark:text-gray-400">
-                          {p.type === "usb" ? t("USB") : t("Bluetooth / COM")}
+                          {p.type === "usb" ? t("USB") : p.type === "helper" ? t("Print Helper · Windows printer") : t("Bluetooth / COM")}
                           {p.detail ? ` · ${p.detail}` : ""}
                         </span>
                       </span>
@@ -199,8 +196,12 @@ export default function DirectPrintButton({ label = "Print Receipt" }) {
                 {t("Add Bluetooth / COM printer")}
               </button>
             )}
+            <a href={HELPER_DOWNLOAD} download className="flex items-center gap-2 rounded-md px-2 py-2 text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800">
+              <MonitorDown className="h-4 w-4" />
+              {t("Download the Invento Print Helper")}
+            </a>
             <p className="px-2 pt-1 text-[11px] leading-snug text-gray-500 dark:text-gray-400">
-              {t("On Windows, a USB printer with its Windows driver installed can only print through Thermal Receipt.")}
+              {t("Windows USB printer not opening? Install the Print Helper once on this computer - it prints through the Windows driver, no setup in the browser.")}
             </p>
           </div>
         </div>

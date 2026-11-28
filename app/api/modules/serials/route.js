@@ -34,8 +34,9 @@ export async function POST(req) {
   const forbidden = await requireAnyPermission(admin, ["canEditProducts", "canRecordPurchases"]);
   if (forbidden) return forbidden;
   try {
-    const units = await addUnits(await req.json(), admin);
-    return NextResponse.json({ count: units.length }, { status: 201 });
+    const body = await req.json();
+    const units = await addUnits(body, admin);
+    return NextResponse.json({ count: units.length, dryRun: !!body.dryRun }, { status: body.dryRun ? 200 : 201 });
   } catch (e) {
     return respondError(e, { error: "Couldn't record the serial numbers" });
   }

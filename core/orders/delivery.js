@@ -9,3 +9,14 @@ export const DELIVERY_STATUSES = [
 ];
 export const DELIVERY_VALUES = DELIVERY_STATUSES.map((s) => s.value);
 export const deliveryInfo = (value) => DELIVERY_STATUSES.find((s) => s.value === value) || null;
+
+// Time windows offered when scheduling a delivery (free text is allowed too).
+export const DELIVERY_SLOTS = ["Morning (9 - 12)", "Afternoon (12 - 4)", "Evening (4 - 8)"];
+
+// Normalizes schedule input from a form: "" clears, otherwise a yyyy-mm-dd day.
+export function parseDeliveryDate(value) {
+  if (value === undefined) return undefined;
+  if (value === null || value === "") return null;
+  const d = new Date(value);
+  return isNaN(d.getTime()) ? "invalid" : d;
+}

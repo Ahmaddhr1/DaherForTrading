@@ -9,7 +9,9 @@ import mongoose from "mongoose";
 const returnSchema = new mongoose.Schema(
   {
     order: { type: mongoose.Types.ObjectId, ref: "Order", required: true },
-    customer: { type: mongoose.Types.ObjectId, ref: "Customer", required: true },
+    // Empty for a walk-in sale's return: refunded in cash, no debt to adjust.
+    customer: { type: mongoose.Types.ObjectId, ref: "Customer", required: function () { return !this.walkIn; } },
+    walkIn: { type: Boolean, default: false },
     items: [
       {
         // Absent for a custom/ad-hoc line item, same convention as

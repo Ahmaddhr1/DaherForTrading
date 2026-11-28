@@ -11,22 +11,31 @@ import { Label } from "@/components/ui/label";
 import { toast } from "@/core/shared/i18n/toast";
 import { useT } from "@/core/shared/i18n/LangProvider";
 import { useHasPermission } from "@/core/platform/useHasPermission";
-import { DELIVERY_STATUSES, deliveryInfo } from "@/core/orders/delivery";
+import { DELIVERY_STATUSES, DELIVERY_SLOTS, deliveryInfo } from "@/core/orders/delivery";
 
-// Optional delivery on an order: status (separate from payment) and the
-// delivery person. Editable with canManageDeliveries; read-only otherwise.
+const dayValue = (d) => (d ? String(d).slice(0, 10) : "");
+
+// Optional delivery on an order: status (separate from payment), the
+// delivery person, and the scheduled day / time window / address.
+// Editable with canManageDeliveries; read-only otherwise.
 export default function DeliveryPanel({ order }) {
   const t = useT();
   const queryClient = useQueryClient();
   const { hasPermission: canManage } = useHasPermission("canManageDeliveries");
   const [status, setStatus] = useState(order.deliveryStatus || "");
   const [person, setPerson] = useState(order.deliveryPerson || "");
+  const [date, setDate] = useState(dayValue(order.deliveryDate));
+  const [slot, setSlot] = useState(order.deliverySlot || "");
+  const [address, setAddress] = useState(order.deliveryAddress || "");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     setStatus(order.deliveryStatus || "");
     setPerson(order.deliveryPerson || "");
-  }, [order.deliveryStatus, order.deliveryPerson]);
+    setDate(dayValue(order.deliveryDate));
+    setSlot(order.deliverySlot || "");
+    setAddress(order.deliveryAddress || "");
+  }, [order.deliveryStatus, order.deliveryPerson, order.deliveryDate, order.deliverySlot, order.deliveryAddress]);
 
   const { data: people } = useQuery({
     queryKey: ["delivery-people"],
@@ -37,12 +46,23 @@ export default function DeliveryPanel({ order }) {
 
   if (order.status === "draft") return null;
   const info = deliveryInfo(order.deliveryStatus);
-  const dirty = status !== (order.deliveryStatus || "") || person.trim() !== (order.deliveryPerson || "");
+  const dirty =
+    status !== (order.deliveryStatus || "") ||
+    person.trim() !== (order.deliveryPerson || "") ||
+    date !== dayValue(order.deliveryDate) ||
+    slot.trim() !== (order.deliverySlot || "") ||
+    address.trim() !== (order.deliveryAddress || "");
 
   const save = async () => {
     setSaving(true);
     try {
-      await axios.patch(`/api/orders/${order._id}/delivery`, { deliveryStatus: status, deliveryPerson: person });
+      await axios.patch(`/api/orders/${order._id}/delivery`, {
+        deliveryStatus: status,
+        deliveryPerson: person,
+        deliveryDate: date,
+        deliverySlot: slot,
+        deliveryAddress: address,
+      });
       toast.success("Delivery updated");
       queryClient.invalidateQueries();
     } catch (err) {
@@ -87,6 +107,23 @@ export default function DeliveryPanel({ order }) {
                 {(people || []).map((p) => <option key={p} value={p} />)}
               </datalist>
             </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-1">
+                <Label htmlFor="delivery-date" className="text-xs">{t("Delivery date")}</Label>
+                <Input id="delivery-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="delivery-slot" className="text-xs">{t("Time")}</Label>
+                <Input id="delivery-slot" list="delivery-slots" value={slot} maxLength={40} onChange={(e) => setSlot(e.target.value)} placeholder={t("Any time")} />
+                <datalist id="delivery-slots">
+                  {DELIVERY_SLOTS.map((s) => <option key={s} value={t(s)} />)}
+                </datalist>
+              </div>
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="delivery-address" className="text-xs">{t("Delivery address")}</Label>
+              <textarea id="delivery-address" rows={2} value={address} maxLength={300} onChange={(e) => setAddress(e.target.value)} placeholder={t("Street, building, floor - and any notes for the driver")} className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm dark:bg-input/30" />
+            </div>
             <Button onClick={save} disabled={!dirty || saving} className="w-full flex items-center gap-2" data-keep-label>
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
               {t("Save delivery")}
@@ -95,6 +132,10 @@ export default function DeliveryPanel({ order }) {
         ) : (
           <div className="space-y-1 text-sm">
             <p className="flex justify-between gap-2"><span className="text-gray-500">{t("Delivery person")}</span><span className="font-medium">{order.deliveryPerson || "—"}</span></p>
+            {order.deliveryDate && (
+              <p className="flex justify-between gap-2"><span className="text-gray-500">{t("Delivery date")}</span><span className="font-medium">{new Date(order.deliveryDate).toLocaleDateString()} {order.deliverySlot ? `· ${order.deliverySlot}` : ""}</span></p>
+            )}
+            {order.deliveryAddress && <p className="text-gray-700 dark:text-gray-300 whitespace-pre-line">{order.deliveryAddress}</p>}
           </div>
         )}
         {order.deliveredAt && (

@@ -5,7 +5,7 @@ import { useT } from "@/core/shared/i18n/LangProvider";
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { toast } from "@/core/shared/i18n/toast";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,7 @@ import { useHasPermission } from "@/core/platform/useHasPermission";
 export default function CartDrawer() {
   const t = useT();
   const router = useRouter();
+  const pathname = usePathname();
   const queryClient = useQueryClient();
   const { cart, updateQty: onUpdateQty, removeFromCart: onRemove, clearCart: onClear, itemCount, open, openCart, closeCart } = useCart();
   const { hasPermission: canCreateOrders } = useHasPermission("canCreateOrders");
@@ -115,7 +116,8 @@ export default function CartDrawer() {
     <>
       {/* Desktop-only floating button - on mobile the Cart tab in the
           bottom nav (MobileBottomBar) opens this same drawer instead. */}
-      <Button
+      {/* Not on Quick Sale, which has its own sale panel. */}
+      {pathname !== "/dashboard/pos" && <Button
         onClick={openCart}
         className="hidden lg:flex fixed bottom-6 end-6 z-40 h-14 w-14 rounded-full shadow-lg p-0 items-center justify-center"
       >
@@ -125,7 +127,7 @@ export default function CartDrawer() {
             {itemCount}
           </span>
         )}
-      </Button>
+      </Button>}
 
       <Modal open={open} onClose={handleClose} title={t("Cart")} maxWidth="max-w-md">
         {cart.length === 0 ? (

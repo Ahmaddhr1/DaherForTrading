@@ -1,7 +1,9 @@
+import mongoose from 'mongoose';
 import { connectToDB } from '@/core/platform/connectDb';
 import Category from '@/core/products/models/Category';
 import Product from '@/core/products/models/Products';
 import { NextResponse } from 'next/server';
+import ProductGroup from '@/modules/variants/models/ProductGroup';
 import { getUserFromCookie } from '@/core/platform/auth';
 import { requirePermission } from '@/core/platform/permissions';
 import { logActivity } from "@/core/audit/activityLog";
@@ -9,6 +11,9 @@ import { auditView, diffViews, snapshotChanges, extraChange, describeChanges } f
 
 export async function GET(_, { params }) {
   await connectToDB();
+  if (!mongoose.isValidObjectId(params.id)) {
+    return NextResponse.json({ error: 'Category not found' }, { status: 404 });
+  }
   const category = await Category.findById(params.id).populate({
     path:"products",
     select:"name price quantity"
@@ -67,8 +72,11 @@ export async function DELETE(_, { params }) {
     return NextResponse.json({ error: 'Category not found' }, { status: 404 });
   }
 
-  const removedProducts = await Product.find({ category: params.id }).select('name').lean();
-  await Product.deleteMany({ category: params.id });
+  // The products stay (they may have orders, purchases and stock); they
+  // just have no category any more. Styles in it lose the category too.
+  const movedProducts = await Product.find({ category: params.id }).select('name').lean();
+  await Product.updateMany({ category: params.id }, { $unset: { category: 1 } });
+  await ProductGroup.updateMany({ category: params.id }, { $set: { category: null } });
   await Category.findByIdAndDelete(params.id);
 
   await logActivity({
@@ -77,10 +85,10 @@ export async function DELETE(_, { params }) {
     entityType: 'Category',
     entityId: params.id,
     entityLabel: category.name,
-    summary: `Deleted category "${category.name}" and its ${removedProducts.length} product${removedProducts.length === 1 ? '' : 's'}`,
+    summary: `Deleted category "${category.name}" (${movedProducts.length} product${movedProducts.length === 1 ? '' : 's'} kept without a category)`,
     changes: [
       ...snapshotChanges('Category', category.toObject(), 'delete'),
-      ...removedProducts.map((p) => extraChange(`product.${p._id}`, `Product removed: ${p.name}`, p.name, null)),
+      ...movedProducts.map((p) => extraChange(`product.${p._id}`, `Category removed from: ${p.name}`, category.name, null)),
     ],
   });
 

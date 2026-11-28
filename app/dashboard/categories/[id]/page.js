@@ -122,7 +122,7 @@ const EditCategoryPage = () => {
 
   const deleteMessage =
     (category?.products?.length || 0) > 0
-      ? `This category contains ${category.products.length} product(s). Deleting it will remove the category and its products. Are you sure?`
+      ? `This category contains ${category.products.length} product(s). Deleting it removes only the category - the products stay, without a category. Are you sure?`
       : "Are you sure you want to delete this category?";
 
   const handleDelete = () => setDeleteOpen(true);

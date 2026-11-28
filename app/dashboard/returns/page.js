@@ -71,7 +71,7 @@ export default function ReturnsPage() {
                         {format(new Date(ret.createdAt), "MMM d, yyyy h:mm a")}
                       </TableCell>
                       <TableCell className="font-medium text-gray-900 dark:text-gray-100">
-                        {ret.customer?.fullName || t("Unknown")}
+                        {ret.customer?.fullName || (ret.walkIn ? t("Walk-in customer") : t("Unknown"))}
                       </TableCell>
                       <TableCell className="text-gray-600 dark:text-gray-400 max-w-xs truncate">
                         {ret.items.map((i) => `${i.quantity}x ${i.name}`).join(", ")}

@@ -1,6 +1,6 @@
-# Editions & add-ons: plan (not built yet)
+# Editions & add-ons: plan
 
-Status: notes only. Build starts when the owner says "go".
+Status: everything below except the store is built (see CHANGELOG 2026-11-28). The store will live in its own repository.
 Build order: module system → catalog + variants → clothing → electronics → furniture → store.
 
 ## How editions switch on

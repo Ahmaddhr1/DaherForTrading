@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import { connectToDB } from "@/core/platform/connectDb";
 import Purchase from "@/core/suppliers/models/Purchase";
 import { NextResponse } from "next/server";
@@ -7,6 +8,10 @@ import { NextResponse } from "next/server";
 // company's name, phone number, and current total debt.
 export async function GET(_, { params }) {
   await connectToDB();
+  // A malformed id is simply "not found", not a server error.
+  if (!mongoose.isValidObjectId((await params)?.id)) {
+    return NextResponse.json({ message: "Not found" }, { status: 404 });
+  }
   try {
     const { id } = await params;
     const purchase = await Purchase.findById(id).populate("company");

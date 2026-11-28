@@ -15,6 +15,11 @@ import SupplierPayment from "@/core/payments/models/SupplierPayment";
 import Disbursement from "@/core/expenses/models/Disbursement";
 import StockAdjustment from "@/core/products/models/StockAdjustment";
 import AppSettings from "@/core/settings/models/AppSettings";
+import Return from "@/core/orders/models/Return";
+import RecurringDisbursement from "@/core/expenses/models/RecurringDisbursement";
+import OptionList from "@/modules/lists/models/OptionList";
+import ProductGroup from "@/modules/variants/models/ProductGroup";
+import SerialUnit from "@/modules/serials/models/SerialUnit";
 
 // Deliberately excludes Admin and LoginAttempt - restoring business data
 // must never touch login credentials or rate-limit state.
@@ -30,6 +35,12 @@ const COLLECTION_MODELS = {
   disbursements: Disbursement,
   stockAdjustments: StockAdjustment,
   appSettings: AppSettings,
+  returns: Return,
+  recurringDisbursements: RecurringDisbursement,
+  // add-on data (keyed by collection name in the backup file)
+  optionlists: OptionList,
+  productgroups: ProductGroup,
+  serialunits: SerialUnit,
 };
 
 export async function POST(req) {

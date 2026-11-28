@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import { connectToDB } from "@/core/platform/connectDb";
 import { createCustomerOrder } from "@/core/orders/orderService";
 import { respondError } from "@/core/shared/serviceError";
@@ -10,10 +11,15 @@ import { logActivity } from "@/core/audit/activityLog";
 import { auditView, diffViews, snapshotChanges, diffOrderLines, extraChange, describeChanges, orderLabel } from "@/core/audit/audit";
 import { priceOrderItems, PricingError } from "@/core/orders/orderPricing";
 import { requirePermission, hasPermission } from "@/core/platform/permissions";
+import { releaseUnitsForOrder } from "@/modules/serials/service";
 
 // GET one
 export async function GET(_, { params }) {
   await connectToDB();
+  // A malformed id is simply "not found", not a server error.
+  if (!mongoose.isValidObjectId((await params)?.id)) {
+    return NextResponse.json({ message: "Not found" }, { status: 404 });
+  }
   try {
 
     const {id} = await params;
@@ -91,8 +97,9 @@ export async function DELETE(request, { params }) {
       });
     }
 
-    // Delete the order itself
+    // Delete the order itself; serial units it sold go back to stock.
     await Order.findByIdAndDelete(id);
+    if (order.status === "pending") await releaseUnitsForOrder(order._id, {}, await getUserFromCookie(), "Order deleted");
 
     await logActivity({
       admin: await getUserFromCookie(),
@@ -295,6 +302,10 @@ export async function PUT(req, { params }) {
     order.profit = priced.profit;
     order.remainingBalance = priced.total - (order.amountpaid || 0);
     await order.save();
+    // Serial units beyond the new quantities go back to stock.
+    const keep = {};
+    for (const l of order.products) if (l.productId) keep[String(l.productId)] = (keep[String(l.productId)] || 0) + l.quantity;
+    await releaseUnitsForOrder(order._id, keep, user, "Order edited");
 
     await Customer.findByIdAndUpdate(order.customer, {
       $inc: { debt: debtDelta },

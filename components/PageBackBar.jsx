@@ -19,6 +19,12 @@ const SEGMENT_LABELS = {
   "supplier-price-trends": "Supplier Trends",
   "stock-history": "Stock History",
   overdue: "Overdue Debt",
+  pos: "Quick Sale",
+  styles: "Styles",
+  serials: "Serials & Warranty",
+  deliveries: "Deliveries",
+  options: "Product options",
+  report: "Sizes report",
 };
 
 // Mongo ObjectIds (and similar opaque ids) aren't a label anyone wants to

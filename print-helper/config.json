@@ -1,0 +1,9 @@
+{
+  "port": 17777,
+  "allowedOrigins": [
+    "https://getinvento.app",
+    "https://*.getinvento.app",
+    "https://*.vercel.app",
+    "http://localhost:*"
+  ]
+}

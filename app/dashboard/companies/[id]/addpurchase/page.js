@@ -17,6 +17,8 @@ import Link from "next/link";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useSettings, formatLL } from "@/core/shared/currency";
 import { Combobox } from "@/components/ui/combobox";
+import { useModule, useModules } from "@/modules/ModulesProvider";
+import { VariantChooser } from "@/modules/variants/ui/VariantChooser";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 let nextRowId = 1;
@@ -46,6 +48,11 @@ const NewPurchasePage = () => {
     enabled: !!companyId,
   });
 
+  const hasVariants = useModule("variants");
+  const hasExpiry = useModules().has("expiry");
+  const hasSerials = useModules().has("serials");
+  const tracksSerials = (productId) => hasSerials && !!products.find((p) => p._id === productId)?.extra?.serials?.track;
+  const serialList = (text) => [...new Set(String(text || "").split(/[\n,;\t]+/).map((s) => s.trim().toUpperCase().replace(/\s+/g, "")).filter(Boolean))];
   const { data: products = [], isLoading: productsLoading } = useQuery({
     queryKey: ["products-all"],
     queryFn: async () => {
@@ -107,8 +114,15 @@ const NewPurchasePage = () => {
         typeof crypto !== "undefined" && crypto.randomUUID
           ? crypto.randomUUID()
           : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      // Serial / IMEI numbers are checked before anything is saved, then
+      // recorded against each purchase (with this supplier) right after it.
       for (const row of rows) {
-        await axios.post(`/api/companies/${companyId}/purchases`, {
+        if (tracksSerials(row.productId) && serialList(row.serials).length) {
+          await axios.post("/api/modules/serials", { productId: row.productId, serials: serialList(row.serials), dryRun: true });
+        }
+      }
+      for (const row of rows) {
+        const { data: saved } = await axios.post(`/api/companies/${companyId}/purchases`, {
           productId: row.productId,
           unitPrice: parseFloat(row.unitPrice),
           quantity: parseInt(row.quantity, 10),
@@ -118,6 +132,9 @@ const NewPurchasePage = () => {
           paid,
           batchId,
         });
+        if (tracksSerials(row.productId) && serialList(row.serials).length) {
+          await axios.post("/api/modules/serials", { productId: row.productId, serials: serialList(row.serials), supplier: companyId, purchase: saved?.purchase?._id });
+        }
       }
     },
     onSuccess: () => {
@@ -127,7 +144,7 @@ const NewPurchasePage = () => {
       router.push(`/dashboard/companies/${companyId}/purchases`);
     },
     onError: (error) => {
-      toast.error(error.response?.data?.message || "Failed to record purchase");
+      toast.error(error.response?.data?.message || error.response?.data?.error || "Failed to record purchase");
     },
   });
 
@@ -151,6 +168,11 @@ const NewPurchasePage = () => {
       }
       if (row.discount && parseFloat(row.discount) > rowSubtotal(row)) {
         toast.error("A line's discount can't be more than its own subtotal");
+        return;
+      }
+      const serialCount = serialList(row.serials).length;
+      if (tracksSerials(row.productId) && serialCount > parseInt(row.quantity, 10)) {
+        toast.error(t("{0} serial numbers for a quantity of {1}", { 0: serialCount, 1: row.quantity }));
         return;
       }
     }
@@ -226,6 +248,9 @@ const NewPurchasePage = () => {
                           </span>
                         )}
                       />
+                      {hasVariants && row.productId && (
+                        <VariantChooser product={products.find((p) => p._id === row.productId)} products={products} onPick={(id) => updateRow(row.id, "productId", id)} />
+                      )}
 
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div className="space-y-2">
@@ -267,6 +292,7 @@ const NewPurchasePage = () => {
                           />
                         </div>
 
+                        {hasExpiry && (
                         <div className="space-y-2">
                           <Label className="text-sm font-medium">{t("Expiry Date")}</Label>
                           <Input
@@ -276,7 +302,26 @@ const NewPurchasePage = () => {
                           />
                           <p className="text-xs text-gray-500 dark:text-gray-400">{t("Optional - this delivery's expiry")}</p>
                         </div>
+                        )}
                       </div>
+                      {tracksSerials(row.productId) && (
+                        <div className="space-y-2">
+                          <Label className="text-sm font-medium">
+                            {t("Serial / IMEI numbers")}{" "}
+                            <span className={serialList(row.serials).length === (parseInt(row.quantity, 10) || 0) ? "text-green-600" : "text-amber-600"}>
+                              ({serialList(row.serials).length}/{parseInt(row.quantity, 10) || 0})
+                            </span>
+                          </Label>
+                          <textarea
+                            rows={3}
+                            value={row.serials || ""}
+                            onChange={(e) => updateRow(row.id, "serials", e.target.value)}
+                            placeholder={t("Scan or type one serial / IMEI per line")}
+                            className="w-full rounded-md border border-input bg-transparent px-3 py-2 font-mono text-sm dark:bg-input/30"
+                          />
+                          <p className="text-xs text-gray-500 dark:text-gray-400">{t("Optional - saved with this supplier, so you can see later where each unit came from.")}</p>
+                        </div>
+                      )}
                     </div>
                   );
                 })}

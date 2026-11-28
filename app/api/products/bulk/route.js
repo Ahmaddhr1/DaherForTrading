@@ -2,6 +2,8 @@ import { connectToDB } from "@/core/platform/connectDb";
 import Product from "@/core/products/models/Products";
 import Category from "@/core/products/models/Category";
 import Order from "@/core/orders/models/Orders";
+import Purchase from "@/core/suppliers/models/Purchase";
+import SerialUnit from "@/modules/serials/models/SerialUnit";
 import { NextResponse } from "next/server";
 import { getUserFromCookie } from "@/core/platform/auth";
 import { logActivity } from "@/core/audit/activityLog";
@@ -157,10 +159,16 @@ async function handleBulkDelete(productIds) {
       .filter(Boolean)
   );
 
-  const deletable = products.filter((p) => !orderedIds.has(p._id.toString()));
+  // Same rules as deleting one product: never products with sales,
+  // supplier purchases or recorded serial units.
+  const purchasedIds = new Set((await Purchase.distinct("product", { product: { $in: productIds } })).map(String));
+  const serialIds = new Set((await SerialUnit.distinct("product", { product: { $in: productIds } })).map(String));
+  const reasonFor = (id) =>
+    orderedIds.has(id) ? "Already ordered by a customer" : purchasedIds.has(id) ? "Has supplier purchases" : serialIds.has(id) ? "Has serial / IMEI numbers" : null;
+  const deletable = products.filter((p) => !reasonFor(p._id.toString()));
   const skipped = products
-    .filter((p) => orderedIds.has(p._id.toString()))
-    .map((p) => ({ id: p._id, name: p.name, reason: "Already ordered by a customer" }));
+    .filter((p) => reasonFor(p._id.toString()))
+    .map((p) => ({ id: p._id, name: p.name, reason: reasonFor(p._id.toString()) }));
 
   const deletableIds = deletable.map((p) => p._id);
   if (deletableIds.length > 0) {

@@ -26,12 +26,15 @@ export async function processReturn({ orderId, input, admin }) {
   if (order.status === "draft") {
     throw new ServiceError(400, { error: "A draft has no sale to return - edit or delete it instead" });
   }
-  if (!order.customer) {
+  // A walk-in sale has no customer: the refund is paid back in cash (it
+  // shows on the daily closing) instead of lowering a debt.
+  const walkIn = !!order.walkIn && !order.customer;
+  if (!order.customer && !walkIn) {
     throw new ServiceError(400, { error: "This order has no linked customer to refund" });
   }
 
-  const customer = await Customer.findById(order.customer);
-  if (!customer) {
+  const customer = walkIn ? null : await Customer.findById(order.customer);
+  if (!walkIn && !customer) {
     throw new ServiceError(404, { message: "Customer not found" });
   }
 
@@ -110,19 +113,23 @@ export async function processReturn({ orderId, input, admin }) {
     }
   }
 
-  const previousDebt = customer.debt;
-  customer.debt = previousDebt - totalRefundAmount;
-  await customer.save();
+  const previousDebt = walkIn ? 0 : customer.debt;
+  if (!walkIn) {
+    customer.debt = previousDebt - totalRefundAmount;
+    await customer.save();
+  }
+  const newDebt = walkIn ? 0 : customer.debt;
 
   const returnDoc = await Return.create({
     order: order._id,
-    customer: customer._id,
+    customer: walkIn ? undefined : customer._id,
+    walkIn,
     items: returnItems,
     restocked: shouldRestock,
     totalRefundAmount,
     reason: reason?.trim() || "",
     previousDebt,
-    newDebt: customer.debt,
+    newDebt,
     admin: admin?.id,
     adminName: admin?.adminname,
   });
@@ -146,9 +153,11 @@ export async function processReturn({ orderId, input, admin }) {
       extraChange("return.refund", "Refund amount", null, totalRefundAmount, "money"),
       extraChange("return.restocked", "Returned to stock", null, shouldRestock, "bool"),
       extraChange("return.reason", "Reason", null, reason?.trim() || null),
-      extraChange("customer.debt", "Customer debt", previousDebt, customer.debt, "money"),
+      walkIn ? null : extraChange("customer.debt", "Customer debt", previousDebt, newDebt, "money"),
     ],
-    summary: `Processed a $${totalRefundAmount.toFixed(2)} return for ${customer.fullName} (order ${order._id})`,
+    summary: walkIn
+      ? `Refunded $${totalRefundAmount.toFixed(2)} in cash for a walk-in sale (order ${order._id})`
+      : `Processed a $${totalRefundAmount.toFixed(2)} return for ${customer.fullName} (order ${order._id})`,
     metadata: { returnId: returnDoc._id, items: returnItems, restocked: shouldRestock },
   });
 

@@ -12,6 +12,14 @@ export default function OrderCustomerName({ order, className = "" }) {
   if (order.customer) {
     return <span className={className}>{order.customer.fullName || t("Deleted Customer")}</span>;
   }
+  if (order.walkIn) {
+    return (
+      <span className={className}>
+        {order.customerNameText || t("Walk-in customer")}{" "}
+        <span className="text-xs font-normal text-blue-600 whitespace-nowrap">{t("(walk-in)")}</span>
+      </span>
+    );
+  }
   if (order.customerNameText) {
     return (
       <span className={className}>

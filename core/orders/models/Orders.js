@@ -12,6 +12,9 @@ const orderSchema = new mongoose.Schema(
     },
     // Hand-typed customer name, used only while a draft has no real
     // `customer` linked yet. Ignored once `customer` is set.
+    // A walk-in sale from the Quick Sale screen: no customer account, paid in
+    // full when it's made (customerNameText may hold a name for the receipt).
+    walkIn: { type: Boolean, default: false, index: true },
     customerNameText: {
       type: String,
       trim: true,
@@ -101,6 +104,11 @@ const orderSchema = new mongoose.Schema(
     },
     deliveryPerson: { type: String, trim: true, maxlength: 60, default: "" },
     deliveredAt: { type: Date, default: null },
+    // Delivery scheduling (furniture, appliances, big orders): the day and
+    // time window agreed with the customer, and where to deliver.
+    deliveryDate: { type: Date, default: null, index: true },
+    deliverySlot: { type: String, trim: true, maxlength: 40, default: "" },
+    deliveryAddress: { type: String, trim: true, maxlength: 300, default: "" },
     taxAmount: {
       type: Number,
       default: 0,

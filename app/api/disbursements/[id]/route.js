@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import { connectToDB } from "@/core/platform/connectDb";
 import Disbursement from "@/core/expenses/models/Disbursement";
 import { NextResponse } from "next/server";
@@ -9,6 +10,10 @@ import { requirePermission } from "@/core/platform/permissions";
 // GET one disbursement - used by the disbursement receipt page.
 export async function GET(_, { params }) {
   await connectToDB();
+  // A malformed id is simply "not found", not a server error.
+  if (!mongoose.isValidObjectId((await params)?.id)) {
+    return NextResponse.json({ message: "Not found" }, { status: 404 });
+  }
   try {
     const { id } = await params;
     const disbursement = await Disbursement.findById(id);

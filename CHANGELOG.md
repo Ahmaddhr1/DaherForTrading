@@ -1,5 +1,45 @@
 # Changelog
 
+## 2026-11-28
+
+### Editions & add-ons
+- **Module system**: one codebase, an edition per deployment via `INVENTO_EDITION` (`base`, `clothing`, `electronics`, `furniture`) and optional `INVENTO_MODULES` (`+serials,-expiry`). Settings shows the edition and its add-ons. Rules in `ARCHITECTURE.md`.
+- **Rich catalog**: up to 8 photos per product (reorder, first is the cover), brand, short and full description, tags.
+- **Styles (variants)**: one style generates every size/color/finish combination as its own product with its own stock, barcode and price; stock grid (sizes x colors); add a size or color later; edit shared details once for all variants; photos per color.
+- **Product options**: sizes, colors with swatches, fabrics, finishes, storage, brands, departments, spec templates... managed in Settings -> Product options and addable inline from the product/style form. Used values can only be hidden.
+- **Orders**: on a variant line, tap the size/color buttons (out-of-stock ones are struck through) - also on order edit and supplier purchases.
+- **Clothing**: size sets (letters, shoes, kids), department, season, fit, material, care instructions, size guide table.
+- **Electronics**: model number, condition grades, warranty months, spec sheets with templates (phone, laptop, TV, accessory); **serial / IMEI tracking** per unit (record on the product, assign on the order, never more than the line quantity), warranty lookup by serial, returned/defective units.
+- **Furniture**: dimensions (W x D x H, cm/in), weight, materials, room, style, assembly, boxes per item, made-to-order and lead time, warranty, care; fabric and finish swatches.
+- **Expiry is now an add-on**: on in base Invento, off in the clothing, electronics and furniture editions.
+
+- **Sizes report** (Dashboard -> Sizes report): units sold, revenue, stock left and sell-through per size / color / fabric across every style, returns subtracted; a style's grid switches between Stock and Sold (last 90 days).
+- **Complete the look**: pick products that go well together (shown on the product page, ready for the store).
+- **Old price**: an optional "was" price, crossed out on labels.
+- **Serials with purchases**: scan the serial / IMEI numbers while recording a supplier purchase; they're checked before anything is saved and kept with the supplier and the delivery.
+- **Furniture documents**: upload assembly / care PDFs per product.
+
+### Quick Sale (walk-in)
+- **Quick Sale** (sidebar, and Orders on phones): sell without choosing a customer; the sale is saved as paid. Product grid with photos, search, category filter, barcode scan (Enter), and IMEI scan with the serials add-on (the unit is linked to the sale). Styles open a size/color/fabric picker. Retail prices; editable only with "Override pricing". Optional customer name for the receipt.
+- Walk-in sales count as cash on the **Daily Closing** ("of which walk-in sales"); returning a walk-in sale refunds cash instead of a debt.
+
+### Consistency check (all features)
+- **Deleting never erases history**: customers with sales/payments, suppliers with purchases, and products/styles with sales, purchases or serial numbers can't be deleted (also in bulk delete). Deleting a category keeps its products (they just lose the category).
+- **Stock always adds up**: changing the stock number on the product form is recorded as a stock correction; moving a product to another category updates both categories.
+- **Serial / IMEI units follow the order**: deleting an order or lowering a line puts its units back in stock; a return marks the units that came back (you pick them when there's a choice).
+- **Walk-in sales** show the typed name or "Walk-in customer" everywhere (receipt, invoice, returns, stock ledger, shared invoice) and count in employee performance.
+- **Backups** now include returns, recurring expenses, styles, option lists and serial units, and restore them.
+- Activity log labels for the new actions; a malformed link shows "not found" instead of an error.
+- Tests: stock = opening + purchases - sales + returns + adjustments, and debt = orders - payments - returns, after a mixed scenario across every screen.
+
+### Deliveries
+- Schedule a delivery on the order: day, time window and address (furniture, appliances, any big order). New **Deliveries** page (Orders -> Deliveries): the next two weeks by day, overdue ones first.
+
+### Printing
+- Barcode labels for **thermal label printers**: 40x30, 50x30, 50x25, 58x40 mm or a custom size, one label per page (A4 sheets still available). The choice is remembered.
+- **Print directly** to label printers (TSPL for Xprinter/TSC/Gprinter, ZPL for Zebra) - no print window. Receipt and label printers are remembered separately.
+- **Invento Print Helper** (`print-helper/`, downloadable from the printer menu): a small Windows program that prints receipts and labels through the printer's own Windows driver - fixes "Windows is using this printer's driver" without Zadig. Nothing to install besides unzipping and double-clicking.
+
 ## 2026-11-23
 
 ### Structure & quality

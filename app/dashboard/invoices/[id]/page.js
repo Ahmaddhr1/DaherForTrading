@@ -3,6 +3,8 @@ import Link from "next/link";
 import { t } from "@/core/shared/i18n";
 import { useT } from "@/core/shared/i18n/LangProvider";
 import DeliveryPanel from "@/components/DeliveryPanel";
+import { useModule } from "@/modules/ModulesProvider";
+import { OrderSerials } from "@/modules/serials/ui/OrderSerials";
 import { whatsappNumber } from "@/core/shared/whatsapp";
 import { isTouchDevice } from "@/core/shared/isTouchDevice";
 import { applyThermalPageSize } from "@/core/printing/thermalPageSize";
@@ -55,6 +57,7 @@ export default function OrderDetailsPage() {
   });
 
   const { data: settings } = useSettings();
+  const hasSerials = useModule("serials");
   const [returnModalOpen, setReturnModalOpen] = useState(false);
   const { hasPermission: canProcessReturns } = useHasPermission("canProcessReturns");
   const { hasPermission: canEditOrders } = useHasPermission("canEditOrders");
@@ -308,7 +311,7 @@ export default function OrderDetailsPage() {
               <CardContent className="space-y-3">
                 <div>
                   <p className="text-sm font-medium text-gray-500 dark:text-gray-400">{t("Full Name")}</p>
-                  <p className="text-gray-900 dark:text-gray-100">{order.customer?.fullName || t("Not provided")}</p>
+                  <p className="text-gray-900 dark:text-gray-100">{order.customer?.fullName || order.customerNameText || (order.walkIn ? t("Walk-in customer") : t("Not provided"))}</p>
                 </div>
                 <Separator />
                 <div>
@@ -319,6 +322,7 @@ export default function OrderDetailsPage() {
             </Card>
 
             <DeliveryPanel order={order} />
+            {hasSerials && <OrderSerials order={order} />}
 
             {/* Payment Summary */}
             <Card className="shadow-sm border-gray-200 dark:border-gray-800">

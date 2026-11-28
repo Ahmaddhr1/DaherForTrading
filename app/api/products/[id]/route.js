@@ -1,16 +1,25 @@
+import mongoose from "mongoose";
 import { connectToDB } from "@/core/platform/connectDb";
 import Product from "@/core/products/models/Products";
 import Category from "@/core/products/models/Category"; // import your Category model
 import Order from "@/core/orders/models/Orders";
+import Purchase from "@/core/suppliers/models/Purchase";
+import StockAdjustment from "@/core/products/models/StockAdjustment";
+import { hasUnits } from "@/modules/serials/service";
 import { NextResponse } from "next/server";
 import { getUserFromCookie } from "@/core/platform/auth";
 import { logActivity } from "@/core/audit/activityLog";
 import { auditView, diffViews, snapshotChanges, describeChanges } from "@/core/audit/audit";
 import { requirePermission } from "@/core/platform/permissions";
+import { sanitizeProductExtra } from "@/modules/server";
 
 // GET a product by ID
 export async function GET(_, { params }) {
   await connectToDB();
+  // A malformed id is simply "not found", not a server error.
+  if (!mongoose.isValidObjectId((await params)?.id)) {
+    return NextResponse.json({ message: "Not found" }, { status: 404 });
+  }
   try {
     const id = params.id;
     const product = await Product.findById(id);
@@ -53,11 +62,29 @@ export async function PUT(req, { params }) {
       );
     }
 
+    // Fields only the system sets.
+    for (const key of ["_id", "nbOfOrders", "createdAt", "updatedAt", "__v"]) delete body[key];
+
+    // Changing the stock number here is recorded like "Adjust Stock" (a
+    // correction), so the stock history always adds up.
+    let stockCorrection = null;
+    if (body.quantity !== undefined && body.quantity !== null && body.quantity !== "") {
+      const q = Number(body.quantity);
+      if (!Number.isInteger(q) || q < 0) {
+        return NextResponse.json({ error: "Quantity must be a whole number ≥ 0." }, { status: 400 });
+      }
+      body.quantity = q;
+      if (q !== beforeUpdate.quantity) stockCorrection = { before: beforeUpdate.quantity, after: q };
+    } else {
+      delete body.quantity;
+    }
+
     // Normalize an empty-string defaultSupplier (the "no supplier" choice in
     // the select) to null so clearing it actually clears it.
     if (body.defaultSupplier === "") {
       body.defaultSupplier = null;
     }
+    if (body.category === "") body.category = null;
     if (body.lowStockThreshold !== undefined && body.lowStockThreshold !== null && body.lowStockThreshold !== "") {
       const parsedThreshold = parseInt(body.lowStockThreshold, 10);
       if (isNaN(parsedThreshold) || parsedThreshold < 0) {
@@ -107,7 +134,12 @@ export async function PUT(req, { params }) {
       body.discount = 0;
     }
     if (body.img !== undefined) {
-      body.img = Array.isArray(body.img) ? body.img.filter((url) => typeof url === "string" && url) : [];
+      body.img = Array.isArray(body.img) ? body.img.filter((url) => typeof url === "string" && url).slice(0, 8) : [];
+    }
+    // Add-on module data: validated per enabled module; the variant link and
+    // data of switched-off modules are kept as they were.
+    if (body.extra !== undefined) {
+      body.extra = sanitizeProductExtra(body.extra, beforeUpdate.extra);
     }
 
     // Wholesale/Distributor/VIP tier prices - a blank string means "use the
@@ -145,6 +177,26 @@ export async function PUT(req, { params }) {
     const updatedProduct = await Product.findByIdAndUpdate(id, body, {
       new: true,
     });
+    // Moving to another category keeps both categories' product lists right.
+    const oldCat = beforeUpdate.category ? String(beforeUpdate.category) : null;
+    const newCat = updatedProduct.category ? String(updatedProduct.category) : null;
+    if (oldCat !== newCat) {
+      if (oldCat) await Category.findByIdAndUpdate(oldCat, { $pull: { products: updatedProduct._id } });
+      if (newCat) await Category.findByIdAndUpdate(newCat, { $addToSet: { products: updatedProduct._id } });
+    }
+    if (stockCorrection) {
+      const admin = await getUserFromCookie();
+      await StockAdjustment.create({
+        product: id,
+        type: "correction",
+        quantityChange: stockCorrection.after - stockCorrection.before,
+        quantityBefore: stockCorrection.before,
+        quantityAfter: stockCorrection.after,
+        reason: "Changed on the product form",
+        admin: admin?.id,
+        adminName: admin?.adminname || "unknown",
+      });
+    }
 
     const changes = diffViews(
       "Product",
@@ -201,6 +253,13 @@ export async function DELETE(req, { params }) {
         { message: "This product can't be deleted because a customer has already ordered it." },
         { status: 400 }
       );
+    }
+    // Same for stock that came in from a supplier, or units recorded by serial.
+    if (await Purchase.exists({ product: id })) {
+      return NextResponse.json({ message: "This product can't be deleted because it has supplier purchases." }, { status: 400 });
+    }
+    if (await hasUnits([id])) {
+      return NextResponse.json({ message: "This product can't be deleted because it has serial / IMEI numbers recorded." }, { status: 400 });
     }
 
     // Delete the product

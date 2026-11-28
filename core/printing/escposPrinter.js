@@ -13,32 +13,25 @@
 //   re-opening a Bluetooth serial port right after a print often fails, which
 //   is why printing used to work once and then stop.
 // - Print jobs are queued, and a failed job reconnects and retries once.
+// - Receipt and label printers are separate "channels" (createPrinterChannel),
+//   each remembering its own printer.
+// - Printers shared by the Invento Print Helper (print-helper/) show up too,
+//   as type "helper": they print through the Windows driver.
 import { toCanvas } from "html-to-image";
 import { isTouchDevice } from "@/core/shared/isTouchDevice";
+import { helperPrinters, helperPrint } from "./printHelper";
 
 const PRINTER_DOTS = 576; // printable width of an 80mm printer at 203 dpi
 const BAND_LINES = 128; // image rows per raster command (small printer buffers)
 const CHUNK_BYTES = 2048;
-const STORAGE_KEY = "thermal-printer";
-
-// A printer is either a serial port (a paired Bluetooth printer or a
-// USB-serial printer, via Web Serial) or a USB device (via WebUSB):
-//   { id, type: "serial" | "usb", label, handle }
-// One connection is shared by every page for the whole session.
-const state = { printer: null, writer: null, usb: null, queue: Promise.resolve(), listeners: new Set() };
-
-const notify = () => state.listeners.forEach((fn) => fn(state.printer));
-export function onPrinterChange(fn) {
-  state.listeners.add(fn);
-  return () => state.listeners.delete(fn);
-}
 
 const hasSerial = () => typeof navigator !== "undefined" && "serial" in navigator;
 const hasUsb = () => typeof navigator !== "undefined" && "usb" in navigator;
 export const supportsUsb = () => hasUsb() && !isTouchDevice();
 export const supportsSerial = () => hasSerial() && !isTouchDevice();
+// On a computer the print helper can always be used, even without WebUSB.
 export function isDirectPrintSupported() {
-  return (hasSerial() || hasUsb()) && !isTouchDevice();
+  return typeof window !== "undefined" && !isTouchDevice();
 }
 
 function hex(n) {
@@ -55,6 +48,9 @@ function serialEntry(port, index) {
     handle: port,
   };
 }
+function helperEntry(p) {
+  return { id: `helper:${p.name}`, type: "helper", label: p.name, detail: p.default ? "Windows default" : "", handle: p.name };
+}
 function usbEntry(device) {
   return {
     id: `usb:${hex(device.vendorId)}:${hex(device.productId)}:${device.serialNumber || ""}`,
@@ -65,102 +61,8 @@ function usbEntry(device) {
   };
 }
 
-// Every printer this site is allowed to use (picked before), USB and serial.
-export async function listPrinters() {
-  if (!isDirectPrintSupported()) return [];
-  bindEvents();
-  const serial = hasSerial() ? (await navigator.serial.getPorts()).map(serialEntry) : [];
-  const usb = hasUsb() ? (await navigator.usb.getDevices()).map(usbEntry) : [];
-  return [...usb, ...serial];
-}
-
-function readSaved() {
-  try {
-    return localStorage.getItem(STORAGE_KEY);
-  } catch {
-    return null;
-  }
-}
-function save(printer) {
-  try {
-    localStorage.setItem(STORAGE_KEY, printer.id);
-  } catch {}
-}
-
-let eventsBound = false;
-function bindEvents() {
-  if (eventsBound || !isDirectPrintSupported()) return;
-  eventsBound = true;
-  const onDisconnect = (e) => {
-    const gone = e.target === state.printer?.handle || e.device === state.printer?.handle;
-    if (gone) {
-      dropConnection();
-      notify();
-    }
-  };
-  if (hasSerial()) navigator.serial.addEventListener?.("disconnect", onDisconnect);
-  if (hasUsb()) navigator.usb.addEventListener?.("disconnect", onDisconnect);
-  window.addEventListener("pagehide", () => dropConnection());
-}
-
-// The printer chosen earlier (or the only one available), or null.
-export async function getSavedPrinter() {
-  if (!isDirectPrintSupported()) return null;
-  if (state.printer) return state.printer;
-  const printers = await listPrinters();
-  if (!printers.length) return null;
-  const savedId = readSaved();
-  const printer = printers.find((x) => x.id === savedId) || (printers.length === 1 ? printers[0] : null);
-  state.printer = printer;
-  return printer;
-}
-
-// Use this printer from now on (on every page).
-export async function selectPrinter(printer) {
-  if (state.printer?.handle !== printer?.handle) await dropConnection();
-  state.printer = printer;
-  if (printer) save(printer);
-  notify();
-  return printer;
-}
-
-// Browser prompts to allow a new printer.
-export async function addUsbPrinter() {
-  bindEvents();
-  // No filter: some receipt printers report a vendor-specific USB class
-  // instead of the "printer" class, so list every device.
-  const device = await navigator.usb.requestDevice({ filters: [] });
-  return selectPrinter(usbEntry(device));
-}
-export async function addSerialPrinter() {
-  bindEvents();
-  const port = await navigator.serial.requestPort();
-  const ports = await navigator.serial.getPorts();
-  return selectPrinter(serialEntry(port, Math.max(0, ports.indexOf(port))));
-}
-// Kept for older callers: picking a printer = adding a serial one.
-export const choosePrinter = addSerialPrinter;
-
-async function dropConnection() {
-  const { printer, writer, usb } = state;
-  state.writer = null;
-  state.usb = null;
-  try {
-    writer?.releaseLock();
-  } catch {}
-  try {
-    if (printer?.type === "serial" && (printer.handle.writable || printer.handle.readable)) await printer.handle.close();
-  } catch {}
-  try {
-    if (usb) {
-      await usb.device.releaseInterface(usb.interfaceNumber).catch(() => {});
-      await usb.device.close();
-    }
-  } catch {}
-}
-
 // ---- serial
-async function serialWriter(port) {
+async function serialWriter(state, port) {
   if (state.writer && port.writable) return state.writer;
   state.writer = null;
   if (!port.writable) {
@@ -178,7 +80,7 @@ async function serialWriter(port) {
 // ---- USB: open the device, find an interface with a bulk OUT endpoint
 // (the printer interface, class 7, if there is one) and claim it.
 export class UsbBlockedError extends Error {}
-async function usbChannel(device) {
+async function usbChannel(state, device) {
   if (state.usb?.device === device && device.opened) return state.usb;
   try {
     if (!device.opened) await device.open();
@@ -207,16 +109,17 @@ async function usbChannel(device) {
   return state.usb;
 }
 
-async function send(printer, bytes) {
+async function send(state, printer, bytes) {
+  if (printer.type === "helper") return helperPrint(printer.handle, bytes);
   if (printer.type === "usb") {
-    const ch = await usbChannel(printer.handle);
+    const ch = await usbChannel(state, printer.handle);
     for (let i = 0; i < bytes.length; i += CHUNK_BYTES) {
       const r = await ch.device.transferOut(ch.endpointNumber, bytes.subarray(i, i + CHUNK_BYTES));
       if (r.status !== "ok") throw new Error(`USB transfer ${r.status}`);
     }
     return;
   }
-  const writer = await serialWriter(printer.handle);
+  const writer = await serialWriter(state, printer.handle);
   for (let i = 0; i < bytes.length; i += CHUNK_BYTES) {
     await writer.ready;
     await writer.write(bytes.subarray(i, i + CHUNK_BYTES));
@@ -281,24 +184,149 @@ function canvasToEscPos(canvas) {
   return new Uint8Array(out);
 }
 
-// Prints the receipt currently in the page (#thermal-receipt-root) on the
-// given printer. Jobs run one at a time; a failed job reconnects and retries
-// once (except when Windows' own driver blocks a USB printer).
+
+// A printer "channel": one remembered printer + one open connection + one
+// job queue. Receipts and labels each have their own channel, so a shop can
+// keep a receipt printer and a label printer selected at the same time.
+// A printer is { id, type: "serial" | "usb" | "helper", label, detail, handle }.
+export function createPrinterChannel(storageKey) {
+  const state = { printer: null, writer: null, usb: null, queue: Promise.resolve(), listeners: new Set() };
+  const notify = () => state.listeners.forEach((fn) => fn(state.printer));
+
+  function onPrinterChange(fn) {
+    state.listeners.add(fn);
+    return () => state.listeners.delete(fn);
+  }
+
+  // Every printer this site may use: picked USB / serial ones, plus the
+  // print helper's Windows printers when it's running.
+  async function listPrinters({ fresh = false } = {}) {
+    if (!isDirectPrintSupported()) return [];
+    bindEvents();
+    const serial = hasSerial() ? (await navigator.serial.getPorts()).map(serialEntry) : [];
+    const usb = hasUsb() ? (await navigator.usb.getDevices()).map(usbEntry) : [];
+    const helper = (await helperPrinters({ fresh })).map(helperEntry);
+    return [...helper, ...usb, ...serial];
+  }
+
+  function readSaved() {
+    try {
+      return localStorage.getItem(storageKey);
+    } catch {
+      return null;
+    }
+  }
+  function save(printer) {
+    try {
+      localStorage.setItem(storageKey, printer.id);
+    } catch {}
+  }
+
+  let eventsBound = false;
+  function bindEvents() {
+    if (eventsBound || !isDirectPrintSupported()) return;
+    eventsBound = true;
+    const onDisconnect = (e) => {
+      const gone = e.target === state.printer?.handle || e.device === state.printer?.handle;
+      if (gone) {
+        dropConnection();
+        notify();
+      }
+    };
+    if (hasSerial()) navigator.serial.addEventListener?.("disconnect", onDisconnect);
+    if (hasUsb()) navigator.usb.addEventListener?.("disconnect", onDisconnect);
+    window.addEventListener("pagehide", () => dropConnection());
+  }
+
+  // The printer chosen earlier (or the only one available), or null.
+  async function getSavedPrinter() {
+    if (!isDirectPrintSupported()) return null;
+    if (state.printer) return state.printer;
+    const printers = await listPrinters();
+    if (!printers.length) return null;
+    const savedId = readSaved();
+    const printer = printers.find((x) => x.id === savedId) || (printers.length === 1 ? printers[0] : null);
+    state.printer = printer;
+    return printer;
+  }
+
+  async function selectPrinter(printer) {
+    if (state.printer?.handle !== printer?.handle) await dropConnection();
+    state.printer = printer;
+    if (printer) save(printer);
+    notify();
+    return printer;
+  }
+
+  // Browser prompts to allow a new printer.
+  async function addUsbPrinter() {
+    bindEvents();
+    // No filter: some receipt printers report a vendor-specific USB class
+    // instead of the "printer" class, so list every device.
+    const device = await navigator.usb.requestDevice({ filters: [] });
+    return selectPrinter(usbEntry(device));
+  }
+  async function addSerialPrinter() {
+    bindEvents();
+    const port = await navigator.serial.requestPort();
+    const ports = await navigator.serial.getPorts();
+    return selectPrinter(serialEntry(port, Math.max(0, ports.indexOf(port))));
+  }
+
+  async function dropConnection() {
+    const { printer, writer, usb } = state;
+    state.writer = null;
+    state.usb = null;
+    try {
+      writer?.releaseLock();
+    } catch {}
+    try {
+      if (printer?.type === "serial" && (printer.handle.writable || printer.handle.readable)) await printer.handle.close();
+    } catch {}
+    try {
+      if (usb) {
+        await usb.device.releaseInterface(usb.interfaceNumber).catch(() => {});
+        await usb.device.close();
+      }
+    } catch {}
+  }
+
+  // Sends bytes made by `build()` (called inside the queue, so the page is
+  // rendered fresh for each job). Jobs run one at a time; a failed job
+  // reconnects and retries once (except when Windows' own driver blocks a
+  // USB printer - the print helper is the fix for that).
+  function print(printer, build) {
+    const job = state.queue.then(async () => {
+      const bytes = await build();
+      try {
+        await send(state, printer, bytes);
+      } catch (first) {
+        if (first instanceof UsbBlockedError || printer.type === "helper") throw first;
+        console.warn("Printer write failed, reconnecting", first);
+        await dropConnection();
+        await new Promise((r) => setTimeout(r, 400));
+        await send(state, printer, bytes);
+      }
+    });
+    state.queue = job.catch(() => {});
+    return job;
+  }
+
+  return { onPrinterChange, listPrinters, getSavedPrinter, selectPrinter, addUsbPrinter, addSerialPrinter, print };
+}
+
+export const receiptChannel = createPrinterChannel("thermal-printer");
+export const labelChannel = createPrinterChannel("label-printer");
+
+// The receipt channel's functions, under the names older callers use.
+export const { onPrinterChange, listPrinters, getSavedPrinter, selectPrinter, addUsbPrinter, addSerialPrinter } = receiptChannel;
+export const choosePrinter = addSerialPrinter;
+
+// Prints the receipt currently in the page (#thermal-receipt-root).
 export function printReceiptDirect(printer) {
-  const job = state.queue.then(async () => {
+  return receiptChannel.print(printer, async () => {
     const el = document.querySelector("#thermal-receipt-root .thermal-receipt");
     if (!el) throw new Error("Receipt not ready yet");
-    const bytes = canvasToEscPos(await receiptCanvas(el));
-    try {
-      await send(printer, bytes);
-    } catch (first) {
-      if (first instanceof UsbBlockedError) throw first;
-      console.warn("Printer write failed, reconnecting", first);
-      await dropConnection();
-      await new Promise((r) => setTimeout(r, 400));
-      await send(printer, bytes);
-    }
+    return canvasToEscPos(await receiptCanvas(el));
   });
-  state.queue = job.catch(() => {});
-  return job;
 }

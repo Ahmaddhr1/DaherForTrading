@@ -22,7 +22,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { TableSkeleton } from "@/components/ui/skeleton-patterns";
-import { ChevronLeft, ChevronRight, Search, FileText } from "lucide-react";
+import { ChevronLeft, ChevronRight, Search, FileText, Eye } from "lucide-react";
 import { format } from "@/core/shared/i18n/date";
 import { useRouter } from "next/navigation";
 import axios from "axios";
@@ -148,9 +148,11 @@ export default function DraftOrders() {
           </DropdownMenuItem>
         )}
         <DropdownMenuItem
-          onClick={() => handleAction("finalize", order._id)}
-          disabled={!order.customer || !canFinalizeOrders}
-          title={!order.customer ? t("Link a customer first") : !canFinalizeOrders ? t("You don't have permission to finalize orders") : undefined}
+          // No customer yet: the order page asks who it's for (customer
+          // from the order's phone, pick one, or a paid walk-in sale).
+          onClick={() => (order.customer ? handleAction("finalize", order._id) : router.push(`/dashboard/orders/${order._id}`))}
+          disabled={!canFinalizeOrders}
+          title={!canFinalizeOrders ? t("You don't have permission to finalize orders") : undefined}
         >
           {t("Finalize Order")}
         </DropdownMenuItem>
@@ -193,13 +195,9 @@ export default function DraftOrders() {
                 order={order}
                 actions={
                   <div className="flex items-center justify-between gap-2">
-                    {canEditOrders ? (
-                      <Button variant="outline" size="sm" onClick={() => handleAction("continueEditing", order._id)}>
-                        {t("Continue Editing")}
-                      </Button>
-                    ) : (
-                      <span />
-                    )}
+                    <Button data-keep-label size="sm" className="flex-1" onClick={() => router.push(`/dashboard/orders/${order._id}`)}>
+                      <Eye className="h-4 w-4" /> {t("View order")}
+                    </Button>
                     {actionsMenu(order)}
                   </div>
                 }
@@ -235,7 +233,14 @@ export default function DraftOrders() {
                     <TableCell className="text-gray-500 dark:text-gray-400 text-sm">
                       {format(new Date(order.createdAt), "MMM d, yyyy HH:mm")}
                     </TableCell>
-                    <TableCell className="text-end">{actionsMenu(order)}</TableCell>
+                    <TableCell className="text-end">
+                      <div className="inline-flex items-center gap-2">
+                        <Button size="sm" variant="outline" onClick={() => router.push(`/dashboard/orders/${order._id}`)}>
+                          <Eye className="h-4 w-4" /> {t("View order")}
+                        </Button>
+                        {actionsMenu(order)}
+                      </div>
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>

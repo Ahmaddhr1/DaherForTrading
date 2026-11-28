@@ -10,6 +10,9 @@ const appSettingsSchema = new mongoose.Schema(
     // shared documents (empty name -> "Invento").
     businessName: { type: String, trim: true, default: "", maxlength: 80 },
     businessPhone: { type: String, trim: true, default: "", maxlength: 30 },
+    // Country calling code (digits, no +) for turning local numbers into
+    // WhatsApp links and matching online-order phones to customers.
+    phoneCountryCode: { type: String, trim: true, default: "961", maxlength: 4 },
     // Lebanese Lira per US Dollar. Manually updated as the rate moves -
     // used to show an LL equivalent alongside $ figures on receipts and
     // the order/purchase creation forms.

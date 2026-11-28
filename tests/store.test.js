@@ -76,7 +76,13 @@ describe("online store", () => {
     expect(ok.body.order.total).toBe(910); // 2 x (500 - 50) + delivery 10 - the browser's price is ignored
     const draft = await Order.findOne({ source: "store" }).sort({ createdAt: -1 });
     expect(draft).toMatchObject({ status: "draft", customerNameText: "Maya", contactPhone: "+961 70 123 456", contactAddress: "Jounieh", deliveryAddress: "Jounieh" });
-    expect((await Product.findById(sofa._id)).quantity).toBe(3); // nothing reserved yet
+    expect((await Product.findById(sofa._id)).quantity).toBe(3); // stock moves only when finalized...
+    loginAs(null);
+    const held = (await call(catalog)).body.products.find((p) => p.name === "Sofa");
+    expect(held.inStock).toBe(true); // ...but the store holds the 2 ordered: only 1 left to sell
+    const second = await call(placeOrder, { body: { customer: { name: "Rami", phone: "70 999 888" }, items: [{ productId: sofa._id, quantity: 2 }] } });
+    expect(second.status).toBe(400);
+    expect(second.body.error).toMatch(/Only 1 left/);
 
     const before = await dailyClosing(...today());
     loginAs("owner");
@@ -87,5 +93,26 @@ describe("online store", () => {
     expect((await Product.findById(sofa._id)).quantity).toBe(1);
     const after = await dailyClosing(...today());
     expect(after.collected - before.collected).toBe(910);
+  });
+
+  it("the last piece can only be ordered once; finalizing from the order's phone links or creates the customer", async () => {
+    const vase = await makeProduct({ name: "Vase", price: 30, initialPrice: 10, quantity: 1 });
+    loginAs("owner");
+    await call(saveSettings, { method: "PUT", body: { published: true, hiddenIds: [], sales: [], checkout: { enabled: true, deliveryFee: 0 } } });
+    loginAs(null);
+    expect((await call(placeOrder, { body: { customer: { name: "Lina Haddad", phone: "03 123 456" }, items: [{ productId: vase._id, quantity: 1 }] } })).status).toBe(201);
+    const late = await call(placeOrder, { body: { customer: { name: "Omar", phone: "71 222 333" }, items: [{ productId: vase._id, quantity: 1 }] } });
+    expect(late.status).toBe(400);
+    expect(late.body.error).toMatch(/sold out/);
+    expect((await call(catalog)).body.products.find((p) => p.name === "Vase").inStock).toBe(false);
+
+    const draft = await Order.findOne({ customerNameText: "Lina Haddad" });
+    loginAs("owner");
+    const res = await call(finalize, { method: "PUT", params: { id: draft._id }, body: { customerFromContact: true } });
+    expect(res.status).toBe(200);
+    const done = await Order.findById(draft._id).populate("customer");
+    expect(done.status).toBe("pending");
+    expect(done.customer).toMatchObject({ fullName: "Lina Haddad", phoneNumber: 3123456, debt: 30 });
+    expect((await Product.findById(vase._id)).quantity).toBe(0);
   });
 });

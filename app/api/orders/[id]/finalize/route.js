@@ -1,5 +1,7 @@
 import { connectToDB } from "@/core/platform/connectDb";
 import Customer from "@/core/customers/models/Customers";
+import AppSettings from "@/core/settings/models/AppSettings";
+import { digitsOf, localNumber } from "@/core/shared/phone";
 import Order from "@/core/orders/models/Orders";
 import Product from "@/core/products/models/Products";
 import { NextResponse } from "next/server";
@@ -14,6 +16,9 @@ import { auditView, diffViews, snapshotChanges, diffOrderLines, extraChange, des
 // Body (optional): { asWalkIn: true } - for a draft with no customer (e.g. an
 // online order paid on delivery): finalize it as a paid walk-in sale instead
 // of linking a customer. It then counts as cash on the day it's finalized.
+// Or { customerFromContact: true } - for an online order: use the name and
+// phone the buyer typed, linking the customer with that phone if there is
+// one, or creating them, then finalize as usual.
 export async function PUT(req, { params }) {
   await connectToDB();
   const forbidden = await requirePermission(await getUserFromCookie(), "canFinalizeOrders");
@@ -36,7 +41,8 @@ export async function PUT(req, { params }) {
 
     const body = await req.json().catch(() => ({}));
     const asWalkIn = !order.customer && body?.asWalkIn === true;
-    if (!order.customer && !asWalkIn) {
+    const fromContact = !order.customer && !asWalkIn && body?.customerFromContact === true;
+    if (!order.customer && !asWalkIn && !fromContact) {
       return NextResponse.json(
         { message: "Link a customer before finalizing this draft." },
         { status: 400 }
@@ -69,6 +75,25 @@ export async function PUT(req, { params }) {
           update: { $inc: { quantity: -item.quantity, nbOfOrders: item.quantity } },
         },
       });
+    }
+
+    let createdCustomer = null;
+    if (fromContact) {
+      const name = String(order.customerNameText || "").trim();
+      const settings = await AppSettings.findOne({ key: "app" }).select("phoneCountryCode").lean();
+      const cc = settings?.phoneCountryCode || "961";
+      const local = localNumber(order.contactPhone, cc);
+      if (!name || local.length < 6) {
+        return NextResponse.json({ message: "This order has no name and phone to create a customer from - link one instead." }, { status: 400 });
+      }
+      const candidates = [...new Set([local, digitsOf(order.contactPhone), `${cc}${local}`].filter((d) => d && d.length <= 15).map(Number))];
+      let customer = await Customer.findOne({ phoneNumber: { $in: candidates } });
+      if (!customer) {
+        customer = await Customer.create({ fullName: name, phoneNumber: Number(local) });
+        createdCustomer = customer;
+      }
+      order.customer = customer._id;
+      await Customer.findByIdAndUpdate(customer._id, { $addToSet: { orders: order._id } });
     }
 
     if (productUpdates.length) {
@@ -104,6 +129,16 @@ export async function PUT(req, { params }) {
       $inc: { debt: order.total },
     });
 
+    if (createdCustomer) {
+      await logActivity({
+        admin: await getUserFromCookie(),
+        action: "customer.create",
+        entityType: "Customer",
+        entityId: createdCustomer._id,
+        entityLabel: createdCustomer.fullName,
+        summary: `Created customer "${createdCustomer.fullName}" from online order ${orderLabel(order)}`,
+      });
+    }
     await logActivity({
       admin: await getUserFromCookie(),
       action: "order.finalize",

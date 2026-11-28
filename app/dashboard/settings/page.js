@@ -67,6 +67,7 @@ export default function SettingsPage() {
   const [expiryAlertDays, setExpiryAlertDays] = useState("30");
   const [businessName, setBusinessName] = useState("");
   const [businessPhone, setBusinessPhone] = useState("");
+  const [phoneCountryCode, setPhoneCountryCode] = useState("961");
 
   useEffect(() => {
     if (settings) {
@@ -75,6 +76,7 @@ export default function SettingsPage() {
       setExpiryAlertDays(settings.expiryAlertDays?.toString() ?? "30");
       setBusinessName(settings.businessName || "");
       setBusinessPhone(settings.businessPhone || "");
+      setPhoneCountryCode(settings.phoneCountryCode || "961");
     }
   }, [settings]);
 
@@ -86,6 +88,7 @@ export default function SettingsPage() {
         expiryAlertDays: parseInt(expiryAlertDays, 10),
         businessName,
         businessPhone,
+        phoneCountryCode,
       });
       return res.data;
     },
@@ -335,6 +338,17 @@ export default function SettingsPage() {
                       {t("Business Phone")}
                     </Label>
                     <Input id="businessPhone" value={businessPhone} maxLength={30} onChange={(e) => setBusinessPhone(e.target.value)} placeholder="+961 ..." disabled={!canManageSettings} inputMode="tel" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="phoneCountryCode" className="flex items-center gap-2">
+                      <Phone className="h-4 w-4" />
+                      {t("Country calling code")}
+                    </Label>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm text-gray-500">+</span>
+                      <Input id="phoneCountryCode" value={phoneCountryCode} maxLength={4} onChange={(e) => setPhoneCountryCode(e.target.value.replace(/\D/g, ""))} placeholder="961" disabled={!canManageSettings} inputMode="numeric" className="w-24" />
+                    </div>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">{t("Used for WhatsApp links to customers who typed a local number.")}</p>
                   </div>
                 </div>
                 <p className="text-xs text-gray-500 dark:text-gray-400">{t("Printed at the top of receipts, statements and shared documents.")}</p>

@@ -6,7 +6,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Loader2, CheckCircle, Edit, Eye } from "lucide-react";
+import { Loader2, CheckCircle, FileText, Eye } from "lucide-react";
 import { toast } from "@/core/shared/i18n/toast";
 import Link from "next/link";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -59,16 +59,16 @@ const OrderActions = ({ order, onStatusUpdate }) => {
       )}
 
       <Link href={`/dashboard/orders/${order._id}`}>
-        <Button size="sm" variant="outline" className="flex items-center gap-1">
-          <Edit className="h-3 w-3" />
-          {t("Edit")}
+        <Button data-keep-label size="sm" variant="outline" className="flex items-center gap-1">
+          <Eye className="h-3 w-3" />
+          {t("View order")}
         </Button>
       </Link>
 
       <Link href={`/dashboard/invoices/${order._id}`}>
-        <Button size="sm" variant="outline" className="flex items-center gap-1">
-          <Eye className="h-3 w-3" />
-          {t("View")}
+        <Button size="sm" variant="outline" className="flex items-center gap-1" title={t("Invoice")}>
+          <FileText className="h-3 w-3" />
+          {t("Invoice")}
         </Button>
       </Link>
       <ConfirmDialog

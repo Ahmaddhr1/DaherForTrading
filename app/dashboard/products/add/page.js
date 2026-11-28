@@ -19,6 +19,7 @@ import Link from "next/link";
 import { useModules } from "@/modules/ModulesProvider";
 import { ProductModuleFields } from "@/modules/ui/ProductModuleFields";
 import { PhotoGallery } from "@/modules/ui/PhotoGallery";
+import { shrinkImage } from "@/core/shared/shrinkImage";
 
 const fetchCategories = async () => {
   const { data } = await axios.get("/api/categories", { params: { all: true } });
@@ -98,7 +99,7 @@ const Page = () => {
       let img = mods.has("catalog") ? photos : [];
       if (!mods.has("catalog") && imageFile) {
         const uploadData = new FormData();
-        uploadData.append("file", imageFile);
+        uploadData.append("file", await shrinkImage(imageFile));
         const { data: uploadResult } = await axios.post("/api/products/upload-image", uploadData);
         img = [uploadResult.url];
       }

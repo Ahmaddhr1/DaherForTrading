@@ -3,6 +3,11 @@
 ## 2026-11-28
 
 ### Online store
+- **Stock is held for online orders**: a draft from the store reserves its items, so the last piece can't be sold online twice. Finalizing takes the stock for real; deleting the draft frees it.
+- **Order page**: every item, totals, the buyer's phone and address, **WhatsApp** (opens with the items and total ready to send) and **Call**; delivery can be planned while the order is still a draft; labeled buttons on phones.
+- **Finalize without a customer**: choose "Use <name and phone from the order>" (links or creates the customer), pick a customer, or a paid walk-in sale.
+- **View order** in the order lists; **Country calling code** in Settings (for WhatsApp links).
+- Photos are shrunk before upload (longest side 1600 px, WebP), so pages and the store load fast.
 - **Settings -> Website**: full control of the shop's online store: publish/unpublish, store address, language (English/Arabic), name, logo, accent color, theme and motion; announcement bar; hero photo, title and button; main product; "our story"; homepage sections and their order; featured, hidden and "new" products (new by age or by hand); hide out-of-stock; sales with start/end dates (whole store, category or products, percent or amount); badges; contact details, social links and footer pages; checkout on/off, delivery fee and note; search and sharing.
 - **Online orders** arrive as drafts marked "Online order" with the customer's phone and address, at the store's prices (sales and delivery fee included). Finalize them for a customer, or **as a walk-in sale (paid)**.
 - **Invento Store** (separate repository): the storefront itself, deployed on its own and linked with `INVENTO_URL`.

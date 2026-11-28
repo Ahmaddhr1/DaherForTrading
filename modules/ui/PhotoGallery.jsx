@@ -6,6 +6,7 @@ import axios from "axios";
 import { ImagePlus, Loader2, X, ChevronLeft, ChevronRight, Star } from "lucide-react";
 import { useT } from "@/core/shared/i18n/LangProvider";
 import { toast } from "@/core/shared/i18n/toast";
+import { shrinkImage } from "@/core/shared/shrinkImage";
 
 export function PhotoGallery({ value = [], onChange, max = 8, compact = false }) {
   const t = useT();
@@ -23,7 +24,7 @@ export function PhotoGallery({ value = [], onChange, max = 8, compact = false })
     for (const file of list) {
       try {
         const fd = new FormData();
-        fd.append("file", file);
+        fd.append("file", await shrinkImage(file));
         const { data } = await axios.post("/api/products/upload-image", fd);
         added.push(data.url);
       } catch (e) {

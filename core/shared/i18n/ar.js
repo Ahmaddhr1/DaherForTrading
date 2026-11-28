@@ -2076,6 +2076,10 @@ const AR = {
   "option list edited": "تم تعديل قائمة خيارات",
   "option list deleted": "تم حذف قائمة خيارات",
   "Which serial numbers came back?": "أي الأرقام التسلسلية عادت؟",
+  "This page doesn't exist": "هذه الصفحة غير موجودة",
+  "The link may be mistyped, or what it pointed to was deleted or isn't part of this edition.": "ربما الرابط مكتوب خطأ، أو ما يشير إليه حُذف أو غير موجود في هذه النسخة.",
+  "Go back": "رجوع",
+  "Go to the dashboard": "الذهاب إلى لوحة التحكم",
 };
 
 export default AR;

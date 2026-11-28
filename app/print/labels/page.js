@@ -151,6 +151,7 @@ function Labels() {
             </label>
             <DirectPrintButton
               label="Print directly"
+              align="end"
               channel={labelChannel}
               disabled={!withCode.length}
               onPrint={(printer) =>

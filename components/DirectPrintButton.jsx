@@ -26,7 +26,8 @@ const TypeIcon = ({ type, className = "h-4 w-4" }) =>
 
 // channel: which remembered printer to use (receipts by default, or labels).
 // onPrint(printer): what to print; defaults to the receipt on the page.
-export default function DirectPrintButton({ label = "Print Receipt", channel = receiptChannel, onPrint = printReceiptDirect, disabled = false }) {
+// align: which edge the printer menu lines up with ("end" when the button sits on the right).
+export default function DirectPrintButton({ label = "Print Receipt", channel = receiptChannel, onPrint = printReceiptDirect, disabled = false, align = "start" }) {
   const { getSavedPrinter, listPrinters, selectPrinter, addUsbPrinter, addSerialPrinter, onPrinterChange } = channel;
   const t = useT();
   const [printer, setPrinter] = useState(null);
@@ -139,7 +140,7 @@ export default function DirectPrintButton({ label = "Print Receipt", channel = r
       </button>
 
       {open && (
-        <div className="absolute start-0 top-full z-40 mt-2 w-80 rounded-lg border border-gray-200 bg-white p-2 shadow-lg dark:border-gray-800 dark:bg-gray-900">
+        <div className={`absolute ${align === "end" ? "end-0" : "start-0"} top-full z-40 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-lg border border-gray-200 bg-white p-2 shadow-lg dark:border-gray-800 dark:bg-gray-900`}>
           <div className="flex items-center justify-between px-2 py-1">
             <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{t("Printers")}</p>
             <button type="button" onClick={() => refresh(true)} className="rounded p-1 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200" aria-label={t("Refresh")}>

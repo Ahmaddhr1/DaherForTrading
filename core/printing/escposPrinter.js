@@ -49,7 +49,7 @@ function serialEntry(port, index) {
   };
 }
 function helperEntry(p) {
-  return { id: `helper:${p.name}`, type: "helper", label: p.name, detail: p.default ? "Windows default" : "Windows printer", handle: p.name };
+  return { id: `helper:${p.name}`, type: "helper", label: p.name, detail: p.default ? "Windows default" : "", handle: p.name };
 }
 function usbEntry(device) {
   return {

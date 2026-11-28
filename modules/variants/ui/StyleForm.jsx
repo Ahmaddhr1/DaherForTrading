@@ -176,7 +176,7 @@ export default function StyleForm() {
                       <Trash2 className="h-4 w-4 text-red-500" />
                     </Button>
                   </div>
-                  {list && <ChipPicker list={list} value={o.values} multiple onChange={(values) => setOptions((all) => all.map((x, j) => (j === i ? { ...x, values } : x)))} addLabel={t("Add new {0}", { 0: t(list.name).toLowerCase() })} />}
+                  {list && <ChipPicker list={list} value={o.values} multiple onChange={(values) => setOptions((all) => all.map((x, j) => (j === i ? { ...x, values } : x)))} addLabel={t("Add new {0}", { 0: t(list.optionName || list.name).toLowerCase() })} />}
                 </div>
               );
             })}

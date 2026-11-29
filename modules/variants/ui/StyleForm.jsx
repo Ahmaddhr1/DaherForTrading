@@ -75,7 +75,7 @@ export default function StyleForm() {
       ).data,
     onSuccess: (d) => {
       toast.success(t("Style created with {0} variants", { 0: d.count }));
-      router.push(`/dashboard/styles/${d.group._id}`);
+      router.push(`/dashboard/styles/${d.group._id}?created=1`);
     },
     onError: (e) => toast.error(e.response?.data?.error || "Couldn't create the style"),
   });
@@ -192,7 +192,7 @@ export default function StyleForm() {
             <>
               <Separator />
               <Section title={t("{0} combinations", { 0: combos.length })} color="bg-amber-500">
-                <p className="mb-2 text-xs text-gray-500 dark:text-gray-400">{t("Every variant starts at 0 in stock - stock comes in with a supplier purchase.")}</p>
+                <p className="mb-2 text-xs text-gray-500 dark:text-gray-400">{t("Every variant starts at 0 in stock - stock comes in with a supplier purchase. Leave the barcode empty and one is made for you.")}</p>
                 {tooMany ? (
                   <p className="text-sm text-red-600">{t("That's too many - the limit is {0}.", { 0: variantsManifest.maxCombinations })}</p>
                 ) : (
@@ -227,7 +227,7 @@ export default function StyleForm() {
                                 </span>
                               </td>
                               <td className="p-2">
-                                <Input className="h-8 w-40 font-mono" value={r.barcode ?? ""} onChange={(e) => setRow(key, { barcode: e.target.value })} placeholder={t("optional")} disabled={r.skip} />
+                                <Input className="h-8 w-40 font-mono" value={r.barcode ?? ""} onChange={(e) => setRow(key, { barcode: e.target.value })} placeholder={t("auto")} disabled={r.skip} />
                               </td>
                               <td className="p-2">
                                 <Input className="h-8 w-24" inputMode="decimal" value={r.price ?? ""} onChange={(e) => setRow(key, { price: e.target.value })} placeholder={form.price || "—"} disabled={r.skip} />

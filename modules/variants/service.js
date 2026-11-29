@@ -9,6 +9,7 @@ import Order from "@/core/orders/models/Orders";
 import Return from "@/core/orders/models/Return";
 import Purchase from "@/core/suppliers/models/Purchase";
 import { ServiceError } from "@/core/shared/serviceError";
+import { generateUniqueBarcodes } from "@/core/products/barcodeGen";
 import { logActivity } from "@/core/audit/activityLog";
 import OptionList from "../lists/models/OptionList";
 import { ensureLists } from "../lists/service";
@@ -106,6 +107,16 @@ function buildVariant(group, values, perVariant, prices) {
   };
 }
 
+// Every new size/color gets its own barcode (unless one was typed in, or
+// autoBarcodes is false), so the whole style can be labelled right away.
+async function fillBarcodes(rows, auto) {
+  if (auto === false) return;
+  const missing = rows.filter((r) => !r.barcode);
+  if (!missing.length) return;
+  const codes = await generateUniqueBarcodes(missing.length);
+  missing.forEach((r, i) => (r.barcode = codes[i]));
+}
+
 async function insertVariants(group, rows) {
   const docs = await Product.insertMany(rows);
   if (group.category && docs.length) {
@@ -140,6 +151,7 @@ export async function createStyle(input, admin) {
     extra: sharedExtra(input.extra),
   });
   const rows = wanted.map((values) => buildVariant(group, values, perVariant[comboKey(values)] || {}, prices));
+  await fillBarcodes(rows, input.autoBarcodes);
   await group.save();
   let docs;
   try {
@@ -227,6 +239,7 @@ export async function addOptionValues(id, { list, values, variants: perVariant =
   group.options[idx].values.push(...fresh);
   group.markModified("options");
   const rows = combos.map((values) => buildVariant(group, values, perVariant[comboKey(values)] || {}, group.prices || {}));
+  await fillBarcodes(rows, true);
   await group.save();
   const docs = await insertVariants(group, rows);
   await logActivity({ admin, action: "product.create", entityType: "Product", entityId: docs[0]?._id, entityLabel: group.name, summary: `Added ${fresh.join(", ")} to style "${group.name}" (${docs.length} new variant(s))` });

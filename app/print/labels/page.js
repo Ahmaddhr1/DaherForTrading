@@ -14,8 +14,10 @@ import DirectPrintButton, { useDirectPrint } from "@/components/DirectPrintButto
 import { labelChannel } from "@/core/printing/escposPrinter";
 import { labelsToCommands, LABEL_LANGUAGES } from "@/core/printing/labelCommands";
 
-// Printable barcode labels: /print/labels?ids=a,b,c - one label per product
-// (or more with "Copies"), either laid out on A4 sticker sheets or one label
+// Printable barcode labels: /print/labels?ids=a,b,c (one label each) or
+// /print/labels?items=a:3,b:5 (how many of each - e.g. what a purchase
+// brought in). The counts can be changed on the page before printing. Laid
+// out on A4 sticker sheets or one label
 // per page for thermal label printers (40x30, 50x30, 50x25, 58x40 mm or a
 // custom size). Products without a barcode are listed so they can be fixed.
 const SIZES = [
@@ -54,8 +56,19 @@ const oldPrice = (p) => {
 function Labels() {
   const t = useT();
   const router = useRouter();
-  const ids = (useSearchParams().get("ids") || "").split(",").filter(Boolean);
-  const [copies, setCopies] = useState(1);
+  const sp = useSearchParams();
+  // items=id:qty,... wins over ids=... (one each)
+  const wanted = (sp.get("items") || sp.get("ids") || "")
+    .split(",")
+    .filter(Boolean)
+    .map((x) => {
+      const [id, n] = x.split(":");
+      return { id, n: Math.max(0, Math.min(500, parseInt(n, 10) || (n === "0" ? 0 : 1))) };
+    });
+  const ids = wanted.map((w) => w.id);
+  const [counts, setCounts] = useState(() => Object.fromEntries(wanted.map((w) => [w.id, w.n])));
+  const countOf = (id) => counts[id] ?? 1;
+  const setCount = (id, n) => setCounts((c) => ({ ...c, [id]: Math.max(0, Math.min(500, parseInt(n, 10) || 0)) }));
   const [size, setSize] = useState("a4");
   const [custom, setCustom] = useState({ w: 50, h: 30 });
   const [language, setLanguage] = useState("tspl");
@@ -96,7 +109,9 @@ function Labels() {
 
   const withCode = products.filter((p) => p.barcode);
   const missing = products.filter((p) => !p.barcode);
-  const labels = withCode.flatMap((p) => Array.from({ length: Math.max(1, Math.min(100, copies)) }, (_, i) => ({ p, key: `${p._id}-${i}` })));
+  const labels = withCode.flatMap((p) => Array.from({ length: countOf(p._id) }, (_, i) => ({ p, key: `${p._id}-${i}` })));
+  const total = labels.length;
+  const setAll = (fn) => setCounts(Object.fromEntries(products.map((p) => [p._id, fn(p)])));
 
   return (
     <div className="force-light min-h-screen bg-white text-gray-900">
@@ -124,13 +139,9 @@ function Labels() {
               <span className="pb-1.5 text-xs">mm</span>
             </div>
           )}
-          <div className="space-y-1">
-            <Label htmlFor="copies" className="text-xs">{t("Copies of each")}</Label>
-            <Input id="copies" type="number" min="1" max="100" value={copies} onChange={(e) => setCopies(parseInt(e.target.value, 10) || 1)} className="h-8 w-20" />
-          </div>
           <Button size="sm" variant={thermal && directPrint ? "outline" : "default"} onClick={() => window.print()} disabled={!labels.length} className="flex items-center gap-1" data-keep-label>
             <Printer className="h-4 w-4" />
-            {t("Print")}
+            {t("Print")} {total > 0 && `(${total})`}
           </Button>
         </div>
         {thermal && directPrint && (
@@ -156,7 +167,7 @@ function Labels() {
               disabled={!withCode.length}
               onPrint={(printer) =>
                 labelChannel.print(printer, () =>
-                  labelsToCommands([...document.querySelectorAll('.thermal-label[data-copy="0"]')], { language, widthMm: dim.w, heightMm: dim.h, copies: Math.max(1, Math.min(100, copies)), invert })
+                  labelsToCommands([...document.querySelectorAll('.thermal-label[data-copy="0"]')], { language, widthMm: dim.w, heightMm: dim.h, copies: 1, invert })
                 )
               }
             />
@@ -167,6 +178,31 @@ function Labels() {
       {isLoading && (
         <div className="flex justify-center p-10 text-gray-500">
           <Loader2 className="h-6 w-6 animate-spin" />
+        </div>
+      )}
+      {withCode.length > 0 && (
+        <div className="print:hidden mx-4 mt-3 rounded-lg border border-gray-200">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2">
+            <p className="text-sm font-semibold">{t("How many labels")} <span className="font-normal text-gray-500">· {t("{0} in total", { 0: total })}</span></p>
+            <div className="flex flex-wrap gap-1.5">
+              <Button size="sm" variant="outline" className="h-7 text-xs" data-keep-label onClick={() => setAll(() => 1)}>{t("One each")}</Button>
+              <Button size="sm" variant="outline" className="h-7 text-xs" data-keep-label onClick={() => setAll((p) => Math.max(0, p.quantity || 0))}>{t("As many as in stock")}</Button>
+            </div>
+          </div>
+          <div className="grid max-h-60 gap-x-6 overflow-y-auto px-3 py-1 sm:grid-cols-2">
+            {withCode.map((p) => (
+              <div key={p._id} className="flex items-center justify-between gap-2 border-b border-gray-100 py-1.5 last:border-0">
+                <span className="min-w-0 truncate text-sm">
+                  {p.name} <span className="text-xs text-gray-400">· {t("stock")} {p.quantity ?? 0}</span>
+                </span>
+                <span className="flex shrink-0 items-center gap-1">
+                  <button type="button" className="h-7 w-7 rounded border text-sm" onClick={() => setCount(p._id, countOf(p._id) - 1)} aria-label={t("Less")}>−</button>
+                  <Input type="number" min="0" max="500" value={countOf(p._id)} onChange={(e) => setCount(p._id, e.target.value)} className="h-7 w-14 px-1 text-center" aria-label={t("Labels for {0}", { 0: p.name })} />
+                  <button type="button" className="h-7 w-7 rounded border text-sm" onClick={() => setCount(p._id, countOf(p._id) + 1)} aria-label={t("More")}>+</button>
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
       )}
       {missing.length > 0 && (
@@ -185,6 +221,7 @@ function Labels() {
               <div
                 key={key}
                 data-copy={key.split("-").pop()}
+                data-copies={countOf(p._id)}
                 className="thermal-label flex flex-col items-center justify-center overflow-hidden border border-dashed border-gray-300 bg-white text-center print:border-0"
                 style={{ width: `${dim.w}mm`, height: `${dim.h}mm`, padding: "1.5mm", breakAfter: "page", pageBreakAfter: "always" }}
               >

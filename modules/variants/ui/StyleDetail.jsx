@@ -2,7 +2,7 @@
 // One style: stock grid (e.g. sizes x colors), every variant with its own
 // stock/barcode/price, add sizes or colors later, edit shared details, print
 // labels for all variants.
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -64,6 +64,22 @@ export default function StyleDetail({ id }) {
     },
     onError: (e) => toast.error(e.response?.data?.error || "Couldn't add the values"),
   });
+  const [justCreated, setJustCreated] = useState(false);
+  // Older styles (made before barcodes were automatic): give the missing ones a code.
+  const giveBarcodes = useMutation({
+    mutationFn: async (ids) => (await axios.post("/api/products/barcodes", { productIds: ids })).data,
+    onSuccess: () => {
+      toast.success(t("Barcodes added"));
+      qc.invalidateQueries({ queryKey: key });
+    },
+    onError: (e) => toast.error(e.response?.data?.error || "Couldn't add the barcodes"),
+  });
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("created") === "1") {
+      setJustCreated(true);
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+  }, []);
   const remove = useMutation({
     mutationFn: async () => axios.delete(`/api/modules/styles/${id}`),
     onSuccess: () => {
@@ -80,10 +96,34 @@ export default function StyleDetail({ id }) {
   const [rowOpt, colOpt] = group.options;
   const cell = (r, c) => variants.find((v) => valuesOf(v)[0] === r && (colOpt ? valuesOf(v)[1] === c : true));
   const totalStock = variants.reduce((n, v) => n + (v.quantity || 0), 0);
+  const labelled = variants.filter((v) => v.barcode);
+  // One label each by default; the labels page can switch to "as many as in stock".
+  const printLabels = (each) => window.open(`/print/labels?items=${labelled.map((v) => `${v._id}:${each === "stock" ? Math.max(0, v.quantity || 0) : 1}`).join(",")}`, "_blank");
   const cover = group.img?.[0] || Object.values(group.photosByValue || {})[0]?.[0];
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
+      {canEdit && variants.some((v) => !v.barcode) && (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
+          <span className="min-w-0 flex-1">{t("{0} variants have no barcode yet, so they can't be labelled.", { 0: variants.filter((v) => !v.barcode).length })}</span>
+          <Button size="sm" variant="outline" data-keep-label disabled={giveBarcodes.isPending} onClick={() => giveBarcodes.mutate(variants.filter((v) => !v.barcode).map((v) => v._id))}>
+            {giveBarcodes.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null} {t("Give them barcodes")}
+          </Button>
+        </div>
+      )}
+      {justCreated && labelled.length > 0 && (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-green-200 bg-green-50 p-4 text-green-900 dark:border-green-900 dark:bg-green-950/40 dark:text-green-100">
+          <Printer className="h-5 w-5 shrink-0" />
+          <p className="min-w-0 flex-1 text-sm">
+            <span className="font-semibold">{t("{0} variants created, each with its own barcode.", { 0: variants.length })}</span>{" "}
+            {t("Print their labels now, or after the purchase arrives (the purchase offers labels for exactly what came in).")}
+          </p>
+          <Button size="sm" className="flex items-center gap-1.5" data-keep-label onClick={() => printLabels("one")}>
+            <Printer className="h-4 w-4" /> {t("Print labels for all {0}", { 0: labelled.length })}
+          </Button>
+          <button type="button" className="text-xs underline opacity-70" onClick={() => setJustCreated(false)}>{t("Later")}</button>
+        </div>
+      )}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-center gap-3">
           {cover ? (
@@ -100,7 +140,7 @@ export default function StyleDetail({ id }) {
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" className="flex items-center gap-1.5" data-keep-label onClick={() => window.open(`/print/labels?ids=${variants.filter((v) => v.barcode).map((v) => v._id).join(",")}`, "_blank")} disabled={!variants.some((v) => v.barcode)}>
+          <Button variant="outline" size="sm" className="flex items-center gap-1.5" data-keep-label onClick={() => printLabels(totalStock > 0 ? "stock" : "one")} disabled={!labelled.length}>
             <Printer className="h-4 w-4" /> {t("Print labels")}
           </Button>
           {canEdit && (

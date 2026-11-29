@@ -139,6 +139,40 @@ describe("online store", () => {
     expect((await Product.findById(vase._id)).quantity).toBe(0);
   });
 
+  it("order offers: free delivery and a discount once the order reaches the owner's totals", async () => {
+    const lamp = await makeProduct({ name: "Offer Lamp", price: 60, initialPrice: 30, quantity: 20 });
+    loginAs("owner");
+    expect((await call(saveSettings, { method: "PUT", body: { offers: [{ minTotal: 100, kind: "none", freeDelivery: false }] } })).status).toBe(400);
+    expect((await call(saveSettings, { method: "PUT", body: { offers: [{ minTotal: 100, kind: "percent", value: 150 }] } })).status).toBe(400);
+    const saved = await call(saveSettings, {
+      method: "PUT",
+      body: { published: true, hiddenIds: [], sales: [], checkout: { enabled: true, deliveryFee: 5 }, offers: [{ minTotal: 200, kind: "percent", value: 10, freeDelivery: true }, { minTotal: 100, freeDelivery: true, kind: "none" }] },
+    });
+    expect(saved.status).toBe(200);
+    loginAs(null);
+    expect((await call(catalog)).body.site.offers).toEqual([
+      { minTotal: 100, freeDelivery: true, kind: "none", value: 0 },
+      { minTotal: 200, freeDelivery: true, kind: "percent", value: 10 },
+    ]);
+    const buy = async (name, qty) => {
+      const r = await call(placeOrder, { body: { customer: { name, phone: "70 111 222" }, items: [{ productId: lamp._id, quantity: qty }] } });
+      expect(r.status).toBe(201);
+      return Order.findOne({ customerNameText: name });
+    };
+    // $60: below every offer - pays the $5 delivery
+    expect((await buy("Below Offer", 1)).total).toBe(65);
+    // $120: free delivery, no discount
+    const mid = await buy("Free Delivery", 2);
+    expect(mid).toMatchObject({ total: 120, discountTotal: 0 });
+    expect(mid.products.some((l) => l.name === "Delivery")).toBe(false);
+    // $240: 10% off and free delivery
+    const big = await buy("Ten Off", 4);
+    expect(big).toMatchObject({ total: 216, discountTotal: 24, profit: 120 - 24 });
+    expect(big.notes).toContain("Offer: 10% off + free delivery (orders from $200)");
+    loginAs("owner");
+    await call(saveSettings, { method: "PUT", body: { offers: [], checkout: { deliveryFee: 0 } } });
+  });
+
   it("the app shows held units, counts waiting online orders, and emails the owners", async () => {
     const rug = await makeProduct({ name: "Rug", price: 200, initialPrice: 90, quantity: 3 });
     await Admin.create({ adminname: "boss", password: "x".repeat(20), role: "owner", email: "boss@example.com" });

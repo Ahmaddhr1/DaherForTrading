@@ -25,6 +25,18 @@ const saleSchema = new mongoose.Schema(
   { _id: true }
 );
 
+// "Orders from $X get ..." - see modules/store/offers.js
+const offerSchema = new mongoose.Schema(
+  {
+    minTotal: { type: Number, min: 0, default: 0 },
+    freeDelivery: { type: Boolean, default: false },
+    kind: { type: String, enum: ["none", "percent", "amount"], default: "none" },
+    value: { type: Number, min: 0, default: 0 },
+    active: { type: Boolean, default: true },
+  },
+  { _id: true }
+);
+
 const pageSchema = new mongoose.Schema(
   {
     slug: { type: String, trim: true, lowercase: true, maxlength: 60 },
@@ -89,6 +101,7 @@ const storeSettingsSchema = new mongoose.Schema(
       madeToOrder: { type: Boolean, default: true },
     },
     sales: { type: [saleSchema], default: [] },
+    offers: { type: [offerSchema], default: [] },
     // Contact & footer
     contact: {
       phone: { type: String, trim: true, maxlength: 40, default: "" },

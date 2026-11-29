@@ -1,6 +1,14 @@
 // Arabic translations for the app UI. Keys are the English source strings
 // used in the code (see core/shared/i18n/index.js).
 const AR = {
+  "Order offers": "عروض الطلبات",
+  "Reward bigger orders automatically - e.g. orders from $100 get free delivery. Checkout applies the best offer, and the cart tells customers how much more they need.": "كافئ الطلبات الأكبر تلقائيًا - مثلًا الطلبات من 100$ توصيلها مجاني. صفحة الدفع تطبّق أفضل عرض، والسلة تخبر الزبون كم ينقصه.",
+  "New offer": "عرض جديد",
+  "No offers yet.": "لا توجد عروض بعد.",
+  "Orders from ($)": "الطلبات من ($)",
+  "Free delivery": "توصيل مجاني",
+  "No discount": "بدون خصم",
+
   "Agreed with the customer - still fully paid": "متفق عليه مع الزبون - يبقى مدفوعًا بالكامل",
 
   "\"{0}\" will no longer auto-create. Disbursements it already created stay in your history.": "\"{0}\" لن يُنشأ تلقائياً بعد الآن. المصاريف التي أُنشئت سابقاً تبقى في السجل.",

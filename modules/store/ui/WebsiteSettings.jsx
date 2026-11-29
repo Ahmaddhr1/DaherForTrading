@@ -409,6 +409,49 @@ export default function WebsiteSettings() {
               </CardContent>
             </Card>
             <Card className="shadow-sm border-gray-200 dark:border-gray-800">
+              <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+                <div>
+                  <CardTitle className="text-lg">{t("Order offers")}</CardTitle>
+                  <CardDescription>{t("Reward bigger orders automatically - e.g. orders from $100 get free delivery. Checkout applies the best offer, and the cart tells customers how much more they need.")}</CardDescription>
+                </div>
+                <Button type="button" size="sm" variant="outline" className="flex items-center gap-1" data-keep-label onClick={() => set("offers", [...(s.offers || []), { minTotal: 100, freeDelivery: true, kind: "none", value: 0, active: true }])}>
+                  <Plus className="h-4 w-4" /> {t("New offer")}
+                </Button>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {!(s.offers || []).length && <p className="text-sm text-gray-500">{t("No offers yet.")}</p>}
+                {(s.offers || []).map((o, i) => {
+                  const up = (k, v) => set("offers", s.offers.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
+                  return (
+                    <div key={i} className="flex flex-wrap items-end gap-3 rounded-lg border border-gray-200 p-3 dark:border-gray-800">
+                      <Field label="Orders from ($)">
+                        <Input type="number" min="0" step="0.01" className="w-32" value={o.minTotal} onChange={(e) => up("minTotal", e.target.value)} />
+                      </Field>
+                      <label className="flex h-9 items-center gap-1.5 text-sm">
+                        <input type="checkbox" checked={!!o.freeDelivery} onChange={(e) => up("freeDelivery", e.target.checked)} /> {t("Free delivery")}
+                      </label>
+                      <Field label="Discount">
+                        <div className="flex gap-1">
+                          <select value={o.kind} onChange={(e) => up("kind", e.target.value)} className="h-9 rounded-md border border-input bg-transparent px-2 text-sm dark:bg-input/30">
+                            <option value="none">{t("No discount")}</option>
+                            <option value="percent">%</option>
+                            <option value="amount">$</option>
+                          </select>
+                          {o.kind !== "none" && <Input type="number" min="0" step="0.01" className="w-24" value={o.value} onChange={(e) => up("value", e.target.value)} />}
+                        </div>
+                      </Field>
+                      <label className="flex h-9 items-center gap-1.5 text-sm">
+                        <input type="checkbox" checked={o.active !== false} onChange={(e) => up("active", e.target.checked)} /> {t("Active")}
+                      </label>
+                      <Button type="button" variant="ghost" size="icon" className="ms-auto" onClick={() => set("offers", s.offers.filter((_, j) => j !== i))} aria-label={t("Remove")}>
+                        <Trash2 className="h-4 w-4 text-red-500" />
+                      </Button>
+                    </div>
+                  );
+                })}
+              </CardContent>
+            </Card>
+            <Card className="shadow-sm border-gray-200 dark:border-gray-800">
               <CardHeader>
                 <CardTitle className="text-lg">{t("Badges")}</CardTitle>
               </CardHeader>

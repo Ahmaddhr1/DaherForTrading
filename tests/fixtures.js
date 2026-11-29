@@ -2,6 +2,7 @@
 // start from the same state the app itself would produce.
 import { call, loginAs } from "./helpers";
 import { POST as createProduct } from "@/app/api/products/create/route";
+import Product from "@/core/products/models/Products";
 import { POST as createCustomer } from "@/app/api/customers/create/route";
 import { POST as createCompany } from "@/app/api/companies/route";
 
@@ -14,6 +15,13 @@ export async function makeProduct(over = {}) {
   body.profit = body.price - body.initialPrice; // the product form sends this too
   const res = await call(createProduct, { body });
   if (res.status !== 201) throw new Error(`makeProduct failed: ${res.status} ${JSON.stringify(res.body)}`);
+  // The product form can't set stock (it comes from purchases); tests give
+  // a product its starting stock directly, as if a purchase had arrived.
+  const product = res.body.product || res.body;
+  if (body.quantity) {
+    await Product.updateOne({ _id: product._id }, { $set: { quantity: body.quantity } });
+    product.quantity = body.quantity;
+  }
   return res.body;
 }
 

@@ -33,6 +33,7 @@ describe("sizes report", () => {
     const gid = new mongoose.Types.ObjectId(style._id);
     const s = await Product.findOne({ "extra.variant.group": gid, name: "Report Tee · S" });
     const m = await Product.findOne({ "extra.variant.group": gid, name: "Report Tee · M" });
+    await Product.updateMany({ _id: { $in: [s._id, m._id] } }, { $set: { quantity: 10 } }); // stocked by a purchase
     const customer = await makeCustomer();
     const order = (await call(createOrder, { params: { id: customer._id }, body: { products: [{ productId: s._id, price: 10, quantity: 6 }, { productId: m._id, price: 10, quantity: 2 }] } })).body.order;
     await call(createReturn, { params: { id: order._id }, body: { items: [{ productId: s._id, quantity: 1 }], restocked: true } });

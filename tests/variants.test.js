@@ -75,7 +75,7 @@ describe("styles", () => {
       "Basic T-shirt · L / Black",
     ]);
     const mBlack = body.variants[2];
-    expect(mBlack).toMatchObject({ quantity: 5, barcode: "2000000000017", price: 20, priceWholesale: 20, profit: 12 });
+    expect(mBlack).toMatchObject({ quantity: 0, barcode: "2000000000017", price: 20, priceWholesale: 20, profit: 12 }); // stock comes from purchases, never typed in
     expect(mBlack.extra.catalog).toEqual({ brand: "Daher" });
     expect(mBlack.extra.variant.options).toEqual([
       { list: "size", name: "Size", value: "M" },
@@ -89,6 +89,8 @@ describe("styles", () => {
     expect(created.body.error).toBeUndefined();
     const style = created.body.group;
     const variant = await Product.findOne({ "extra.variant.group": new mongoose.Types.ObjectId(style._id), name: "Hoodie · S / Black" });
+    expect(variant.quantity).toBe(0);
+    await Product.updateOne({ _id: variant._id }, { $set: { quantity: 4 } }); // as if a purchase of 4 arrived
     const customer = await makeCustomer();
     const order = await call(createOrder, { params: { id: customer._id }, body: { products: [{ productId: variant._id, price: 20, quantity: 3 }] } });
     expect(order.status).toBeLessThan(300);

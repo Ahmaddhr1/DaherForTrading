@@ -2258,6 +2258,16 @@ const AR = {
   "Searching...": "جارٍ البحث...",
   "stock": "المخزون",
   "cost": "الكلفة",
+  "1 online order is waiting in Drafts": "طلب أونلاين واحد بانتظارك في المسودات",
+  "{0} online orders are waiting in Drafts": "{0} طلبات أونلاين بانتظارك في المسودات",
+  "Newest: {0}. ": "الأحدث: {0}. ",
+  "They show in Drafts, not in these lists, until you confirm and finalize them.": "تظهر في المسودات، وليس في هذه القوائم، حتى تؤكدها.",
+  "Open drafts": "فتح المسودات",
+  "Starts at 0. Stock comes in with a supplier purchase (Companies -> Add purchase), so every unit has a source.": "يبدأ من 0. يدخل المخزون عبر مشتريات من مورّد (الشركات -> إضافة مشتريات)، ليكون لكل قطعة مصدر.",
+  "Quantity in Stock": "الكمية في المخزون",
+  "Adjust stock": "تعديل المخزون",
+  "Changes with purchases, orders and returns. To correct it, use Adjust stock below - it's recorded.": "يتغيّر مع المشتريات والطلبات والمرتجعات. لتصحيحه استخدم تعديل المخزون في الأسفل - ويُسجَّل.",
+  "Every variant starts at 0 in stock - stock comes in with a supplier purchase.": "كل نوع يبدأ من 0 في المخزون - يدخل المخزون عبر مشتريات من مورّد.",
 };
 
 export default AR;

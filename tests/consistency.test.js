@@ -72,11 +72,12 @@ describe("stock and debt add up across every screen", () => {
     await call(recordPurchase, { params: { id: company._id }, body: { productId: p._id, unitPrice: 6, quantity: 10, paid: false } });
     await call(walkIn, { body: { products: [{ productId: p._id, quantity: 4 }] } });
     await call(adjustStock, { params: { id: p._id }, body: { type: "damaged", quantityChange: -1, reason: "broken" } });
-    // changing the stock number on the product form is recorded too
+    // the product form can't change stock (only purchases, orders, returns
+    // and stock adjustments do)
     const now = (await Product.findById(p._id)).quantity;
     await call(updateProduct, { method: "PUT", params: { id: p._id }, body: { price: 10, initialPrice: 6, quantity: now + 3 } });
-    const correction = await StockAdjustment.findOne({ product: p._id, type: "correction" });
-    expect(correction).toMatchObject({ quantityChange: 3, reason: "Changed on the product form" });
+    expect((await Product.findById(p._id)).quantity).toBe(now);
+    expect(await StockAdjustment.findOne({ product: p._id, type: "correction" })).toBeNull();
 
     await expectStockAddsUp(p._id, 20);
     await expectDebtAddsUp(customer._id);

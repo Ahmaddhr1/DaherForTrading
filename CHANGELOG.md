@@ -3,6 +3,8 @@
 ## 2026-11-28
 
 ### Online store
+- **No typed-in stock**: product and style forms no longer have a quantity field, and the API ignores one. New products and sizes/colors start at 0; stock comes from supplier purchases, orders and returns, and corrections go through Stock adjustments (recorded).
+- **Orders page** says when online orders are waiting in Drafts (the number on the Orders tab counts them).
 - **Product pickers search the server**: on new orders, order editing and supplier purchases the product field is a searchable select - it searches name, brand and barcode on the server (300 ms after typing stops), shows photo, price, stock and held units, and opens on the best sellers. The forms no longer download the whole catalog; scanning and the size/color buttons fetch what they need.
 - **Departments and brands** (clothing): browsable like categories in the store (tabs, homepage sections, menu, footer, product links) and as filters on the Products list; the store's category counts are per style.
 - **Shop pages and search**: `GET /api/public/store/products` returns one page at a time (filters, sort) and searches names, brands, categories, departments, tags, descriptions and sizes/colors (accents and Arabic letter forms forgiven), with brand/department/category suggestions; `GET /api/public/store/products/:id` serves a product page. The catalog no longer carries every product - just the frame and the homepage rows.

@@ -85,8 +85,9 @@ function photosFor(group, values) {
 
 function buildVariant(group, values, perVariant, prices) {
   const code = typeof perVariant.barcode === "string" ? perVariant.barcode.trim() : "";
-  const qty = perVariant.quantity === "" || perVariant.quantity == null ? 0 : parseInt(perVariant.quantity, 10);
-  if (!Number.isFinite(qty) || qty < 0) throw bad(`Quantity for ${values.join(" / ")} must be ≥ 0`);
+  // Stock is never typed in: every size/color starts at 0 and is stocked by
+  // a supplier purchase (or a stock adjustment), so stock history adds up.
+  const qty = 0;
   const p = parsePrices(perVariant, prices);
   return {
     name: variantName(group.name, values),

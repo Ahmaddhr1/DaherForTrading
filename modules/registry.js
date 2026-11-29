@@ -109,6 +109,12 @@ export function fieldSections(enabled) {
     .map((m) => ({ module: m.id, title: m.section || m.name, fields: m.fields }));
 }
 
+// Pages of modules the customer's pack doesn't include: still listed, with a lock, so the
+// owner sees what an upgrade adds.
+export function lockedNavFor(lockedIds = []) {
+  return lockedIds.flatMap((id) => (MODULES[id]?.nav || []).map((n) => ({ ...n, module: id, locked: true })));
+}
+
 export function navFor(enabled) {
   return enabled.flatMap((id) => (MODULES[id].nav || []).map((n) => ({ ...n, module: id })));
 }

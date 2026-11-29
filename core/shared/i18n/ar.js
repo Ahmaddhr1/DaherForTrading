@@ -1,6 +1,27 @@
 // Arabic translations for the app UI. Keys are the English source strings
 // used in the code (see core/shared/i18n/index.js).
 const AR = {
+  "{0} is part of the Business pack": "{0} جزء من باقة Business",
+  "You're on the {0} pack.": "أنت على باقة {0}.",
+  "Upgrade to Business": "الترقية إلى Business",
+  "Contact us to upgrade your pack.": "تواصل معنا لترقية باقتك.",
+  "Starter": "Starter",
+  "Business": "Business",
+  "POS, inventory, customers and debts, suppliers, team permissions and change tracking.": "نقطة بيع، مخزون، زبائن وديون، موردون، صلاحيات الفريق وتتبّع التغييرات.",
+  "Everything in Starter, plus your own online store managed from Invento.": "كل ما في Starter، مع متجرك الإلكتروني الخاص تديره من إنفنتو.",
+  "Your subscription ended on {0}. Your data is safe and you can still view everything, but changes are turned off until you renew.": "انتهى اشتراكك في {0}. بياناتك بأمان ويمكنك عرض كل شيء، لكن التعديلات متوقفة حتى تجدّد.",
+  "Your subscription ended on {0}. Everything keeps working for {1} more day(s). Renew to avoid interruption.": "انتهى اشتراكك في {0}. يستمر كل شيء بالعمل {1} يوم(أيام) إضافية. جدّد لتفادي الانقطاع.",
+  "Your subscription ends on {0} ({1} day(s) left). Contact us to renew.": "ينتهي اشتراكك في {0} (باقي {1} يوم). تواصل معنا للتجديد.",
+  "Renew": "تجديد",
+  "{0} pack": "باقة {0}",
+  "No renewal date": "لا يوجد تاريخ تجديد",
+  "Subscription ended": "انتهى الاشتراك",
+  "Paid until {0}": "مدفوع حتى {0}",
+  "Your subscription has no end date.": "اشتراكك بلا تاريخ انتهاء.",
+  "{0} day(s) left": "باقي {0} يوم",
+  "Ended {0}. {1} day(s) of grace left.": "انتهى في {0}. باقي {1} يوم مهلة.",
+  "Ended {0}. Changes are turned off until you renew.": "انتهى في {0}. التعديلات متوقفة حتى التجديد.",
+
   "Max counter discount (employees)": "الحد الأقصى لخصم الصندوق (للموظفين)",
   "No limit": "بدون حد",
   "Limit type": "نوع الحد",

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { jwtVerify } from 'jose'
 import { hasPermission } from '@/core/platform/permissions'
+import { planStatus, isReadOnly } from '@/modules/plan'
 
 // API paths that must remain reachable without a logged-in session.
 // Keep this list short and explicit - everything else under /api is
@@ -10,6 +11,19 @@ const PUBLIC_API_PREFIXES = [
   '/api/public/', // read-only, token-scoped endpoints (e.g. shared invoice links)
   '/api/cron/', // secret-header-authenticated (see CRON_SECRET), not session-authenticated
 ]
+
+// When the subscription has ended (INVENTO_PLAN_EXPIRES + grace days), the app
+// is read-only: every write is refused except what keeps the system usable -
+// logging in/out, the public store (customers can still order), and cron jobs
+// (backups). Reading, searching, printing and exporting all keep working.
+const READ_ONLY_EXEMPT_PREFIXES = ['/api/admin/login', '/api/admin/logout', '/api/public/', '/api/cron/']
+const WRITE_METHODS = ['POST', 'PUT', 'PATCH', 'DELETE']
+
+function isBlockedByExpiredPlan(request, pathname) {
+  if (!pathname.startsWith('/api') || !WRITE_METHODS.includes(request.method)) return false
+  if (READ_ONLY_EXEMPT_PREFIXES.some((p) => pathname === p || pathname.startsWith(p))) return false
+  return isReadOnly(planStatus())
+}
 
 function isPublicApiPath(pathname) {
   return PUBLIC_API_PREFIXES.some(
@@ -130,6 +144,13 @@ function landingPathFor(user) {
 export async function middleware(request) {
   const { pathname } = request.nextUrl
   const user = await verifySession(request)
+
+  if (isBlockedByExpiredPlan(request, pathname)) {
+    return NextResponse.json(
+      { error: 'plan_expired', code: 'plan_expired', message: 'Your subscription has ended, so changes are turned off. Your data is safe - renew to continue.' },
+      { status: 402 }
+    )
+  }
 
   if (user && pathname === '/') {
     return NextResponse.redirect(new URL(landingPathFor(user), request.url))

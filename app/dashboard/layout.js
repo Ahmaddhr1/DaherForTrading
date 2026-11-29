@@ -4,6 +4,7 @@ import { PageBackBar } from "@/components/PageBackBar";
 import { CartProvider } from "@/core/orders/cartContext";
 import CartDrawer from "@/app/dashboard/products/CartDrawer";
 import OnlineOrderAlerts from "@/modules/store/ui/OnlineOrderAlerts";
+import { PlanBanner } from "@/modules/ui/PlanBanner";
 
 export default function RootLayout({ children }) {
   return (
@@ -13,6 +14,7 @@ export default function RootLayout({ children }) {
           <MySideBar />
         </div>
         <main className="flex-1 p-4 pb-24 lg:pb-4 overflow-auto">
+          <PlanBanner />
           <PageBackBar />
           {children}
         </main>

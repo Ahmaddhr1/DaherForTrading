@@ -2,6 +2,8 @@
 // module-owned product data. No HTTP here, so services can use it.
 import { EDITIONS, MODULES, normalizeEdition, resolveModules } from "./registry";
 import { cleanFieldValue } from "./fields";
+import { PACKS, normalizePack, packRemovedModules, combineOverrides } from "./packs";
+import { planStatus } from "./plan";
 
 export function currentEdition() {
   return normalizeEdition(process.env.INVENTO_EDITION);
@@ -10,7 +12,35 @@ export function currentEdition() {
 // Read on every call (cheap) so a redeploy with new env vars - or a test
 // that sets process.env - takes effect without any caching surprises.
 export function enabledModules() {
-  return resolveModules(process.env.INVENTO_EDITION, process.env.INVENTO_MODULES);
+  return resolveModules(process.env.INVENTO_EDITION, combineOverrides(process.env.INVENTO_PACK, process.env.INVENTO_MODULES));
+}
+
+export function currentPack() {
+  return normalizePack(process.env.INVENTO_PACK);
+}
+
+// Modules the pack switches off (and nothing switched back on): the app shows
+// these as "part of the Business pack" instead of hiding them.
+export function lockedModules() {
+  const on = enabledModules();
+  return packRemovedModules(currentPack()).filter((id) => MODULES[id] && !on.includes(id));
+}
+
+export function isLockedByPack(id) {
+  return lockedModules().includes(id);
+}
+
+// Everything the screens need to know about the customer's plan.
+export function planInfo() {
+  const pack = currentPack();
+  return {
+    pack,
+    packName: PACKS[pack].name,
+    packSummary: PACKS[pack].summary,
+    locked: lockedModules(),
+    status: planStatus(),
+    contact: String(process.env.INVENTO_SUPPORT_CONTACT || "").trim(),
+  };
 }
 
 export function isEnabled(id) {

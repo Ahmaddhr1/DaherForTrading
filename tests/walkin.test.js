@@ -24,6 +24,28 @@ afterEach(() => {
 });
 
 describe("quick sale", () => {
+  it("takes a discount agreed at the counter: the lower total is paid in full, nothing is owed", async () => {
+    const a = await makeProduct({ quantity: 10, price: 30, initialPrice: 18 });
+    const b = await makeProduct({ quantity: 10, price: 20, initialPrice: 12 });
+    loginAs("employee", { canCreateOrders: true });
+    const res = await call(walkIn, { body: { products: [{ productId: a._id, quantity: 1 }, { productId: b._id, quantity: 1 }], discount: 10 } });
+    expect(res.status).toBe(201);
+    const order = await Order.findById(res.body.order._id);
+    expect(order).toMatchObject({ status: "paid", total: 40, amountpaid: 40, remainingBalance: 0, discountTotal: 10 });
+    // the discount comes out of the profit: (30-18) + (20-12) - 10
+    expect(order.profit).toBe(10);
+    expect(order.products.map((l) => l.discount)).toEqual([6, 4]);
+  });
+
+  it("never discounts below zero", async () => {
+    const a = await makeProduct({ quantity: 5, price: 15, initialPrice: 5 });
+    loginAs("employee", { canCreateOrders: true });
+    const res = await call(walkIn, { body: { products: [{ productId: a._id, quantity: 1 }], discount: 100 } });
+    expect(res.status).toBe(201);
+    const order = await Order.findById(res.body.order._id);
+    expect(order).toMatchObject({ total: 0, amountpaid: 0, remainingBalance: 0, discountTotal: 15 });
+  });
+
   it("records a paid sale with no customer and takes the stock", async () => {
     const a = await makeProduct({ quantity: 10, price: 12, initialPrice: 7 });
     const b = await makeProduct({ quantity: 3, price: 5, initialPrice: 2 });

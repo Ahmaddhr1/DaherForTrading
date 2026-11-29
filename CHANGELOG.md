@@ -3,6 +3,7 @@
 ## 2026-11-28
 
 ### Online store
+- **Every product picker searches the server**: Quick Sale (grid of best sellers, then matches 300 ms after typing, per category; barcodes and IMEIs looked up directly; a style's sizes load when opened), Settings -> Website (main, featured, hidden, new and sale products), "Goes well with" on the product form, the customer and supplier product breakdowns, and the supplier price trends report. No screen loads the whole catalog to pick a product any more.
 - **Labels for styles**: every new size/color gets its own barcode automatically (or the one typed in); after creating a style, "Print labels for all"; the labels page takes a count per product (one each, as many as in stock, or any number) and direct thermal printing follows those counts; recording a supplier purchase offers a label for each piece that came in; older styles can "Give them barcodes" in one click.
 - **No typed-in stock**: product and style forms no longer have a quantity field, and the API ignores one. New products and sizes/colors start at 0; stock comes from supplier purchases, orders and returns, and corrections go through Stock adjustments (recorded).
 - **Orders page** says when online orders are waiting in Drafts (the number on the Orders tab counts them).

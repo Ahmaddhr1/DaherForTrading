@@ -2,7 +2,7 @@
 // Settings -> Website: full control of the online store - publish it,
 // branding, homepage, which products show, sales and badges, contact and
 // footer links, pages and SEO. Saved together with one button.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import { Globe, Save, Loader2, ExternalLink, Plus, Trash2, ArrowUp, ArrowDown, Eye, EyeOff, Megaphone, Palette, LayoutTemplate, Package, BadgePercent, Link2, FileText, Search, ShoppingBag, X } from "lucide-react";
@@ -12,11 +12,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Combobox } from "@/components/ui/combobox";
 import { FormSkeleton } from "@/components/ui/skeleton-patterns";
 import { useHasPermission } from "@/core/platform/useHasPermission";
 import { PhotoGallery } from "@/modules/ui/PhotoGallery";
-import { useAllProducts } from "@/modules/ui/ProductModuleFields";
+import { ProductMultiSelect, ProductSelect, useProductsByIds } from "@/components/ui/product-select";
 import { cn } from "@/core/shared/utils";
 import { NotificationPermissionButton } from "./OnlineOrderAlerts";
 
@@ -62,28 +61,29 @@ function OneImage({ value, onChange }) {
   return <PhotoGallery value={value ? [value] : []} onChange={(urls) => onChange(urls[0] || "")} max={1} />;
 }
 
-function ProductPicker({ value = [], onChange, products, max = 60 }) {
+// Featured / hidden / new / on-sale products: chips + a search box that asks
+// the server (no need to load the whole catalog).
+function ProductPicker({ value = [], onChange, max = 60 }) {
   const t = useT();
-  const byId = useMemo(() => new Map(products.map((p) => [p._id, p])), [products]);
+  return <ProductMultiSelect value={value} onChange={onChange} max={max} emptyText={t("None yet")} />;
+}
+
+function MainProductPicker({ value, onChange }) {
+  const t = useT();
+  const cache = useProductsByIds(value ? [value] : []);
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap gap-1.5">
-        {value.map((id) => (
-          <span key={id} className="inline-flex items-center gap-1.5 rounded-full border border-gray-300 py-0.5 ps-1 pe-2 text-xs dark:border-gray-700">
-            {byId.get(id)?.img?.[0] ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={byId.get(id).img[0]} alt="" className="h-5 w-5 rounded-full object-cover" />
-            ) : null}
-            {byId.get(id)?.name || t("Removed product")}
-            <button type="button" onClick={() => onChange(value.filter((x) => x !== id))} aria-label={t("Remove")} className="text-gray-500 hover:text-red-600">
-              <X className="h-3 w-3" />
-            </button>
-          </span>
-        ))}
-        {!value.length && <span className="text-xs text-gray-500">{t("None yet")}</span>}
-      </div>
-      {value.length < max && <Combobox options={products.filter((p) => !value.includes(p._id))} value="" onChange={(id) => id && onChange([...value, id])} placeholder={t("Add a product...")} />}
-    </div>
+    <ProductSelect
+      value={value || ""}
+      selected={cache.get(value)}
+      load={cache.load}
+      onSelect={(p) => {
+        cache.add(p);
+        onChange(p._id);
+      }}
+      onClear={() => onChange("")}
+      placeholder={t("None")}
+      renderMeta={(p) => `$${Number(p.price || 0).toFixed(2)} · ${t("stock")} ${p.quantity ?? 0}`}
+    />
   );
 }
 
@@ -94,7 +94,6 @@ export default function WebsiteSettings() {
   const [tab, setTab] = useState("general");
   const [s, setS] = useState(null);
   const { data, isLoading } = useQuery({ queryKey: ["store-settings"], queryFn: async () => (await axios.get("/api/modules/store")).data.settings });
-  const { data: products = [] } = useAllProducts();
   const { data: catData = [] } = useQuery({ queryKey: ["categories"], queryFn: async () => (await axios.get("/api/categories", { params: { all: true } })).data });
   const categories = Array.isArray(catData) ? catData : catData.categories || [];
   useEffect(() => {
@@ -323,13 +322,13 @@ export default function WebsiteSettings() {
             </CardHeader>
             <CardContent className="space-y-5">
               <Field label="Main product" hint="Shown large in the hero, next to your headline">
-                <Combobox options={products} value={s.mainProductId || ""} onChange={(id) => set("mainProductId", id || "")} placeholder={t("None")} />
+                <MainProductPicker value={s.mainProductId || ""} onChange={(id) => set("mainProductId", id || "")} />
               </Field>
               <Field label="Featured products">
-                <ProductPicker value={s.featuredIds} onChange={(v) => set("featuredIds", v)} products={products} />
+                <ProductPicker value={s.featuredIds} onChange={(v) => set("featuredIds", v)} />
               </Field>
               <Field label="Hidden from the website">
-                <ProductPicker value={s.hiddenIds} onChange={(v) => set("hiddenIds", v)} products={products} max={200} />
+                <ProductPicker value={s.hiddenIds} onChange={(v) => set("hiddenIds", v)} max={200} />
               </Field>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Toggle checked={s.hideOutOfStock} onChange={(v) => set("hideOutOfStock", v)} label="Hide sold-out products" hint="Made-to-order furniture still shows" />
@@ -391,7 +390,7 @@ export default function WebsiteSettings() {
                           <Input type="date" value={sale.endsAt ? String(sale.endsAt).slice(0, 10) : ""} onChange={(e) => up("endsAt", e.target.value ? `${e.target.value}T23:59:59` : null)} />
                         </Field>
                       </div>
-                      {sale.target === "products" && <ProductPicker value={sale.ids} onChange={(v) => up("ids", v)} products={products} max={200} />}
+                      {sale.target === "products" && <ProductPicker value={sale.ids} onChange={(v) => up("ids", v)} max={200} />}
                       {sale.target === "category" && (
                         <div className="flex flex-wrap gap-1.5">
                           {categories.map((c) => {
@@ -424,7 +423,7 @@ export default function WebsiteSettings() {
                   <Input type="number" min="0" max="365" value={s.newDays} onChange={(e) => set("newDays", e.target.value)} className="w-28" />
                 </Field>
                 <Field label='Always "New"'>
-                  <ProductPicker value={s.newIds} onChange={(v) => set("newIds", v)} products={products} />
+                  <ProductPicker value={s.newIds} onChange={(v) => set("newIds", v)} />
                 </Field>
               </CardContent>
             </Card>

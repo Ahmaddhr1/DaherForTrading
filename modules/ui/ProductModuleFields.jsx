@@ -7,7 +7,6 @@ import axios from "axios";
 import { useQuery } from "@tanstack/react-query";
 import { Plus, Trash2, Wand2, FileText, Loader2, Upload, X } from "lucide-react";
 import { toast } from "@/core/shared/i18n/toast";
-import { Combobox } from "@/components/ui/combobox";
 import { useT } from "@/core/shared/i18n/LangProvider";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { useModules } from "../ModulesProvider";
 import { useOptionLists, ListSelect, ChipPicker, visibleValues } from "./lists";
 import { shrinkImage } from "@/core/shared/shrinkImage";
+import { ProductMultiSelect } from "@/components/ui/product-select";
 
 const textareaCls =
   "w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] dark:bg-input/30";
@@ -241,41 +241,15 @@ function TableInput({ value, onChange }) {
 }
 
 // Shared, cached list of all products (also used by the details view).
+// Kept for any caller that really needs every product; pickers search instead.
 export function useAllProducts(enabled = true) {
   return useQuery({ queryKey: ["products", "all-for-picker"], queryFn: async () => (await axios.get("/api/products")).data, enabled, staleTime: 60_000 });
 }
 
-// "Complete the look": pick other products to suggest with this one.
+// "Complete the look": pick other products to suggest with this one
+// (searched on the server as you type).
 function ProductsInput({ value, onChange, max }) {
-  const t = useT();
-  const { data: products = [] } = useAllProducts();
-  const byId = new Map(products.map((p) => [p._id, p]));
-  return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap gap-1.5">
-        {value.map((id) => (
-          <span key={id} className="inline-flex items-center gap-1.5 rounded-full border border-gray-300 dark:border-gray-700 py-0.5 ps-1 pe-2 text-xs">
-            {byId.get(id)?.img?.[0] ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={byId.get(id).img[0]} alt="" className="h-5 w-5 rounded-full object-cover" />
-            ) : null}
-            {byId.get(id)?.name || t("Product")}
-            <button type="button" onClick={() => onChange(value.filter((x) => x !== id))} aria-label={t("Remove")} className="text-gray-500 hover:text-red-600">
-              <X className="h-3 w-3" />
-            </button>
-          </span>
-        ))}
-      </div>
-      {value.length < max && (
-        <Combobox
-          options={products.filter((p) => !value.includes(p._id))}
-          value=""
-          onChange={(id) => id && onChange([...value, id])}
-          placeholder={t("Add a product...")}
-        />
-      )}
-    </div>
-  );
+  return <ProductMultiSelect value={value} onChange={onChange} max={max} />;
 }
 
 // PDF / image documents (assembly guide, care sheet...).

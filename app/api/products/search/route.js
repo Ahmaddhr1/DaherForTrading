@@ -14,11 +14,14 @@ const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 //   ?ids=    comma-separated ids (products already on a form)
 //   ?group=  every size/color of a style (for the size/color buttons)
 //   ?barcode= exact barcode (scanner)
-//   ?limit=  up to 30 (default 20)
+//   ?category= only this category (with or without q)
+//   ?limit=  up to 60 (default 20)
 export async function GET(req) {
   await connectToDB();
   const sp = new URL(req.url).searchParams;
-  const limit = Math.min(30, Math.max(1, parseInt(sp.get("limit"), 10) || 20));
+  const limit = Math.min(60, Math.max(1, parseInt(sp.get("limit"), 10) || 20));
+  const category = sp.get("category");
+  const inCategory = category && mongoose.isValidObjectId(category) ? { category: new mongoose.Types.ObjectId(category) } : {};
   const ids = (sp.get("ids") || "").split(",").filter((x) => mongoose.isValidObjectId(x));
   const group = sp.get("group");
   const barcode = (sp.get("barcode") || "").trim();
@@ -28,16 +31,17 @@ export async function GET(req) {
     if (ids.length) products = await Product.find({ _id: { $in: ids.slice(0, 100) } }).lean();
     else if (group && mongoose.isValidObjectId(group)) products = await Product.find({ "extra.variant.group": new mongoose.Types.ObjectId(group) }).lean();
     else if (barcode) products = await Product.find({ barcode }).limit(5).lean();
-    else if (!q) products = await Product.find({}).sort({ nbOfOrders: -1, createdAt: -1 }).limit(limit).lean();
+    else if (!q) products = await Product.find(inCategory).sort({ nbOfOrders: -1, createdAt: -1 }).limit(limit).lean();
     else {
       const words = q.split(/\s+/).filter(Boolean).slice(0, 6);
       const query = {
+        ...inCategory,
         $and: words.map((w) => {
           const rx = new RegExp(esc(w), "i");
           return { $or: [{ name: rx }, { "extra.catalog.brand": rx }, { barcode: w }] };
         }),
       };
-      const found = await Product.find(query).limit(80).lean();
+      const found = await Product.find(query).limit(Math.max(80, limit * 2)).lean();
       const ql = q.toLowerCase();
       const rank = (p) => {
         const n = String(p.name || "").toLowerCase();

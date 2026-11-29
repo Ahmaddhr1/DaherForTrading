@@ -7,7 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import axios from "axios";
 import { format } from "@/core/shared/i18n/date";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Combobox } from "@/components/ui/combobox";
+import { ProductSelect, useProductsByIds } from "@/components/ui/product-select";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -21,11 +21,8 @@ export default function SupplierPriceTrendsPage() {
   const t = useT();
   const [productId, setProductId] = useState("");
 
-  const { data: productsData, isLoading: productsLoading } = useQuery({
-    queryKey: ["products-all-for-trends"],
-    queryFn: async () => (await axios.get("/api/products/all")).data,
-  });
-  const products = productsData?.products || [];
+  // The product picker searches the server as you type.
+  const picked = useProductsByIds(productId ? [productId] : []);
 
   const { data, isLoading: trendLoading } = useQuery({
     queryKey: ["supplier-price-trends", productId],
@@ -72,21 +69,17 @@ export default function SupplierPriceTrendsPage() {
 
         <Card className="mb-6 shadow-sm border-gray-200 dark:border-gray-800">
           <CardContent className="p-4">
-            <Combobox
-              options={products}
+            <ProductSelect
               value={productId}
-              onChange={setProductId}
+              selected={picked.get(productId)}
+              load={picked.load}
+              onSelect={(p) => {
+                picked.add(p);
+                setProductId(p._id);
+              }}
+              onClear={() => setProductId("")}
               placeholder={t("Search for a product...")}
-              disabled={productsLoading}
-              renderOption={(product) => (
-                <span className="flex items-center gap-2">
-                  <Package className="h-3.5 w-3.5 text-gray-400" />
-                  {product.name}
-                  <span className="text-gray-400 dark:text-gray-500">
-                    {product.category?.name ? `(${product.category.name})` : ""}
-                  </span>
-                </span>
-              )}
+              renderMeta={(p) => [p.barcode, `${t("stock")} ${p.quantity ?? 0}`].filter(Boolean).join(" · ")}
             />
           </CardContent>
         </Card>

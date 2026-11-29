@@ -323,15 +323,88 @@ function visibleFilter(settings) {
   return q;
 }
 
-// Everything the store needs in one call (cached by the store for a minute).
-export async function publicCatalog() {
+// ---- What the store reads ---------------------------------------------------
+
+// Every product the store may show, as the store sees it (prices with
+// sales, stock minus what online orders hold, never costs).
+async function loadPublic() {
   const settings = await publishedSettings();
   const ctx = await context(settings);
   const products = (await Product.find(visibleFilter(settings)).sort({ createdAt: -1 }).lean())
     .map((p) => publicProduct(p, ctx))
     .filter((p) => !(settings.hideOutOfStock && !p.inStock));
-  // Categories, departments and brands that have something to show, each
-  // with how many items (a style in 6 sizes counts once) and a cover photo.
+  return { settings, products };
+}
+
+// One card per style (all its sizes / colors together), one per plain
+// product - what the shop grid shows.
+function toCards(products) {
+  const cards = [];
+  const byStyle = new Map();
+  for (const p of products) {
+    if (!p.style) {
+      cards.push({ key: p.id, kind: "product", product: p, variants: [p] });
+      continue;
+    }
+    let card = byStyle.get(p.style.id);
+    if (!card) {
+      card = { key: p.style.id, kind: "style", product: p, variants: [] };
+      byStyle.set(p.style.id, card);
+      cards.push(card);
+    }
+    card.variants.push(p);
+  }
+  for (const c of cards) {
+    c.product = c.variants.find((v) => v.inStock && v.images.length) || c.variants.find((v) => v.images.length) || c.variants[0];
+    c.minPrice = Math.min(...c.variants.map((v) => v.price));
+    c.maxPrice = Math.max(...c.variants.map((v) => v.price));
+    c.inStock = c.variants.some((v) => v.inStock);
+    c.onSale = c.variants.some((v) => v.onSale);
+    c.badges = [...new Set(c.variants.flatMap((v) => v.badges))].filter((b) => (b === "soldOut" ? !c.inStock : true));
+    const sw = new Map();
+    for (const v of c.variants) for (const o of v.style?.options || []) if (o.hex && !sw.has(o.value)) sw.set(o.value, { value: o.value, hex: o.hex, image: v.images[0] || null });
+    c.swatches = [...sw.values()];
+    c.featured = c.variants.some((v) => v.featured);
+    c.createdAt = c.variants.reduce((a, v) => (String(v.createdAt) > String(a) ? v.createdAt : a), c.product.createdAt);
+  }
+  return cards;
+}
+
+// Search that forgives case, accents and Arabic letter forms (أ/إ/آ -> ا,
+// ة -> ه, ى -> ي) and matches the start of words ("jack" finds "Jacket").
+const fold = (v) =>
+  String(v ?? "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f\u064b-\u065f\u0670]/g, "")
+    .replace(/[أإآ]/g, "ا")
+    .replace(/ة/g, "ه")
+    .replace(/ى/g, "ي")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+const words = (q) => fold(q).split(" ").filter(Boolean).slice(0, 8);
+const hasWord = (text, w) => (" " + text).includes(" " + w) || (w.length >= 3 && text.includes(w));
+
+// How well a card matches the search (0 = not at all): the name counts
+// most, then brand / category / department, then tags, descriptions,
+// sizes and colors.
+function searchScore(card, ws) {
+  if (!ws.length) return 1;
+  const p = card.product;
+  const name = fold([p.title, ...card.variants.map((v) => v.name)].join(" "));
+  const labels = fold([p.brand, p.department, p.category?.name].join(" "));
+  const rest = fold([...card.variants.flatMap((v) => [...(v.tags || []), ...(v.style?.options || []).map((o) => o.value)]), p.summary, p.description].join(" "));
+  let score = 0;
+  for (const w of ws) {
+    if (hasWord(name, w)) score += name.startsWith(w) ? 6 : 4;
+    else if (hasWord(labels, w)) score += 3;
+    else if (hasWord(rest, w)) score += 1;
+    else return 0;
+  }
+  return score;
+}
+
+function listsOf(products, order) {
   const tally = (keyOf, base) => {
     const map = new Map();
     for (const p of products) {
@@ -344,12 +417,106 @@ export async function publicCatalog() {
     }
     return [...map.values()].map(({ styles, ...g }) => ({ ...g, count: styles.size }));
   };
-  const categories = tally((p) => p.category?.id, (p) => ({ ...p.category })).sort((a, b) => b.count - a.count);
-  const order = await listOrder(["departments", "brands"]);
   const byListOrder = (list) => (a, b) => (list.indexOf(a.name) + 1 || 999) - (list.indexOf(b.name) + 1 || 999) || b.count - a.count;
-  const departments = tally((p) => p.department, (p) => ({ id: p.department, name: p.department })).sort(byListOrder(order.departments));
-  const brands = tally((p) => p.brand, (p) => ({ id: p.brand, name: p.brand })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
-  return { site: publicSite(settings), categories, departments, brands, products };
+  return {
+    categories: tally((p) => p.category?.id, (p) => ({ ...p.category })).sort((a, b) => b.count - a.count),
+    departments: tally((p) => p.department, (p) => ({ id: p.department, name: p.department })).sort(byListOrder(order.departments)),
+    brands: tally((p) => p.brand, (p) => ({ id: p.brand, name: p.brand })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
+  };
+}
+
+const newestFirst = (a, b) => String(b.createdAt).localeCompare(String(a.createdAt));
+
+// The store's frame: site settings, the category / department / brand
+// lists, and the homepage's product rows (8 each) - not the whole catalog.
+// The shop pages through products with publicProducts() instead.
+export async function publicCatalog() {
+  const { settings, products } = await loadPublic();
+  const order = await listOrder(["departments", "brands"]);
+  const cards = toCards(products).sort(newestFirst);
+  const site = publicSite(settings);
+  const main = site.mainProductId ? products.find((p) => p.id === site.mainProductId) || null : null;
+  return {
+    site,
+    ...listsOf(products, order),
+    main,
+    home: {
+      featured: cards.filter((c) => c.featured).slice(0, 8),
+      new: cards.filter((c) => c.badges.includes("new")).slice(0, 8),
+      sale: cards.filter((c) => c.onSale).slice(0, 8),
+      all: cards.slice(0, 8),
+    },
+    total: cards.length,
+  };
+}
+
+const PAGE_MAX = 48;
+
+// One page of the shop: filters, search, sort.
+//   q, category, department, brand, sale, inStock, featured, new,
+//   sort: relevance | new | asc | desc, page (1...), limit (<= 48)
+// Also returns which categories still have something under the other
+// filters (so the shop only offers useful chips), and the brands /
+// departments / categories whose name matches the search.
+export async function publicProducts(query = {}) {
+  const { products } = await loadPublic();
+  const ws = words(query.q);
+  const yes = (v) => v === true || v === "1" || v === "true";
+  const limit = Math.min(PAGE_MAX, Math.max(1, parseInt(query.limit, 10) || 24));
+  const page = Math.max(1, parseInt(query.page, 10) || 1);
+
+  const all = toCards(products);
+  const base = all.filter((c) => {
+    if (query.department && !c.variants.some((v) => v.department === query.department)) return false;
+    if (query.brand && !c.variants.some((v) => v.brand === query.brand)) return false;
+    if (yes(query.sale) && !c.onSale) return false;
+    if (yes(query.inStock) && !c.inStock) return false;
+    if (yes(query.featured) && !c.featured) return false;
+    if (yes(query.new) && !c.badges.includes("new")) return false;
+    return true;
+  });
+  const scored = base.map((c) => ({ c, score: searchScore(c, ws) })).filter((x) => x.score > 0);
+  const categoryIds = [...new Set(scored.flatMap((x) => x.c.variants.map((v) => v.category?.id).filter(Boolean)))];
+  let list = query.category ? scored.filter((x) => x.c.variants.some((v) => v.category?.id === query.category)) : scored;
+
+  const sort = query.sort || (ws.length ? "relevance" : "new");
+  if (sort === "asc") list.sort((a, b) => a.c.minPrice - b.c.minPrice);
+  else if (sort === "desc") list.sort((a, b) => b.c.maxPrice - a.c.maxPrice);
+  else if (sort === "relevance") list.sort((a, b) => b.score - a.score || newestFirst(a.c, b.c));
+  else list.sort((a, b) => newestFirst(a.c, b.c));
+
+  const total = list.length;
+  const items = list.slice((page - 1) * limit, page * limit).map((x) => x.c);
+
+  let matches = { categories: [], departments: [], brands: [] };
+  if (ws.length) {
+    const order = await listOrder(["departments", "brands"]);
+    const lists = listsOf(products, order);
+    const hit = (name) => ws.every((w) => hasWord(fold(name), w));
+    matches = {
+      categories: lists.categories.filter((x) => hit(x.name)).slice(0, 4),
+      departments: lists.departments.filter((x) => hit(x.name)).slice(0, 4),
+      brands: lists.brands.filter((x) => hit(x.name)).slice(0, 4),
+    };
+  }
+  return { items, total, page, limit, pages: Math.max(1, Math.ceil(total / limit)), categoryIds, matches };
+}
+
+// One product page: the product, the other sizes / colors of its style,
+// and what to show under it.
+export async function publicProductPage(id) {
+  const { products } = await loadPublic();
+  const product = products.find((p) => p.id === String(id));
+  if (!product) throw new ServiceError(404, { error: "Not found" });
+  const siblings = product.style ? products.filter((p) => p.style?.id === product.style.id) : [product];
+  const cards = toCards(products);
+  const own = product.style?.id || product.id;
+  const relatedIds = new Set(product.related || []);
+  let related = cards.filter((c) => c.key !== own && c.variants.some((v) => relatedIds.has(v.id)));
+  const relatedLabel = related.length ? "Complete the look" : "You may also like";
+  if (!related.length && product.category) related = cards.filter((c) => c.key !== own && c.product.category?.id === product.category.id);
+  if (!related.length) related = cards.filter((c) => c.key !== own);
+  return { product, siblings, related: related.sort(newestFirst).slice(0, 4), relatedLabel };
 }
 
 export async function publicSiteInfo() {

@@ -14,6 +14,18 @@ import { PUT as finalize } from "@/app/api/orders/[id]/finalize/route";
 import { GET as productById } from "@/app/api/products/[id]/route";
 import { GET as allProducts } from "@/app/api/products/route";
 import { GET as newOrders } from "@/app/api/modules/store/new-orders/route";
+import { GET as shopPage } from "@/app/api/public/store/products/route";
+import { GET as productPage } from "@/app/api/public/store/products/[id]/route";
+
+// Every product the shop shows (all pages, sizes/colors unfolded).
+async function shopProducts(query = {}) {
+  const out = [];
+  for (let page = 1; ; page++) {
+    const { body } = await call(shopPage, { query: { limit: 48, page, ...query } });
+    out.push(...body.items.flatMap((c) => c.variants));
+    if (page >= body.pages) return out;
+  }
+}
 import Admin from "@/core/platform/models/Admin";
 import { notifyNewOrder } from "@/modules/store/notify";
 
@@ -59,7 +71,8 @@ describe("online store", () => {
     loginAs(null);
     const { status, body } = await call(catalog);
     expect(status).toBe(200);
-    const byName = (n) => body.products.find((p) => p.name === n);
+    const products = await shopProducts();
+    const byName = (n) => products.find((p) => p.name === n);
     expect(byName("Secret")).toBeUndefined();
     expect(byName("Chair")).toMatchObject({ price: 75, compareAt: 100, onSale: true, stockLeft: 2, inStock: true });
     expect(byName("Chair").badges).toEqual(expect.arrayContaining(["sale", "new", "lowStock"]));
@@ -88,7 +101,7 @@ describe("online store", () => {
     expect(draft).toMatchObject({ status: "draft", customerNameText: "Maya", contactPhone: "+961 70 123 456", contactAddress: "Jounieh", deliveryAddress: "Jounieh" });
     expect((await Product.findById(sofa._id)).quantity).toBe(3); // stock moves only when finalized...
     loginAs(null);
-    const held = (await call(catalog)).body.products.find((p) => p.name === "Sofa");
+    const held = (await shopProducts()).find((p) => p.name === "Sofa");
     expect(held.inStock).toBe(true); // ...but the store holds the 2 ordered: only 1 left to sell
     const second = await call(placeOrder, { body: { customer: { name: "Rami", phone: "70 999 888" }, items: [{ productId: sofa._id, quantity: 2 }] } });
     expect(second.status).toBe(400);
@@ -114,7 +127,7 @@ describe("online store", () => {
     const late = await call(placeOrder, { body: { customer: { name: "Omar", phone: "71 222 333" }, items: [{ productId: vase._id, quantity: 1 }] } });
     expect(late.status).toBe(400);
     expect(late.body.error).toMatch(/sold out/);
-    expect((await call(catalog)).body.products.find((p) => p.name === "Vase").inStock).toBe(false);
+    expect((await shopProducts()).find((p) => p.name === "Vase").inStock).toBe(false);
 
     const draft = await Order.findOne({ customerNameText: "Lina Haddad" });
     loginAs("owner");
@@ -182,13 +195,44 @@ describe("online store", () => {
     const { body } = await call(catalog);
     expect(body.departments.map((d) => [d.name, d.count])).toEqual([["Women", 1], ["Men", 2], ["Kids", 1]]); // the list's own order
     expect(body.brands.map((b) => [b.name, b.count])).toEqual([["Linea", 2], ["Northline", 2]]);
-    expect(body.products.find((p) => p.name === "Shirt")).toMatchObject({ department: "Men", brand: "Linea" });
+    expect((await shopProducts()).find((p) => p.name === "Shirt")).toMatchObject({ department: "Men", brand: "Linea" });
+
+    // the shop, a page at a time: filters, search over names / brands /
+    // departments / categories, and suggestions
+    const shop = async (query) => (await call(shopPage, { query })).body;
+    const men = await shop({ department: "Men" });
+    expect(men.items.map((c) => c.product.title).sort()).toEqual(["Hoodie", "Shirt"]);
+    const paged = await shop({ brand: "Linea", limit: 1, page: 2, sort: "asc" });
+    expect(paged).toMatchObject({ total: 2, pages: 2, page: 2 }); // the dress's two sizes are one card
+    expect(paged.items.map((c) => c.product.title)).toEqual(["Dress"]);
+    expect((await shop({ q: "north" })).items.map((c) => c.product.title).sort()).toEqual(["Hoodie", "Romper"]); // brand
+    expect((await shop({ q: "KIDS" })).items.map((c) => c.product.title)).toEqual(["Romper"]); // department
+    expect((await shop({ q: "dre" })).items.map((c) => c.product.title)).toEqual(["Dress"]); // start of a word
+    expect((await shop({ q: "dress linea" })).total).toBe(1); // every word must match
+    expect((await shop({ q: "zzz" })).total).toBe(0);
+    expect((await shop({ q: "linea" })).matches.brands.map((b) => b.name)).toEqual(["Linea"]);
+    expect(body.home.all.length).toBeGreaterThan(0);
+    expect(body.products).toBeUndefined(); // the frame no longer carries every product
 
     loginAs("owner");
     const { GET: listProducts } = await import("@/app/api/products/get/route");
-    const men = await call(listProducts, { query: { department: "Men" } });
-    expect(men.body.products.map((p) => p.name).sort()).toEqual(["Hoodie", "Shirt"]);
+    const appMen = await call(listProducts, { query: { department: "Men" } });
+    expect(appMen.body.products.map((p) => p.name).sort()).toEqual(["Hoodie", "Shirt"]);
     const north = await call(listProducts, { query: { brand: "Northline", department: "Kids" } });
     expect(north.body.products.map((p) => p.name)).toEqual(["Romper"]);
+  });
+
+  it("product page: the product, its other sizes, related items; 404 for hidden ones", async () => {
+    const a = await makeProduct({ name: "Bowl", price: 12, quantity: 5 });
+    const b = await makeProduct({ name: "Plate", price: 9, quantity: 5 });
+    loginAs("owner");
+    await call(saveSettings, { method: "PUT", body: { published: true, hiddenIds: [b._id], sales: [] } });
+    loginAs(null);
+    const ok = await call(productPage, { params: { id: a._id } });
+    expect(ok.status).toBe(200);
+    expect(ok.body.product).toMatchObject({ name: "Bowl", price: 12 });
+    expect(ok.body.siblings).toHaveLength(1);
+    expect(ok.body.related.every((c) => c.key !== String(a._id))).toBe(true);
+    expect((await call(productPage, { params: { id: b._id } })).status).toBe(404);
   });
 });

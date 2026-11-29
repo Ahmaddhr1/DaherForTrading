@@ -3,6 +3,8 @@
 ## 2026-11-28
 
 ### Online store
+- **Departments and brands** (clothing): browsable like categories in the store (tabs, homepage sections, menu, footer, product links) and as filters on the Products list; the store's category counts are per style.
+- **Shop pages and search**: `GET /api/public/store/products` returns one page at a time (filters, sort) and searches names, brands, categories, departments, tags, descriptions and sizes/colors (accents and Arabic letter forms forgiven), with brand/department/category suggestions; `GET /api/public/store/products/:id` serves a product page. The catalog no longer carries every product - just the frame and the homepage rows.
 - **Held stock in the app**: products promised to online orders show "N held online" on the products list, the product page and Quick Sale; Quick Sale and new/edited orders warn before selling a held piece.
 - **New online order alerts**: an email to every owner (plus extra addresses, Settings -> Website -> Checkout) with the items, total and a link to the order; inside Invento a pop-up with a chime, an optional phone/computer notification, and a count on Orders and Drafts.
 - **Stock is held for online orders**: a draft from the store reserves its items, so the last piece can't be sold online twice. Finalizing takes the stock for real; deleting the draft frees it.

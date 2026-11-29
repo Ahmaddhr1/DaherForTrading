@@ -37,6 +37,7 @@ export default function QuickSale() {
   const [category, setCategory] = useState("");
   const [cart, setCart] = useState([]); // { product, quantity, price, units: [{_id, serial}] }
   const [customerName, setCustomerName] = useState("");
+  const [discount, setDiscount] = useState(""); // amount off the whole sale, agreed at the counter
   const [picking, setPicking] = useState(null); // style group id
   const [done, setDone] = useState(null); // created order
 
@@ -167,7 +168,9 @@ export default function QuickSale() {
     }
   };
 
-  const total = cart.reduce((s, l) => s + l.quantity * Number(l.price || 0), 0);
+  const subtotal = cart.reduce((s, l) => s + l.quantity * Number(l.price || 0), 0);
+  const off = Math.min(subtotal, Math.max(0, Number(discount) || 0));
+  const total = subtotal - off;
   const items = cart.reduce((s, l) => s + l.quantity, 0);
 
   const charge = useMutation({
@@ -175,6 +178,7 @@ export default function QuickSale() {
       (
         await axios.post("/api/orders/walk-in", {
           customerName,
+          ...(off > 0 ? { discount: off } : {}),
           products: cart.map((l) => ({ productId: l.product._id, quantity: l.quantity, ...(canOverride ? { price: Number(l.price) } : {}) })),
           serials: cart.filter((l) => l.units.length).map((l) => ({ productId: l.product._id, unitIds: l.units.map((u) => u._id) })),
         })
@@ -183,6 +187,7 @@ export default function QuickSale() {
       setDone(order);
       setCart([]);
       setCustomerName("");
+      setDiscount("");
       qc.invalidateQueries({ queryKey: ["products"] });
     },
     onError: (e) => toast.error(e.response?.data?.message || e.response?.data?.error || "Error recording the sale"),
@@ -343,9 +348,32 @@ export default function QuickSale() {
               </ul>
             )}
             <Input value={customerName} onChange={(e) => setCustomerName(e.target.value)} placeholder={t("Customer name (optional, for the receipt)")} maxLength={80} className="h-9" />
-            <div className="flex items-baseline justify-between border-t border-gray-200 pt-3 dark:border-gray-800">
-              <span className="text-sm text-gray-500">{t("{0} items", { 0: items })}</span>
-              <span className="text-2xl font-bold ltr-text">{money(total)}</span>
+            <div className="flex items-center justify-between gap-3">
+              <label htmlFor="sale-discount" className="text-sm text-gray-600 dark:text-gray-400">
+                {t("Discount")}
+                <span className="block text-xs text-gray-400">{t("Agreed with the customer - still fully paid")}</span>
+              </label>
+              <Input
+                id="sale-discount"
+                className="h-9 w-28 text-end ltr-text"
+                inputMode="decimal"
+                placeholder="0"
+                value={discount}
+                disabled={!cart.length}
+                onChange={(e) => setDiscount(e.target.value.replace(/[^0-9.]/g, ""))}
+              />
+            </div>
+            <div className="border-t border-gray-200 pt-3 dark:border-gray-800">
+              {off > 0 && (
+                <div className="mb-1 space-y-0.5 text-sm text-gray-500">
+                  <div className="flex justify-between"><span>{t("Subtotal")}</span><span className="ltr-text">{money(subtotal)}</span></div>
+                  <div className="flex justify-between text-emerald-600"><span>{t("Discount")}</span><span className="ltr-text">-{money(off)}</span></div>
+                </div>
+              )}
+              <div className="flex items-baseline justify-between">
+                <span className="text-sm text-gray-500">{t("{0} items", { 0: items })}</span>
+                <span className="text-2xl font-bold ltr-text">{money(total)}</span>
+              </div>
             </div>
             <Button className="hidden h-12 w-full items-center gap-2 text-base lg:flex" disabled={!cart.length || charge.isPending} onClick={() => charge.mutate()} data-keep-label>
               {charge.isPending ? <Loader2 className="h-5 w-5 animate-spin" /> : <CheckCircle2 className="h-5 w-5" />}

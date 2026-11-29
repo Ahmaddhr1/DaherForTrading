@@ -36,6 +36,7 @@ export async function GET(req) {
 
     const total = await Product.countDocuments(query);
     const products = await Product.find(query)
+      .populate({ path: "category", select: "name" })
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit);

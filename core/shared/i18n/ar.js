@@ -1,6 +1,8 @@
 // Arabic translations for the app UI. Keys are the English source strings
 // used in the code (see core/shared/i18n/index.js).
 const AR = {
+  "Agreed with the customer - still fully paid": "متفق عليه مع الزبون - يبقى مدفوعًا بالكامل",
+
   "\"{0}\" will no longer auto-create. Disbursements it already created stay in your history.": "\"{0}\" لن يُنشأ تلقائياً بعد الآن. المصاريف التي أُنشئت سابقاً تبقى في السجل.",
   "(current stock:": "(المخزون الحالي:",
   "(last payment {0})": "(آخر دفعة {0})",

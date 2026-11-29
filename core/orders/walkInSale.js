@@ -11,9 +11,14 @@ import { priceOrderItems, PricingError } from "@/core/orders/orderPricing";
 import { hasPermission } from "@/core/platform/permissions";
 import { ServiceError } from "@/core/shared/serviceError";
 
-// input: { products: [{ productId, quantity, price?, discount?, isCustom?, name? }], taxRate?, notes?, customerName? }
+// input: { products: [{ productId, quantity, price?, discount?, isCustom?, name? }], taxRate?, notes?, customerName?, discount? }
+// `discount` is an amount taken off the whole sale - what the customer
+// negotiated at the counter. It's spread over the lines (so revenue, profit
+// and the receipt all show the lower amount) and the sale is still paid in
+// full at the reduced total: nothing is left owing.
 export async function createWalkInSale({ input, user }) {
   const { products, taxRate, notes, customerName } = input || {};
+  const saleDiscount = Math.max(0, Number(input?.discount) || 0);
   if (!Array.isArray(products) || !products.length) {
     throw new ServiceError(400, { message: "Add at least one product" });
   }
@@ -24,12 +29,11 @@ export async function createWalkInSale({ input, user }) {
   const retail = new Map((await Product.find({ _id: { $in: ids } }).select("price").lean()).map((p) => [String(p._id), p.price]));
   const lines = products.map((p) => (retail.has(String(p.productId)) && (p.price === undefined || p.price === null || p.price === "") ? { ...p, price: retail.get(String(p.productId)) } : p));
 
+  const pricing = { canOverridePricing: hasPermission(user, "canOverrideOrderPricing"), priceTier: 1 }; // walk-in customers pay the retail price
   let priced;
   try {
-    priced = await priceOrderItems(lines, taxRate, {
-      canOverridePricing: hasPermission(user, "canOverrideOrderPricing"),
-      priceTier: 1, // walk-in customers pay the retail price
-    });
+    priced = await priceOrderItems(lines, taxRate, pricing);
+    if (saleDiscount > 0) priced = await priceOrderItems(spreadDiscount(lines, priced, saleDiscount), taxRate, pricing);
   } catch (err) {
     if (err instanceof PricingError) throw new ServiceError(err.status, { message: err.message });
     throw err;
@@ -74,9 +78,28 @@ export async function createWalkInSale({ input, user }) {
     entityType: "Order",
     entityId: order._id,
     entityLabel: orderLabel(order),
-    summary: `Quick sale (walk-in, paid) worth $${priced.total.toFixed(2)}`,
+    summary: saleDiscount > 0
+      ? `Quick sale (walk-in, paid) worth $${priced.total.toFixed(2)} after a $${priced.discountTotal.toFixed(2)} discount`
+      : `Quick sale (walk-in, paid) worth $${priced.total.toFixed(2)}`,
     changes: [...snapshotChanges("Order", await auditView("Order", order), "create"), ...diffOrderLines([], order.products)],
   });
 
   return order;
+}
+
+// Splits a whole-sale discount over the lines in proportion to each line's
+// amount (in cents; the last line takes the rounding), never more than a line
+// is worth. A line keeps any discount it already had.
+export function spreadDiscount(lines, priced, amount) {
+  const amounts = priced.enrichedProducts.map((l) => Math.max(0, l.price * l.quantity - l.discount));
+  const sum = amounts.reduce((a, b) => a + b, 0);
+  const total = Math.round(Math.min(amount, sum) * 100);
+  let left = total;
+  return lines.map((line, i) => {
+    const room = Math.round(amounts[i] * 100);
+    let cut = i === lines.length - 1 ? left : Math.round((total * amounts[i]) / (sum || 1));
+    cut = Math.max(0, Math.min(cut, room, left));
+    left -= cut;
+    return { ...line, discount: (Number(line.discount) || 0) + cut / 100 };
+  });
 }

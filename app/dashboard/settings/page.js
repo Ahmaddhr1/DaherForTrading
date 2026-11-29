@@ -68,6 +68,8 @@ export default function SettingsPage() {
   const [businessName, setBusinessName] = useState("");
   const [businessPhone, setBusinessPhone] = useState("");
   const [phoneCountryCode, setPhoneCountryCode] = useState("961");
+  const [maxDiscount, setMaxDiscount] = useState("");
+  const [maxDiscountKind, setMaxDiscountKind] = useState("percent");
 
   useEffect(() => {
     if (settings) {
@@ -77,6 +79,8 @@ export default function SettingsPage() {
       setBusinessName(settings.businessName || "");
       setBusinessPhone(settings.businessPhone || "");
       setPhoneCountryCode(settings.phoneCountryCode || "961");
+      setMaxDiscount(settings.maxCounterDiscount ?? "");
+      setMaxDiscountKind(settings.maxCounterDiscountKind || "percent");
     }
   }, [settings]);
 
@@ -89,6 +93,8 @@ export default function SettingsPage() {
         businessName,
         businessPhone,
         phoneCountryCode,
+        maxCounterDiscount: maxDiscount === "" ? null : Number(maxDiscount),
+        maxCounterDiscountKind: maxDiscountKind,
       });
       return res.data;
     },
@@ -352,6 +358,23 @@ export default function SettingsPage() {
                   </div>
                 </div>
                 <p className="text-xs text-gray-500 dark:text-gray-400">{t("Printed at the top of receipts, statements and shared documents.")}</p>
+
+                <Separator />
+
+                <div className="space-y-2">
+                  <Label htmlFor="maxDiscount" className="flex items-center gap-2">
+                    <Percent className="h-4 w-4" />
+                    {t("Max counter discount (employees)")}
+                  </Label>
+                  <div className="flex items-center gap-2">
+                    <Input id="maxDiscount" className="w-32" inputMode="decimal" value={maxDiscount} placeholder={t("No limit")} disabled={!canManageSettings} onChange={(e) => setMaxDiscount(e.target.value.replace(/[^0-9.]/g, ""))} />
+                    <select value={maxDiscountKind} disabled={!canManageSettings} onChange={(e) => setMaxDiscountKind(e.target.value)} className="h-9 rounded-md border border-input bg-transparent px-2 text-sm dark:bg-input/30" aria-label={t("Limit type")}>
+                      <option value="percent">{t("% of the sale")}</option>
+                      <option value="amount">$</option>
+                    </select>
+                  </div>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">{t("The most an employee can take off a Quick Sale. Empty = no limit, 0 = no discounts. You (the owner) are never limited.")}</p>
+                </div>
 
                 <Separator />
 

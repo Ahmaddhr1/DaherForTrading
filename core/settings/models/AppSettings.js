@@ -21,6 +21,11 @@ const appSettingsSchema = new mongoose.Schema(
     // purchases but editable per transaction - see Order.taxRate /
     // Purchase.taxRate, which snapshot whatever rate was used at the time.
     taxRate: { type: Number, default: 0, min: 0, max: 100 },
+    // The most an employee may take off a Quick Sale at the counter (the
+    // owner is never limited). null = no limit; kind "percent" is a % of the
+    // sale, "amount" a fixed $ amount.
+    maxCounterDiscount: { type: Number, default: null, min: 0 },
+    maxCounterDiscountKind: { type: String, enum: ["percent", "amount"], default: "percent" },
     // How many days ahead the dashboard warns about expiring products.
     expiryAlertDays: { type: Number, default: 30, min: 1, max: 365 },
     // Set by app/api/cron/backup/route.js after each successful automated

@@ -1,6 +1,7 @@
 // Online store: the settings edited in Settings -> Website, the public
 // catalog the store website reads, and online orders (saved as drafts for
 // the shop to confirm, so stock and debts only change when they finalize).
+import { applyOffers, offerLabel } from "./offers";
 import mongoose from "mongoose";
 import StoreSettings from "./models/StoreSettings";
 import Product from "@/core/products/models/Products";
@@ -125,6 +126,19 @@ export async function updateSettings(input) {
       };
     });
     set("sales", list);
+  }
+  if (s.offers !== undefined) {
+    const list = (Array.isArray(s.offers) ? s.offers : []).slice(0, 10).map((x) => {
+      const minTotal = Number(x?.minTotal);
+      if (!Number.isFinite(minTotal) || minTotal < 0) throw bad("An offer needs an order total of 0 or more");
+      const kind = ["percent", "amount"].includes(x?.kind) ? x.kind : "none";
+      const value = kind === "none" ? 0 : Number(x?.value);
+      if (kind !== "none" && (!Number.isFinite(value) || value <= 0)) throw bad("An offer's discount must be above 0");
+      if (kind === "percent" && value >= 100) throw bad("A percent offer must be below 100%");
+      if (kind === "none" && !x?.freeDelivery) throw bad("An offer needs free delivery or a discount");
+      return { minTotal, freeDelivery: !!x.freeDelivery, kind, value, active: x.active !== false };
+    });
+    set("offers", list.sort((a, b) => a.minTotal - b.minTotal));
   }
   if (s.contact) for (const [k, max] of [["phone", 40], ["whatsapp", 40], ["email", 120], ["address", 300], ["hours", 200]]) if (s.contact[k] !== undefined) set(`contact.${k}`, str(s.contact[k], max));
   if (s.links !== undefined) {
@@ -542,6 +556,7 @@ function publicSite(s) {
     links: s.links,
     pages: s.pages.map((p) => ({ slug: p.slug, title: p.title, body: p.body, showInFooter: p.showInFooter })),
     checkout: s.checkout,
+    offers: (s.offers || []).filter((o) => o.active).map((o) => ({ minTotal: o.minTotal, freeDelivery: o.freeDelivery, kind: o.kind, value: o.value })),
     seo: s.seo,
     edition: enabledModules(),
   };
@@ -602,7 +617,20 @@ export async function placeOrder(input) {
     delete l.stock;
     delete l.name;
   }
-  if (settings.checkout.deliveryFee > 0) lines.push({ isCustom: true, name: "Delivery", quantity: 1, price: settings.checkout.deliveryFee });
+  // Order offers ("orders from $100: free delivery / 10% off"): worked out
+  // here from the store's own prices; the discount is spread over the items.
+  const subtotal = lines.reduce((sum, l) => sum + l.price * l.quantity, 0);
+  const deal = applyOffers(settings.offers, subtotal, settings.checkout.deliveryFee || 0);
+  if (deal.discount > 0) {
+    let left = Math.round(deal.discount * 100);
+    lines.forEach((l, i) => {
+      const amount = Math.round(l.price * l.quantity * 100);
+      const cut = i === lines.length - 1 ? Math.min(left, amount) : Math.min(left, amount, Math.round((deal.discount * 100 * amount) / Math.round(subtotal * 100)));
+      l.discount = cut / 100;
+      left -= cut;
+    });
+  }
+  if (deal.fee > 0) lines.push({ isCustom: true, name: "Delivery", quantity: 1, price: deal.fee });
 
   let priced;
   try {
@@ -619,7 +647,7 @@ export async function placeOrder(input) {
     contactPhone: phone,
     contactAddress: address,
     deliveryAddress: address,
-    notes: [`Online order · ${phone}`, address && `Address: ${address}`, notes && `Note: ${notes}`].filter(Boolean).join("\n"),
+    notes: [`Online order · ${phone}`, address && `Address: ${address}`, notes && `Note: ${notes}`, deal.offer && `Offer: ${offerLabel(deal.offer)} (orders from $${deal.offer.minTotal})`].filter(Boolean).join("\n"),
     products: priced.enrichedProducts,
     total: priced.total,
     discountTotal: priced.discountTotal,

@@ -12,6 +12,7 @@ import { POST as addUnits } from "@/app/api/modules/serials/route";
 import Return from "@/core/orders/models/Return";
 import ProductGroup from "@/modules/variants/models/ProductGroup";
 import SerialUnit from "@/modules/serials/models/SerialUnit";
+import Admin from "@/core/platform/models/Admin";
 
 afterEach(() => {
   delete process.env.INVENTO_EDITION;
@@ -31,7 +32,7 @@ describe("backup and restore", () => {
     const { json } = await generateBackupPayload();
     const backup = JSON.parse(json);
     for (const key of ["returns", "recurringDisbursements", "optionlists", "productgroups", "serialunits"]) expect(Array.isArray(backup.collections[key])).toBe(true);
-    expect(backup.collections.admins).toBeUndefined();
+    expect(Array.isArray(backup.collections.admins)).toBe(true);
     expect(backup.collections.activitylogs).toBeUndefined();
 
     const counts = { r: await Return.countDocuments(), g: await ProductGroup.countDocuments(), s: await SerialUnit.countDocuments() };
@@ -43,5 +44,53 @@ describe("backup and restore", () => {
     expect({ r: await Return.countDocuments(), g: await ProductGroup.countDocuments(), s: await SerialUnit.countDocuments() }).toEqual(counts);
     const unit = await SerialUnit.findOne({ serial: "BK-1" });
     expect(unit.product.constructor.name).toBe("ObjectId"); // types restored, not strings
+  });
+
+  it("logins are backed up (as hashes) and a lost database gets them back", async () => {
+    loginAs("owner");
+    await Admin.deleteMany({});
+    await Admin.create({ adminname: "boss", password: "$2a$10$ownerhashownerhashownerhashownerhashownerhashowner", role: "owner", email: "boss@shop.test" });
+    await Admin.create({ adminname: "sara", password: "$2a$10$emphashemphashemphashemphashemphashemphashemphash", role: "employee", permissions: { canCreateOrders: true, canViewStats: true } });
+
+    const { json } = await generateBackupPayload();
+    const backup = JSON.parse(json);
+    expect(backup.collections.admins.map((a) => a.adminname).sort()).toEqual(["boss", "sara"]);
+    expect(backup.collections.admins.every((a) => String(a.password).startsWith("$2a$"))).toBe(true); // hashes only
+    expect(json).not.toContain("otpHash");
+
+    // the database is lost completely: nobody can log in any more
+    await Admin.deleteMany({});
+    const res = await call(restore, { body: backup });
+    expect(res.status).toBeLessThan(300);
+    expect(res.body.summary.admins).toBe(2);
+    const sara = await Admin.findOne({ adminname: "sara" }).lean();
+    expect(sara.role).toBe("employee");
+    expect(sara.permissions.canCreateOrders).toBe(true);
+    expect(sara.permissions.canViewStats).toBe(true);
+    expect(sara.password).toBe("$2a$10$emphashemphashemphashemphashemphashemphashemphash");
+    expect((await Admin.findOne({ adminname: "boss" }).lean()).email).toBe("boss@shop.test");
+  });
+
+  it("a normal restore never overwrites a login that already exists", async () => {
+    loginAs("owner");
+    await Admin.deleteMany({});
+    await Admin.create({ adminname: "boss", password: "$2a$10$oldhasholdhasholdhasholdhasholdhasholdhasholdhasholdh", role: "owner" });
+    await Admin.create({ adminname: "tony", password: "$2a$10$tonyhashtonyhashtonyhashtonyhashtonyhashtonyhashtony", role: "employee" });
+    const backup = JSON.parse((await generateBackupPayload()).json);
+
+    // after the backup: the owner changed their password, tony was deactivated, and a new employee was hired
+    await Admin.updateOne({ adminname: "boss" }, { password: "$2a$10$newhashnewhashnewhashnewhashnewhashnewhashnewhashnewh" });
+    await Admin.updateOne({ adminname: "tony" }, { active: false });
+    await Admin.create({ adminname: "new-hire", password: "$2a$10$hirehashhirehashhirehashhirehashhirehashhirehashhire", role: "employee" });
+    // and one account was deleted
+    await Admin.deleteOne({ adminname: "tony" });
+    await Admin.create({ adminname: "tony", password: "$2a$10$changedchangedchangedchangedchangedchangedchangedchange", role: "employee", active: false });
+
+    const res = await call(restore, { body: backup });
+    expect(res.status).toBeLessThan(300);
+    expect(res.body.summary.admins).toBe(0); // everyone in the backup already exists
+    expect((await Admin.findOne({ adminname: "boss" }).lean()).password).toContain("newhash"); // not reverted
+    expect((await Admin.findOne({ adminname: "tony" }).lean()).active).toBe(false); // not reactivated
+    expect(await Admin.findOne({ adminname: "new-hire" })).not.toBeNull(); // not removed
   });
 });

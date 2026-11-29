@@ -12,6 +12,7 @@ happens to stock, debts and payments, not mocks.
 | `returns.test.js` | returns restock and refund, can't return more than was sold |
 | `permissions.test.js` | the server refuses actions an employee wasn't given (and anyone logged out) |
 | `closing.test.js` | daily closing: collected − paid to suppliers − expenses = cash in the drawer |
+| `backup.test.js` | a backup holds returns, styles, option lists, serial units and the logins (as hashes), and a restore brings them back without overwriting existing logins |
 | `plans.test.js` | packs (Starter has no store, `INVENTO_MODULES` wins), the upgrade lock (402), the renewal states and read-only mode after the plan ends |
 | `helpers-logic.test.js` | price tiers, expiry batches, barcodes, WhatsApp numbers |
 

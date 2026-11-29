@@ -18,6 +18,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Package, Wallet, TrendingUp } from "lucide-react";
 import { localDayStartISO, localDayEndISO } from "@/core/shared/dateUtils";
+import { ProductSelect, useProductsByIds } from "@/components/ui/product-select";
 
 export default function ProductPurchaseBreakdown({ companyId }) {
   const t = useT();
@@ -25,13 +26,8 @@ export default function ProductPurchaseBreakdown({ companyId }) {
   const [endDate, setEndDate] = useState("");
   const [productId, setProductId] = useState("");
 
-  const { data: products = [] } = useQuery({
-    queryKey: ["products-all"],
-    queryFn: async () => {
-      const res = await axios.get("/api/products");
-      return res.data;
-    },
-  });
+  // The product filter searches the server as you type.
+  const picked = useProductsByIds(productId ? [productId] : []);
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["company-product-purchases", companyId, startDate, endDate, productId],
@@ -82,16 +78,18 @@ export default function ProductPurchaseBreakdown({ companyId }) {
           </div>
           <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2">
             <span className="text-sm font-medium text-gray-700 dark:text-gray-300">{t("Product")}</span>
-            <select
+            <ProductSelect
+              className="w-full sm:w-72"
               value={productId}
-              onChange={(e) => setProductId(e.target.value)}
-              className="w-full sm:w-auto border rounded-md text-sm px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="">{t("All Products")}</option>
-              {products.map((p) => (
-                <option key={p._id} value={p._id}>{p.name}</option>
-              ))}
-            </select>
+              selected={picked.get(productId)}
+              load={picked.load}
+              onSelect={(p) => {
+                picked.add(p);
+                setProductId(p._id);
+              }}
+              onClear={() => setProductId("")}
+              placeholder={t("All Products")}
+            />
           </div>
           {(startDate || endDate || productId) && (
             <button

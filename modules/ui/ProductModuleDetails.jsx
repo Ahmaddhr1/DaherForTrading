@@ -3,7 +3,7 @@
 // electronics / furniture fields, and a link to the product's style.
 import Link from "next/link";
 import { Layers, FileText } from "lucide-react";
-import { useAllProducts } from "./ProductModuleFields";
+import { useProductsByIds } from "@/components/ui/product-select";
 import { useT } from "@/core/shared/i18n/LangProvider";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useModules } from "../ModulesProvider";
@@ -16,7 +16,10 @@ export function ProductModuleDetails({ product }) {
   const { byKey } = useOptionLists(sections.length > 0 || has("variants"));
   const extra = product?.extra || {};
   const needsProducts = sections.some((s) => s.fields.some((f) => f.type === "products" && extra[s.module]?.[f.key]?.length));
-  const { data: allProducts = [] } = useAllProducts(needsProducts);
+  // Only the products these details mention, looked up by id.
+  const relatedIds = needsProducts ? sections.flatMap((s) => s.fields.filter((f) => f.type === "products").flatMap((f) => extra[s.module]?.[f.key] || [])) : [];
+  const related = useProductsByIds(relatedIds);
+  const allProducts = related.list;
   const variant = extra.variant;
   const photos = (product?.img || []).slice(1);
   const filled = sections

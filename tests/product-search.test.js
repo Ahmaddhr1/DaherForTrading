@@ -23,7 +23,7 @@ describe("product search (pickers)", () => {
     expect(await q({ q: "northline" })).toEqual(["Denim Jacket"]); // brand
     expect(await q({ barcode: "290000000101" })).toEqual(["Denim Jacket"]);
     expect((await q({ q: "filler" })).length).toBe(20); // 20 at a time
-    expect((await q({ q: "filler", limit: 100 })).length).toBe(25); // capped at 30
+    expect((await q({ q: "filler", limit: 100 })).length).toBe(25); // all 25 (cap is 60)
     expect(await q({ ids: `${jacket._id},nonsense` })).toEqual(["Denim Jacket"]);
     expect((await call(search, { query: { q: "jacket" } })).body.products[0]).toHaveProperty("held", 0);
   });

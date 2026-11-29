@@ -2286,6 +2286,7 @@ const AR = {
   "Barcodes added": "تمت إضافة الباركود",
   "{0} variants have no barcode yet, so they can't be labelled.": "{0} أنواع بلا باركود بعد، فلا يمكن طباعة ملصقاتها.",
   "Give them barcodes": "أنشئ لها باركود",
+  "Results for \"{0}\"": "نتائج \"{0}\"",
 };
 
 export default AR;

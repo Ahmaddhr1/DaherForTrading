@@ -40,7 +40,25 @@ export default function QuickSale() {
   const [picking, setPicking] = useState(null); // style group id
   const [done, setDone] = useState(null); // created order
 
-  const { data: products = [], isLoading } = useQuery({ queryKey: ["products", "pos"], queryFn: async () => (await axios.get("/api/products")).data });
+  // The grid asks the server: best sellers when the box is empty, matches
+  // 300 ms after typing stops (name, brand, barcode), per category.
+  const [debounced, setDebounced] = useState("");
+  useEffect(() => {
+    const id = setTimeout(() => setDebounced(query.trim()), query.trim() ? 300 : 0);
+    return () => clearTimeout(id);
+  }, [query]);
+  const { data: products = [], isLoading, isFetching } = useQuery({
+    queryKey: ["products", "pos", debounced, category],
+    queryFn: async () => (await axios.get("/api/products/search", { params: { q: debounced, category: category || undefined, limit: 60 } })).data.products,
+    placeholderData: (prev) => prev,
+  });
+  const searching = isFetching || query.trim() !== debounced;
+  // A style's sizes/colors, loaded when its popup opens.
+  const { data: pickingVariants = [] } = useQuery({
+    queryKey: ["products", "pos-style", picking],
+    queryFn: async () => (await axios.get("/api/products/search", { params: { group: picking } })).data.products,
+    enabled: !!picking,
+  });
   const { data: categories = [] } = useQuery({ queryKey: ["categories"], queryFn: async () => (await axios.get("/api/categories", { params: { all: true } })).data });
   const catList = Array.isArray(categories) ? categories : categories.categories || [];
 
@@ -50,14 +68,9 @@ export default function QuickSale() {
 
   // Cards: plain products, and one card per style (its sizes/colors chosen in a popup).
   const cards = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const match = (p) =>
-      (!category || String(p.category || "") === category) &&
-      (!q || p.name.toLowerCase().includes(q) || (p.barcode || "").includes(q) || (p.extra?.catalog?.brand || "").toLowerCase().includes(q));
     const out = [];
     const seen = new Map();
     for (const p of products) {
-      if (!match(p)) continue;
       const g = hasVariants ? groupOf(p) : null;
       if (!g) {
         out.push({ key: p._id, product: p });
@@ -70,8 +83,8 @@ export default function QuickSale() {
       }
       seen.get(g).variants.push(p);
     }
-    return out.slice(0, 120);
-  }, [products, query, category, hasVariants]);
+    return out;
+  }, [products, hasVariants]);
 
   const inCart = (id) => cart.find((l) => l.product._id === id);
   // Units held by online orders (not finalized yet) are still in stock, but
@@ -119,7 +132,7 @@ export default function QuickSale() {
   const onEnter = async () => {
     const code = query.trim();
     if (!code) return;
-    const byBarcode = products.find((p) => p.barcode && p.barcode === code);
+    const byBarcode = (await axios.get("/api/products/search", { params: { barcode: code } }).catch(() => ({ data: { products: [] } }))).data.products[0];
     if (byBarcode) {
       add(byBarcode);
       setQuery("");
@@ -133,7 +146,7 @@ export default function QuickSale() {
           toast.error(t("{0} isn't in stock", { 0: unit.serial }));
           return;
         }
-        const product = products.find((p) => p._id === unit.product?._id);
+        const product = unit.product?._id ? (await axios.get("/api/products/search", { params: { ids: unit.product._id } })).data.products[0] : null;
         if (product) {
           add(product, { _id: unit._id, serial: unit.serial });
           setQuery("");
@@ -141,12 +154,15 @@ export default function QuickSale() {
         }
       } catch {}
     }
-    if (cards.length === 1) {
-      const only = cards[0];
-      if (only.product) add(only.product);
-      else setPicking(only.group);
+    // Not a code: search now (no waiting) and take the only match.
+    const found = (await axios.get("/api/products/search", { params: { q: code, category: category || undefined, limit: 60 } }).catch(() => ({ data: { products: [] } }))).data.products;
+    const groups = new Set(found.map((p) => (hasVariants ? groupOf(p) : null) || p._id));
+    if (groups.size === 1 && found.length) {
+      const only = found[0];
+      if (hasVariants && groupOf(only)) setPicking(groupOf(only));
+      else add(only);
       setQuery("");
-    } else if (!cards.length) {
+    } else if (!found.length) {
       toast.error(t("Nothing found for \"{0}\"", { 0: code }));
     }
   };
@@ -233,7 +249,7 @@ export default function QuickSale() {
               className="h-11 ps-9 pe-9 text-base"
               autoComplete="off"
             />
-            <ScanBarcode className="absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+            {searching ? <Loader2 className="absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-gray-400" /> : <ScanBarcode className="absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />}
           </div>
           {catList.length > 0 && (
             <div className="flex gap-1.5 overflow-x-auto pb-1">
@@ -248,6 +264,11 @@ export default function QuickSale() {
                 </button>
               ))}
             </div>
+          )}
+          {!isLoading && cards.length > 0 && (
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">
+              {debounced ? t("Results for \"{0}\"", { 0: debounced }) : t("Best sellers")}
+            </p>
           )}
           {isLoading ? (
             <CardGridSkeleton count={8} />
@@ -346,7 +367,7 @@ export default function QuickSale() {
 
       {picking && (
         <VariantPicker
-          variants={products.filter((p) => groupOf(p) === picking)}
+          variants={pickingVariants.length ? pickingVariants : products.filter((p) => groupOf(p) === picking)}
           inCartQty={(id) => inCart(id)?.quantity || 0}
           onPick={(p) => {
             add(p);

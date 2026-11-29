@@ -22,7 +22,9 @@ const money = (n) => Math.round(Number(n || 0) * 100) / 100;
 
 export const DEFAULT_SECTIONS = [
   { type: "hero", title: "", visible: true },
+  { type: "departments", title: "Shop by department", visible: true },
   { type: "categories", title: "Shop by category", visible: true },
+  { type: "brands", title: "Shop by brand", visible: true },
   { type: "featured", title: "Featured", visible: true },
   { type: "new", title: "New arrivals", visible: true },
   { type: "sale", title: "On sale", visible: true },
@@ -44,7 +46,24 @@ export async function getSettings() {
     });
   }
   if (!doc.sections?.length) doc.sections = DEFAULT_SECTIONS;
+  else doc.sections = withNewSections(doc.sections);
   return doc;
+}
+
+// Section types added after a store was set up (departments, brands) are
+// slotted in next to "categories". They show on their own only when they
+// make sense (a section with fewer than 2 departments/brands renders nothing).
+function withNewSections(list) {
+  const have = new Set(list.map((x) => x.type));
+  const out = list.map((x) => (typeof x.toObject === "function" ? x.toObject() : x));
+  for (const d of DEFAULT_SECTIONS) {
+    if (have.has(d.type)) continue;
+    const at = out.findIndex((x) => x.type === "categories");
+    const item = { ...d };
+    if (d.type === "departments") out.splice(at < 0 ? 1 : at, 0, item);
+    else out.splice(at < 0 ? out.length : at + 1, 0, item);
+  }
+  return out;
 }
 
 const URL_OK = /^(https?:\/\/|mailto:|tel:|\/)/i;
@@ -179,6 +198,14 @@ export function storePrice(product, sales) {
   return { price: money(best), onSale: best < base, saleEnds };
 }
 
+// The owner's order of a list's values (e.g. Women, Men, Kids, Baby).
+async function listOrder(keys) {
+  const lists = await OptionList.find({ key: { $in: keys } }).select("key values").lean();
+  const out = Object.fromEntries(keys.map((k) => [k, []]));
+  for (const l of lists) out[l.key] = l.values.filter((v) => !v.hidden).map((v) => v.value);
+  return out;
+}
+
 async function variantHexes() {
   const lists = await OptionList.find({ kind: "variant" }).select("key values").lean();
   const map = new Map();
@@ -250,6 +277,7 @@ function publicProduct(p, ctx) {
     badges,
     images: (p.img || []).filter(Boolean),
     brand: catalog.brand || "",
+    department: ctx.apparel ? p.extra?.apparel?.department || "" : "",
     summary: catalog.summary || "",
     description: catalog.description || "",
     tags: catalog.tags || [],
@@ -277,7 +305,9 @@ async function context(settings) {
     Category.find({}).select("name").lean(),
     ProductGroup.find({}).select("name").lean().catch(() => []),
   ]);
+  const mods = enabledModules();
   return {
+    apparel: mods.includes("apparel"),
     settings,
     reserved,
     sales: activeSales(settings),
@@ -300,9 +330,26 @@ export async function publicCatalog() {
   const products = (await Product.find(visibleFilter(settings)).sort({ createdAt: -1 }).lean())
     .map((p) => publicProduct(p, ctx))
     .filter((p) => !(settings.hideOutOfStock && !p.inStock));
-  const used = new Map();
-  for (const p of products) if (p.category) used.set(p.category.id, { ...p.category, count: (used.get(p.category.id)?.count || 0) + 1, image: used.get(p.category.id)?.image || p.images[0] || null });
-  return { site: publicSite(settings), categories: [...used.values()].sort((a, b) => b.count - a.count), products };
+  // Categories, departments and brands that have something to show, each
+  // with how many items (a style in 6 sizes counts once) and a cover photo.
+  const tally = (keyOf, base) => {
+    const map = new Map();
+    for (const p of products) {
+      const key = keyOf(p);
+      if (!key) continue;
+      const g = map.get(key) || { ...base(p), count: 0, image: null, styles: new Set() };
+      g.styles.add(p.style?.id || p.id);
+      if (!g.image && p.images[0]) g.image = p.images[0];
+      map.set(key, g);
+    }
+    return [...map.values()].map(({ styles, ...g }) => ({ ...g, count: styles.size }));
+  };
+  const categories = tally((p) => p.category?.id, (p) => ({ ...p.category })).sort((a, b) => b.count - a.count);
+  const order = await listOrder(["departments", "brands"]);
+  const byListOrder = (list) => (a, b) => (list.indexOf(a.name) + 1 || 999) - (list.indexOf(b.name) + 1 || 999) || b.count - a.count;
+  const departments = tally((p) => p.department, (p) => ({ id: p.department, name: p.department })).sort(byListOrder(order.departments));
+  const brands = tally((p) => p.brand, (p) => ({ id: p.brand, name: p.brand })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  return { site: publicSite(settings), categories, departments, brands, products };
 }
 
 export async function publicSiteInfo() {
@@ -322,7 +369,7 @@ function publicSite(s) {
     announcement: s.announcement,
     hero: s.hero,
     story: s.story,
-    sections: (s.sections?.length ? s.sections : DEFAULT_SECTIONS).map((x) => ({ type: x.type, title: x.title, visible: x.visible })),
+    sections: withNewSections(s.sections?.length ? s.sections : DEFAULT_SECTIONS).map((x) => ({ type: x.type, title: x.title, visible: x.visible })),
     mainProductId: s.mainProductId || null,
     contact: s.contact,
     links: s.links,

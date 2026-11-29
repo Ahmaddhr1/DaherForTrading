@@ -14,6 +14,10 @@ export async function GET(req) {
   // Comma-separated category ids - the Products page lets several
   // categories be checked at once, so this matches ANY of them.
   const category = searchParams.get("category") || "";
+  // Clothing department (Women, Men...) and brand - add-on fields kept in
+  // Product.extra (see modules/apparel, modules/catalog).
+  const department = searchParams.get("department") || "";
+  const brand = searchParams.get("brand") || "";
 
   const skip = (page - 1) * limit;
 
@@ -23,6 +27,8 @@ export async function GET(req) {
       const rx = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
       query.$or = [{ name: { $regex: rx } }, { barcode: search.trim() }];
     }
+    if (department) query["extra.apparel.department"] = department;
+    if (brand) query["extra.catalog.brand"] = brand;
     if (category) {
       const categoryIds = category.split(",").filter(Boolean);
       if (categoryIds.length > 0) query.category = { $in: categoryIds };

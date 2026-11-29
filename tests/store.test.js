@@ -23,6 +23,7 @@ vi.mock("@/core/platform/mailer", () => ({ sendNewOrderEmail: async (msg) => sen
 
 afterEach(() => {
   delete process.env.STORE_KEY;
+  delete process.env.INVENTO_EDITION;
 });
 const today = () => {
   const a = new Date();
@@ -155,5 +156,39 @@ describe("online store", () => {
 
     await call(saveSettings, { method: "PUT", body: { notify: { email: false } } });
     expect(await notifyNewOrder(draft._id, "https://x")).toEqual({ sent: 0 });
+  });
+
+  it("clothing: departments and brands are listed like categories, counted per style, and filter the app's products list", async () => {
+    process.env.INVENTO_EDITION = "clothing";
+    const { ensureLists } = await import("@/modules/lists/service");
+    await ensureLists(); // Women, Men, Kids... in the owner's order
+    const g = new (await import("mongoose")).default.Types.ObjectId();
+    const mk = async (name, department, brand, group) => {
+      const p = await makeProduct({ name, price: 30, initialPrice: 10, quantity: 4, extra: { apparel: { department }, catalog: { brand } } });
+      if (group) await Product.updateOne({ _id: p._id }, { $set: { "extra.variant": { group, options: [] } } }); // sizes of one style
+      return p;
+    };
+    await mk("Dress · S", "Women", "Linea", g);
+    await mk("Dress · M", "Women", "Linea", g); // same style: counts once
+    await mk("Shirt", "Men", "Linea");
+    await mk("Hoodie", "Men", "Northline");
+    await mk("Romper", "Kids", "Northline");
+    loginAs("owner");
+    await call(saveSettings, { method: "PUT", body: { published: true, hiddenIds: [], sales: [] } });
+    const settings = (await call(getSettings)).body.settings;
+    expect(settings.sections.map((x) => x.type)).toEqual(expect.arrayContaining(["departments", "brands"]));
+
+    loginAs(null);
+    const { body } = await call(catalog);
+    expect(body.departments.map((d) => [d.name, d.count])).toEqual([["Women", 1], ["Men", 2], ["Kids", 1]]); // the list's own order
+    expect(body.brands.map((b) => [b.name, b.count])).toEqual([["Linea", 2], ["Northline", 2]]);
+    expect(body.products.find((p) => p.name === "Shirt")).toMatchObject({ department: "Men", brand: "Linea" });
+
+    loginAs("owner");
+    const { GET: listProducts } = await import("@/app/api/products/get/route");
+    const men = await call(listProducts, { query: { department: "Men" } });
+    expect(men.body.products.map((p) => p.name).sort()).toEqual(["Hoodie", "Shirt"]);
+    const north = await call(listProducts, { query: { brand: "Northline", department: "Kids" } });
+    expect(north.body.products.map((p) => p.name)).toEqual(["Romper"]);
   });
 });

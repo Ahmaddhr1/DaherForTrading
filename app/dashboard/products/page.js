@@ -32,6 +32,8 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useCart } from "@/core/orders/cartContext";
 import { useIsOwner } from "@/core/platform/useIsOwner";
 import { useHasPermission } from "@/core/platform/useHasPermission";
+import { useModule } from "@/modules/ModulesProvider";
+import { useOptionLists } from "@/modules/ui/lists";
 
 export default function ProductsPage() {
   const t = useT();
@@ -42,6 +44,14 @@ export default function ProductsPage() {
   // means "all categories" (no filter applied).
   const [categoryFilters, setCategoryFilters] = useState([]);
   const [categoryModalOpen, setCategoryModalOpen] = useState(false);
+  // Clothing departments and brands filter the list like categories do.
+  const hasApparel = useModule("apparel");
+  const hasCatalog = useModule("catalog");
+  const { byKey } = useOptionLists(hasApparel || hasCatalog);
+  const departments = hasApparel ? (byKey("departments")?.values || []).filter((v) => !v.hidden).map((v) => v.value) : [];
+  const brands = hasCatalog ? (byKey("brands")?.values || []).filter((v) => !v.hidden).map((v) => v.value) : [];
+  const [department, setDepartment] = useState("");
+  const [brand, setBrand] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [deletingId, setDeletingId] = useState(null);
   const [viewMode, setViewMode] = useState("list"); // "list" | "grid"
@@ -90,7 +100,7 @@ export default function ProductsPage() {
 
   // Fetch products data
   const { data, isLoading, error } = useQuery({
-    queryKey: ["products", currentPage, searchTerm, categoryFilters],
+    queryKey: ["products", currentPage, searchTerm, categoryFilters, department, brand],
     queryFn: async () => {
       const response = await axios.get("/api/products/get", {
         params: {
@@ -98,6 +108,8 @@ export default function ProductsPage() {
           limit: 20,
           search: searchTerm,
           category: categoryFilters.length > 0 ? categoryFilters.join(",") : undefined,
+          department: department || undefined,
+          brand: brand || undefined,
         }
       });
       return response.data;
@@ -131,7 +143,7 @@ export default function ProductsPage() {
   // Category filter takes effect immediately, no debounce needed
   useEffect(() => {
     setCurrentPage(1);
-  }, [categoryFilters]);
+  }, [categoryFilters, department, brand]);
 
   // A selection only makes sense for the page/filter it was made on.
   useEffect(() => {
@@ -436,6 +448,36 @@ export default function ProductsPage() {
               </div>
             </CardContent>
           </Card>
+        )}
+
+        {/* Departments (clothing) as tabs, and a brand picker */}
+        {(departments.length > 0 || brands.length > 0) && (
+          <div className="mb-5 flex flex-wrap items-center gap-2">
+            {departments.length > 0 && (
+              <div className="flex flex-wrap gap-1.5" role="tablist" aria-label={t("Department")}>
+                {["", ...departments].map((d) => (
+                  <button
+                    key={d || "all"}
+                    type="button"
+                    role="tab"
+                    aria-selected={department === d}
+                    onClick={() => setDepartment(d)}
+                    className={`h-9 rounded-full border px-4 text-sm font-medium transition ${department === d ? "border-primary bg-primary text-primary-foreground" : "border-gray-200 bg-white hover:border-gray-400 dark:border-gray-800 dark:bg-gray-900"}`}
+                  >
+                    {d || t("All departments")}
+                  </button>
+                ))}
+              </div>
+            )}
+            {brands.length > 0 && (
+              <select value={brand} onChange={(e) => setBrand(e.target.value)} aria-label={t("Brand")} className="h-9 rounded-full border border-gray-200 bg-white px-3 text-sm dark:border-gray-800 dark:bg-gray-900 sm:ms-auto">
+                <option value="">{t("All brands")}</option>
+                {brands.map((b) => (
+                  <option key={b} value={b}>{b}</option>
+                ))}
+              </select>
+            )}
+          </div>
         )}
 
         {/* Category sidebar + table/grid row - the sidebar's max-height is

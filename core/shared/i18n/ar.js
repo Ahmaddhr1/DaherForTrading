@@ -2246,6 +2246,11 @@ const AR = {
   "Also email": "راسل أيضاً",
   "Up to 5 addresses, separated by commas": "حتى 5 عناوين، مفصولة بفواصل",
   "Shows a notification on this phone or computer even when Invento is in the background (while it's open in a tab).": "يُظهر إشعاراً على هذا الهاتف أو الكمبيوتر حتى عندما يكون إنفنتو في الخلفية (طالما هو مفتوح في تبويب).",
+  "All departments": "كل الأقسام",
+  "All brands": "كل الماركات",
+  "Departments (Women, Men, Kids...)": "الأقسام (نساء، رجال، أطفال...)",
+  "Shop by department": "تسوّق حسب القسم",
+  "Shop by brand": "تسوّق حسب الماركة",
 };
 
 export default AR;

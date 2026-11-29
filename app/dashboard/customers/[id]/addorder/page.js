@@ -17,7 +17,8 @@ import { toast } from "@/core/shared/i18n/toast";
 import { Loader2, Plus, Trash2, ShoppingCart, Save, Layers, Gift, PackagePlus, StickyNote } from "lucide-react";
 import Link from "next/link";
 import { useSettings, formatLL } from "@/core/shared/currency";
-import { Combobox } from "@/components/ui/combobox";
+import { ProductSelect } from "@/components/ui/product-select";
+import { useProductCache } from "@/core/products/useProductCache";
 import { useModule } from "@/modules/ModulesProvider";
 import { VariantChooser } from "@/modules/variants/ui/VariantChooser";
 import { getTierPrice, getTierLabel } from "@/core/products/priceTiers";
@@ -77,12 +78,13 @@ const MakeOrderPage = () => {
   });
   const priceTier = customer?.priceTier || 1;
 
-  const [products, setProducts] = useState([]);
+  // Only the products this order has met (searched, scanned) - not the whole catalog.
+  const cache = useProductCache();
+  const products = cache.list;
   const [orderRows, setOrderRows] = useState([makeProductRow()]);
   const [taxRate, setTaxRate] = useState("");
   const [taxRateTouched, setTaxRateTouched] = useState(false);
   const [notes, setNotes] = useState("");
-  const [isLoadingProducts, setIsLoadingProducts] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -95,21 +97,6 @@ const MakeOrderPage = () => {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settings]);
-
-  // Load products
-  useEffect(() => {
-    const loadProducts = async () => {
-      try {
-        const response = await axios.get("/api/products");
-        setProducts(response.data);
-      } catch {
-      } finally {
-        setIsLoadingProducts(false);
-      }
-    };
-
-    loadProducts();
-  }, []);
 
   const addProductRow = () => {
     setOrderRows((rows) => [...rows, makeProductRow()]);
@@ -140,7 +127,7 @@ const MakeOrderPage = () => {
         updatedRow.productId = value;
         // Auto-fill price from this customer's tier when a product is
         // selected - manually editable afterward, but only by an owner.
-        const selectedProduct = products.find((p) => p._id === value);
+        const selectedProduct = cache.get(value);
         if (selectedProduct && !updatedRow.free) {
           const tierPrice = getTierPrice(selectedProduct, priceTier);
           updatedRow.price = tierPrice.toString();
@@ -172,7 +159,7 @@ const MakeOrderPage = () => {
           // Un-checking "Free" on a catalog product row restores its tier
           // price. A custom row just goes back to blank (needs
           // canOverrideOrderPricing to set it, and they'll type it in).
-          const selectedProduct = products.find((p) => p._id === updatedRow.productId);
+          const selectedProduct = cache.get(updatedRow.productId);
           updatedRow.price = selectedProduct ? getTierPrice(selectedProduct, priceTier).toString() : "";
         } else {
           updatedRow.price = "";
@@ -186,8 +173,9 @@ const MakeOrderPage = () => {
   // Barcode scanner: an existing line of that product gets +1, otherwise it
   // fills the empty line or adds a new one.
   const [pendingScan, setPendingScan] = useState(null);
-  const handleScan = (code) => {
-    const product = products.find((p) => p.barcode && p.barcode === code);
+  const handleScan = async (code) => {
+    const product = (await cache.load({ barcode: code }).catch(() => []))[0];
+    if (product) await cache.loadStyle(product);
     if (!product) {
       toast.error(t("No product with barcode {0}", { 0: code }));
       return;
@@ -325,7 +313,7 @@ const MakeOrderPage = () => {
     }
   };
 
-  const isLoading = isLoadingProducts || isLoadingCustomer;
+  const isLoading = isLoadingCustomer;
 
   if (isLoading) {
     return (
@@ -417,24 +405,23 @@ const MakeOrderPage = () => {
                         required
                       />
                     ) : (
-                      <Combobox
+                      <ProductSelect
                         id={`product-${row.id}`}
-                        options={products}
                         value={row.productId}
-                        onChange={(value) => handleRowChange(row.id, "productId", value)}
+                        selected={cache.get(row.productId)}
+                        load={cache.load}
+                        onSelect={(product) => {
+                          cache.add(product);
+                          handleRowChange(row.id, "productId", product._id);
+                          cache.loadStyle(product); // its other sizes/colors, for the buttons below
+                        }}
                         placeholder={t("Select a product")}
-                        renderOption={(product) => (
-                          <span>
-                            {product.name}{" "}
-                            <span className="text-gray-400 dark:text-gray-500">(${getTierPrice(product, priceTier).toFixed(2)} {t("· stock:")} {product.quantity}{product.held > 0 ? ` · ${t("{0} held online", { 0: product.held })}` : ""})
-                            </span>
-                          </span>
-                        )}
+                        renderMeta={(product) => `$${getTierPrice(product, priceTier).toFixed(2)} · ${t("stock")} ${product.quantity}${product.held > 0 ? ` · ${t("{0} held online", { 0: product.held })}` : ""}${product.barcode ? ` · ${product.barcode}` : ""}`}
                       />
                     )}
                     {hasVariants && !row.isCustom && row.productId && (
                       <VariantChooser
-                        product={products.find((p) => p._id === row.productId)}
+                        product={cache.get(row.productId)}
                         products={products}
                         onPick={(id) => handleRowChange(row.id, "productId", id)}
                       />
@@ -474,7 +461,7 @@ const MakeOrderPage = () => {
                         {(() => {
                           // Units promised to online orders (not finalized yet) are
                           // still counted in stock - warn before selling them here.
-                          const prod = products.find((x) => x._id === row.productId);
+                          const prod = cache.get(row.productId);
                           const held = heldOf(prod);
                           return held > 0 && row.quantity > prod.quantity - held ? (
                             <p className="text-xs text-violet-700 dark:text-violet-300">{t("{0} of these are held for online orders - only {1} free to sell", { 0: held, 1: Math.max(0, prod.quantity - held) })}</p>

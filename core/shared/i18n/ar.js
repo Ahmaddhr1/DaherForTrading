@@ -2251,6 +2251,13 @@ const AR = {
   "Departments (Women, Men, Kids...)": "الأقسام (نساء، رجال، أطفال...)",
   "Shop by department": "تسوّق حسب القسم",
   "Shop by brand": "تسوّق حسب الماركة",
+  "Type a name, brand or barcode...": "اكتب الاسم أو الماركة أو الباركود...",
+  "Best sellers": "الأكثر مبيعاً",
+  "No products match \"{0}\"": "لا توجد منتجات تطابق \"{0}\"",
+  "No products yet": "لا توجد منتجات بعد",
+  "Searching...": "جارٍ البحث...",
+  "stock": "المخزون",
+  "cost": "الكلفة",
 };
 
 export default AR;

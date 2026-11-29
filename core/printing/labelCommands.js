@@ -88,8 +88,11 @@ export function zplLabel(canvas, { copies = 1, invert = false }) {
 export async function labelsToCommands(elements, { language = "tspl", widthMm, heightMm, copies = 1, invert = false }) {
   const parts = [];
   for (const el of elements) {
+    // A label can carry its own count (data-copies), e.g. 3 of size S and 5 of M.
+    const own = Number(el.dataset?.copies);
+    const copiesHere = Number.isFinite(own) && own > 0 ? own : copies;
     const canvas = await labelCanvas(el, widthMm, heightMm);
-    parts.push(language === "zpl" ? zplLabel(canvas, { copies, invert }) : tsplLabel(canvas, { widthMm, heightMm, copies, invert }));
+    parts.push(language === "zpl" ? zplLabel(canvas, { copies: copiesHere, invert }) : tsplLabel(canvas, { widthMm, heightMm, copies: copiesHere, invert }));
   }
   return concat(parts);
 }

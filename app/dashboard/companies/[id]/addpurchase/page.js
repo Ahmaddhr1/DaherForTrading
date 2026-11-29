@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "@/core/shared/i18n/toast";
-import { Loader2, ShoppingBag, Plus, Trash2 } from "lucide-react";
+import { Loader2, ShoppingBag, Plus, Trash2, Printer } from "lucide-react";
 import Link from "next/link";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useSettings, formatLL } from "@/core/shared/currency";
@@ -21,6 +21,8 @@ import { useProductCache } from "@/core/products/useProductCache";
 import { useModule, useModules } from "@/modules/ModulesProvider";
 import { VariantChooser } from "@/modules/variants/ui/VariantChooser";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Modal } from "@/components/ui/modal";
+
 
 let nextRowId = 1;
 const emptyRow = () => ({ id: nextRowId++, productId: "", unitPrice: "", quantity: "1", discount: "", expiryDate: "" });
@@ -143,7 +145,16 @@ const NewPurchasePage = () => {
       toast.success(
         rows.length > 1 ? `${rows.length} purchases recorded successfully!` : "Purchase recorded successfully!"
       );
-      router.push(`/dashboard/companies/${companyId}/purchases`);
+      // Offer a label for every piece that just came in (products with a barcode).
+      const counts = {};
+      for (const r of rows) {
+        const p = cache.get(r.productId);
+        const n = parseInt(r.quantity, 10) || 0;
+        if (p?.barcode && n > 0) counts[r.productId] = (counts[r.productId] || 0) + n;
+      }
+      const items = Object.entries(counts);
+      if (items.length) setReceived(items);
+      else router.push(`/dashboard/companies/${companyId}/purchases`);
     },
     onError: (error) => {
       toast.error(error.response?.data?.message || error.response?.data?.error || "Failed to record purchase");
@@ -151,6 +162,8 @@ const NewPurchasePage = () => {
   });
 
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [received, setReceived] = useState(null); // [[productId, qty], ...] after saving
+  const doneHref = `/dashboard/companies/${companyId}/purchases`;
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -439,6 +452,35 @@ const NewPurchasePage = () => {
           </CardContent>
         </Card>
       </div>
+      <Modal open={!!received} onClose={() => router.push(doneHref)} title={t("Purchase recorded")} description={t("Print a barcode label for each piece that came in?")}>
+        {received && (
+          <div className="space-y-3">
+            <ul className="max-h-52 space-y-1 overflow-y-auto text-sm">
+              {received.map(([id, n]) => (
+                <li key={id} className="flex justify-between gap-3 border-b border-gray-100 py-1 dark:border-gray-800">
+                  <span className="truncate">{cache.get(id)?.name}</span>
+                  <span className="font-semibold tabular-nums">× {n}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="grid grid-cols-2 gap-2">
+              <Button variant="outline" data-keep-label onClick={() => router.push(doneHref)}>
+                {t("Not now")}
+              </Button>
+              <Button
+                data-keep-label
+                className="flex items-center gap-1.5"
+                onClick={() => {
+                  window.open(`/print/labels?items=${received.map(([id, n]) => `${id}:${n}`).join(",")}`, "_blank");
+                  router.push(doneHref);
+                }}
+              >
+                <Printer className="h-4 w-4" /> {t("Print {0} labels", { 0: received.reduce((a, [, n]) => a + n, 0) })}
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
       <ConfirmDialog
         open={confirmOpen}
         onClose={() => setConfirmOpen(false)}

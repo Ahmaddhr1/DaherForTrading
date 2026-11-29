@@ -140,4 +140,18 @@ describe("styles", () => {
     expect((await call(deleteStyle, { method: "DELETE", params: { id: fresh._id } })).status).toBe(200);
     expect(await Product.countDocuments({ "extra.variant.group": new mongoose.Types.ObjectId(fresh._id) })).toBe(0);
   });
+
+  it("every new size/color gets its own unique barcode unless one is typed in", async () => {
+    loginAs("owner");
+    const res = await call(createStyle, { body: tee({ name: "Label Tee", variants: { "M|Black": { barcode: "2000000000994" } } }) });
+    expect(res.body.error).toBeUndefined();
+    const vs = await Product.find({ "extra.variant.group": new mongoose.Types.ObjectId(res.body.group._id) }).lean();
+    expect(vs.length).toBeGreaterThan(1);
+    expect(vs.every((v) => /^\d{12,13}$/.test(v.barcode))).toBe(true);
+    expect(new Set(vs.map((v) => v.barcode)).size).toBe(vs.length);
+    expect(vs.find((v) => v.name === "Label Tee · M / Black").barcode).toBe("2000000000994");
+    const off = await call(createStyle, { body: tee({ name: "No Code Tee", autoBarcodes: false, variants: {} }) });
+    const none = await Product.find({ "extra.variant.group": new mongoose.Types.ObjectId(off.body.group._id) }).lean();
+    expect(none.every((v) => !v.barcode)).toBe(true);
+  });
 });

@@ -66,19 +66,9 @@ export async function PUT(req, { params }) {
     // Fields only the system sets.
     for (const key of ["_id", "nbOfOrders", "createdAt", "updatedAt", "__v"]) delete body[key];
 
-    // Changing the stock number here is recorded like "Adjust Stock" (a
-    // correction), so the stock history always adds up.
-    let stockCorrection = null;
-    if (body.quantity !== undefined && body.quantity !== null && body.quantity !== "") {
-      const q = Number(body.quantity);
-      if (!Number.isInteger(q) || q < 0) {
-        return NextResponse.json({ error: "Quantity must be a whole number ≥ 0." }, { status: 400 });
-      }
-      body.quantity = q;
-      if (q !== beforeUpdate.quantity) stockCorrection = { before: beforeUpdate.quantity, after: q };
-    } else {
-      delete body.quantity;
-    }
+    // Stock can't be edited here: it changes through purchases, orders,
+    // returns and Stock adjustments (each one recorded).
+    delete body.quantity;
 
     // Normalize an empty-string defaultSupplier (the "no supplier" choice in
     // the select) to null so clearing it actually clears it.
@@ -184,19 +174,6 @@ export async function PUT(req, { params }) {
     if (oldCat !== newCat) {
       if (oldCat) await Category.findByIdAndUpdate(oldCat, { $pull: { products: updatedProduct._id } });
       if (newCat) await Category.findByIdAndUpdate(newCat, { $addToSet: { products: updatedProduct._id } });
-    }
-    if (stockCorrection) {
-      const admin = await getUserFromCookie();
-      await StockAdjustment.create({
-        product: id,
-        type: "correction",
-        quantityChange: stockCorrection.after - stockCorrection.before,
-        quantityBefore: stockCorrection.before,
-        quantityAfter: stockCorrection.after,
-        reason: "Changed on the product form",
-        admin: admin?.id,
-        adminName: admin?.adminname || "unknown",
-      });
     }
 
     const changes = diffViews(

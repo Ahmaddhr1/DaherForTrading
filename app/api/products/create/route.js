@@ -17,7 +17,6 @@ export async function POST(req) {
     const {
       name,
       barcode,
-      quantity,
       price,
       initialPrice,
       profit,
@@ -43,7 +42,9 @@ export async function POST(req) {
     }
 
     // New products start with no stock - stock is added later via purchases.
-    const parsedQuantity = quantity == null || quantity === "" ? 0 : parseInt(quantity, 10);
+    // Stock isn't typed in: a new product starts at 0 and is stocked by a
+    // supplier purchase (or a stock adjustment), so every unit has a source.
+    const parsedQuantity = 0;
     const parsedPrice = parseFloat(price);
     const parsedInitialPrice = parseFloat(initialPrice);
     const parsedProfit = parseFloat(profit);

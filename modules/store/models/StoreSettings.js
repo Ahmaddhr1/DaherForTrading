@@ -37,7 +37,7 @@ const pageSchema = new mongoose.Schema(
 
 const sectionSchema = new mongoose.Schema(
   {
-    type: { type: String, enum: ["hero", "categories", "featured", "new", "sale", "all", "story"] },
+    type: { type: String, enum: ["hero", "departments", "categories", "brands", "featured", "new", "sale", "all", "story"] },
     title: { type: String, trim: true, maxlength: 80 },
     visible: { type: Boolean, default: true },
   },

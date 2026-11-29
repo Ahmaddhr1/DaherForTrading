@@ -59,7 +59,6 @@ const Page = () => {
 
   const [form, setForm] = useState({
     name: "",
-    quantity: "",
     price: "",
     priceWholesale: "",
     priceDistributor: "",
@@ -106,7 +105,6 @@ const Page = () => {
 
       const payload = {
         name: form.name,
-        quantity: form.quantity === "" ? 0 : parseInt(form.quantity, 10),
         price,
         priceWholesale: form.priceWholesale,
         priceDistributor: form.priceDistributor,
@@ -271,20 +269,13 @@ const Page = () => {
                       </div>
 
                       <div className="space-y-2">
-                        <Label htmlFor="quantity" className="text-sm font-medium flex items-center gap-2">
+                        <Label className="text-sm font-medium flex items-center gap-2">
                           <Package className="h-4 w-4" />
-                          {t("Quantity in Stock (optional)")}
+                          {t("Stock")}
                         </Label>
-                        <Input
-                          id="quantity"
-                          placeholder="0"
-                          name="quantity"
-                          value={form.quantity}
-                          onChange={handleChange}
-                          inputMode="numeric"
-                          className="focus:border-blue-500 transition-colors"
-                        />
-                        <p className="text-xs text-gray-500 dark:text-gray-400">{t("Leave blank to start at 0 and add stock later via a purchase")}</p>
+                        <p className="rounded-md border border-dashed border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-600 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400">
+                          {t("Starts at 0. Stock comes in with a supplier purchase (Companies -> Add purchase), so every unit has a source.")}
+                        </p>
                       </div>
 
                       {mods.has("catalog") ? (

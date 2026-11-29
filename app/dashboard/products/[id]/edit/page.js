@@ -72,7 +72,6 @@ const EditProductPage = () => {
 
   const [form, setForm] = useState({
     name: "",
-    quantity: "",
     price: "",
     priceWholesale: "",
     priceDistributor: "",
@@ -102,7 +101,6 @@ const EditProductPage = () => {
     if (product) {
       setForm({
         name: product.name || "",
-        quantity: product.quantity?.toString() || "",
         price: product.price?.toString() || "",
         priceWholesale: product.priceWholesale?.toString() || "",
         priceDistributor: product.priceDistributor?.toString() || "",
@@ -160,7 +158,6 @@ const EditProductPage = () => {
         price: parseFloat(form.price),
         initialPrice: parseFloat(form.initialPrice),
         profit: parseFloat(form.price) - parseFloat(form.initialPrice),
-        quantity: parseInt(form.quantity, 10),
         defaultSupplier: form.defaultSupplier || null,
         ...(img !== undefined ? { img } : {}),
         // Variants get their shared details from their style.
@@ -188,7 +185,6 @@ const EditProductPage = () => {
     const { name, value } = e.target;
     let cleanValue = value;
 
-    if (name === "quantity") cleanValue = value.replace(/\D/g, "");
     if (["price", "initialPrice", "priceWholesale", "priceDistributor", "priceVip"].includes(name))
       cleanValue = value.replace(/[^0-9.]/g, "").replace(/(\..*?)\..*/g, "$1");
 
@@ -213,14 +209,13 @@ const EditProductPage = () => {
   const costPrice = parseFloat(form.initialPrice) || 0;
   const profit = sellingPrice - costPrice;
   const profitMargin = costPrice > 0 ? (profit / costPrice) * 100 : 0;
-  const quantity = parseInt(form.quantity) || 0;
+  const quantity = product?.quantity || 0;
   const totalValue = sellingPrice * quantity;
   const previousProfit = product ? product.price - product.initialPrice : 0;
   const profitChange = profit - previousProfit;
 
   const isFormValid =
     form.name.trim() &&
-    form.quantity &&
     form.price &&
     form.initialPrice &&
     form.category;
@@ -354,20 +349,15 @@ const EditProductPage = () => {
                       </div>
 
                       <div className="space-y-2">
-                        <Label htmlFor="quantity" className="text-sm font-medium flex items-center gap-2">
+                        <Label className="text-sm font-medium flex items-center gap-2">
                           <Package className="h-4 w-4" />
-                          {t("Quantity in Stock *")}
+                          {t("Quantity in Stock")}
                         </Label>
-                        <Input
-                          id="quantity"
-                          placeholder={t("Enter quantity")}
-                          name="quantity"
-                          value={form.quantity}
-                          onChange={handleChange}
-                          inputMode="numeric"
-                          className="focus:border-blue-500 transition-colors"
-                          required
-                        />
+                        <div className="flex items-center justify-between gap-2 rounded-md border border-gray-200 bg-gray-50 px-3 py-2 dark:border-gray-800 dark:bg-gray-900">
+                          <span className="text-lg font-semibold">{product?.quantity ?? 0} <span className="text-sm font-normal text-gray-500">{t(product?.unit || "pcs")}</span></span>
+                          <a href="#stock-adjustments" className="text-xs font-medium text-blue-600 hover:underline">{t("Adjust stock")}</a>
+                        </div>
+                        <p className="text-xs text-gray-500 dark:text-gray-400">{t("Changes with purchases, orders and returns. To correct it, use Adjust stock below - it's recorded.")}</p>
                       </div>
 
                       {mods.has("catalog") && !isVariant ? (
@@ -893,7 +883,9 @@ const EditProductPage = () => {
           </div>
         </div>
 
-        <StockAdjustments productId={id} currentQuantity={product?.quantity} unit={product?.unit} />
+        <div id="stock-adjustments" className="scroll-mt-24">
+          <StockAdjustments productId={id} currentQuantity={product?.quantity} unit={product?.unit} />
+        </div>
 
         <ProductHistory productId={id} />
       </div>

@@ -47,7 +47,7 @@ export default function StyleForm() {
 
   const [form, setForm] = useState({ name: "", category: "", unit: "pcs", lowStockThreshold: "2", price: "", initialPrice: "", priceWholesale: "", priceDistributor: "", priceVip: "" });
   const [options, setOptions] = useState([]); // [{ list, values: [] }]
-  const [rows, setRows] = useState({}); // comboKey -> { quantity, barcode, price, skip }
+  const [rows, setRows] = useState({}); // comboKey -> { barcode, price, skip } (stock comes from purchases)
   const [img, setImg] = useState([]);
   const [photosByValue, setPhotosByValue] = useState({});
   const [extra, setExtra] = useState({});
@@ -192,6 +192,7 @@ export default function StyleForm() {
             <>
               <Separator />
               <Section title={t("{0} combinations", { 0: combos.length })} color="bg-amber-500">
+                <p className="mb-2 text-xs text-gray-500 dark:text-gray-400">{t("Every variant starts at 0 in stock - stock comes in with a supplier purchase.")}</p>
                 {tooMany ? (
                   <p className="text-sm text-red-600">{t("That's too many - the limit is {0}.", { 0: variantsManifest.maxCombinations })}</p>
                 ) : (
@@ -201,12 +202,6 @@ export default function StyleForm() {
                         <tr className="border-b border-gray-200 dark:border-gray-800 text-start text-xs text-gray-500">
                           <th className="p-2 text-start">{t("Make")}</th>
                           <th className="p-2 text-start">{t("Variant")}</th>
-                          <th className="p-2 text-start">
-                            {t("Stock")}
-                            <button type="button" className="ms-1 underline" onClick={() => fillAll("quantity", rows[combos[0].join("|")]?.quantity || "")}>
-                              {t("same for all")}
-                            </button>
-                          </th>
                           <th className="p-2 text-start">{t("Barcode")}</th>
                           <th className="p-2 text-start">{t("Price")}</th>
                         </tr>
@@ -230,9 +225,6 @@ export default function StyleForm() {
                                     </span>
                                   ))}
                                 </span>
-                              </td>
-                              <td className="p-2">
-                                <Input className="h-8 w-20" type="number" min="0" value={r.quantity ?? ""} onChange={(e) => setRow(key, { quantity: e.target.value })} placeholder="0" disabled={r.skip} />
                               </td>
                               <td className="p-2">
                                 <Input className="h-8 w-40 font-mono" value={r.barcode ?? ""} onChange={(e) => setRow(key, { barcode: e.target.value })} placeholder={t("optional")} disabled={r.skip} />

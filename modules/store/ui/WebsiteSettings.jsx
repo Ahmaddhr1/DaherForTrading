@@ -30,7 +30,7 @@ const TABS = [
   ["checkout", "Checkout", ShoppingBag],
   ["seo", "Search & sharing", Search],
 ];
-const SECTION_LABELS = { hero: "Hero (big banner)", categories: "Categories", featured: "Featured products", new: "New arrivals", sale: "On sale", story: "Our story", all: "All products" };
+const SECTION_LABELS = { hero: "Hero (big banner)", departments: "Departments (Women, Men, Kids...)", categories: "Categories", brands: "Brands", featured: "Featured products", new: "New arrivals", sale: "On sale", story: "Our story", all: "All products" };
 const LINK_TYPES = ["instagram", "facebook", "tiktok", "whatsapp", "phone", "email", "map", "website"];
 const textarea = "w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] dark:bg-input/30";
 

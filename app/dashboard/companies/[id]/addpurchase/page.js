@@ -16,7 +16,8 @@ import { Loader2, ShoppingBag, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useSettings, formatLL } from "@/core/shared/currency";
-import { Combobox } from "@/components/ui/combobox";
+import { ProductSelect } from "@/components/ui/product-select";
+import { useProductCache } from "@/core/products/useProductCache";
 import { useModule, useModules } from "@/modules/ModulesProvider";
 import { VariantChooser } from "@/modules/variants/ui/VariantChooser";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -51,15 +52,11 @@ const NewPurchasePage = () => {
   const hasVariants = useModule("variants");
   const hasExpiry = useModules().has("expiry");
   const hasSerials = useModules().has("serials");
-  const tracksSerials = (productId) => hasSerials && !!products.find((p) => p._id === productId)?.extra?.serials?.track;
+  const tracksSerials = (productId) => hasSerials && !!cache.get(productId)?.extra?.serials?.track;
   const serialList = (text) => [...new Set(String(text || "").split(/[\n,;\t]+/).map((s) => s.trim().toUpperCase().replace(/\s+/g, "")).filter(Boolean))];
-  const { data: products = [], isLoading: productsLoading } = useQuery({
-    queryKey: ["products-all"],
-    queryFn: async () => {
-      const res = await axios.get("/api/products");
-      return res.data;
-    },
-  });
+  // Only the products this purchase has met (searched / scanned / pre-selected).
+  const cache = useProductCache();
+  const products = cache.list;
 
   // Pre-fill the tax rate from business settings once, unless the user has
   // already changed it for this purchase.
@@ -73,13 +70,18 @@ const NewPurchasePage = () => {
   // Coming from a product's "Reorder from supplier" link - pre-select that
   // product in the first row once the product list has loaded.
   useEffect(() => {
-    if (prefilled || !preselectedProductId || products.length === 0) return;
-    const product = products.find((p) => p._id === preselectedProductId);
-    if (product) {
-      setRows([{ id: nextRowId++, productId: product._id, unitPrice: product.initialPrice?.toString() || "", quantity: "1", discount: "", expiryDate: "" }]);
-    }
+    if (prefilled || !preselectedProductId) return;
     setPrefilled(true);
-  }, [preselectedProductId, products, prefilled]);
+    cache
+      .load({ ids: preselectedProductId })
+      .then(([product]) => {
+        if (!product) return;
+        cache.loadStyle(product);
+        setRows([{ id: nextRowId++, productId: product._id, unitPrice: product.initialPrice?.toString() || "", quantity: "1", discount: "", expiryDate: "" }]);
+      })
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [preselectedProductId, prefilled]);
 
   const addRow = () => setRows((prev) => [...prev, emptyRow()]);
   const removeRow = (id) => setRows((prev) => (prev.length > 1 ? prev.filter((r) => r.id !== id) : prev));
@@ -91,7 +93,7 @@ const NewPurchasePage = () => {
         const updated = { ...row, [field]: value };
         // Prefill the unit price with the product's current cost when selected
         if (field === "productId") {
-          const product = products.find((p) => p._id === value);
+          const product = cache.get(value);
           updated.unitPrice = product?.initialPrice?.toString() || "";
         }
         return updated;
@@ -218,7 +220,7 @@ const NewPurchasePage = () => {
             <form onSubmit={handleSubmit} className="space-y-6">
               <div className="space-y-4">
                 {rows.map((row, index) => {
-                  const rowProduct = products.find((p) => p._id === row.productId);
+                  const rowProduct = cache.get(row.productId);
                   return (
                     <div key={row.id} className="p-4 border rounded-lg bg-gray-50 dark:bg-gray-950 space-y-4">
                       <div className="flex items-center justify-between">
@@ -235,21 +237,20 @@ const NewPurchasePage = () => {
                         </Button>
                       </div>
 
-                      <Combobox
-                        options={products}
+                      <ProductSelect
                         value={row.productId}
-                        onChange={(value) => updateRow(row.id, "productId", value)}
+                        selected={cache.get(row.productId)}
+                        load={cache.load}
+                        onSelect={(product) => {
+                          cache.add(product);
+                          updateRow(row.id, "productId", product._id);
+                          cache.loadStyle(product);
+                        }}
                         placeholder={t("Select a product")}
-                        disabled={productsLoading}
-                        renderOption={(product) => (
-                          <span>
-                            {product.name}{" "}
-                            <span className="text-gray-400 dark:text-gray-500">{t("(current stock:")} {product.quantity})</span>
-                          </span>
-                        )}
+                        renderMeta={(product) => `${t("Stock")} ${product.quantity} · ${t("cost")} $${Number(product.initialPrice || 0).toFixed(2)}${product.barcode ? ` · ${product.barcode}` : ""}`}
                       />
                       {hasVariants && row.productId && (
-                        <VariantChooser product={products.find((p) => p._id === row.productId)} products={products} onPick={(id) => updateRow(row.id, "productId", id)} />
+                        <VariantChooser product={cache.get(row.productId)} products={products} onPick={(id) => updateRow(row.id, "productId", id)} />
                       )}
 
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

@@ -1,15 +1,22 @@
 #!/usr/bin/env node
-// Reads the client register (docs/clients.csv) and lists whose subscription is
-// ending or has ended, so renewals are chased before the app goes read-only.
+// Reads your client register (a CSV kept OUTSIDE this repository) and lists
+// whose subscription is ending or has ended, so renewals are chased before the
+// app goes read-only.
 //
-//   node scripts/clients-due.mjs                 # default: docs/clients.csv, next 30 days
-//   node scripts/clients-due.mjs my-clients.csv 45
+//   node scripts/clients-due.mjs ~/private/clients.csv          # next 30 days
+//   node scripts/clients-due.mjs ~/private/clients.csv 45
 //
-// The CSV is plain (no commas inside a field). Columns: see docs/CLIENTS.md.
+// The CSV is plain (no commas inside a field) with at least the columns
+// client, pack and expires (YYYY-MM-DD); optional: grace_days, contact.
+// Export it from the spreadsheet (File -> Save as CSV).
 import { readFileSync } from "node:fs";
 import { planStatus } from "../modules/plan.js";
 
-const file = process.argv[2] || new URL("../docs/clients.csv", import.meta.url).pathname;
+const file = process.argv[2];
+if (!file) {
+  console.error("Usage: node scripts/clients-due.mjs <your-clients.csv> [days]   (keep the real customer list outside the repository)");
+  process.exit(1);
+}
 const within = Number.parseInt(process.argv[3] || "30", 10);
 const [head, ...rows] = readFileSync(file, "utf8").split(/\r?\n/).filter((l) => l.trim() && !l.startsWith("#"));
 const cols = head.split(",").map((c) => c.trim());

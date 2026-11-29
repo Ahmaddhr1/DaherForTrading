@@ -2,6 +2,8 @@
 
 ## 2026-11-29
 
+- The client list is no longer kept in the repository: `docs/clients.csv` is removed, `scripts/clients-due.mjs` takes the path to a private CSV, and `clients*.csv` is git-ignored.
+
 ### Backups
 - **Logins are now in the backup**: admin accounts (name, e-mail, role, permissions, active flag and the password *hash*, never a plain password). A backup restored into an empty database brings the owner and employees back. A restore only **adds missing accounts**; it never overwrites or removes an existing one, so it can't undo a newer password change or lock the owner out. The login rate-limit state and the activity log are still not backed up. Because the file now holds password hashes, send it only to an inbox the owner controls (`BACKUP_EMAIL_TO`).
 
@@ -9,7 +11,7 @@
 - **Packs**: `INVENTO_PACK=starter|business` (default business). Starter is the customer's edition without the online store. `INVENTO_MODULES` still applies last.
 - **Upgrade prompt**: on Starter, Settings -> Website stays in the menu with a lock and opens a card explaining what Business adds, with an Upgrade button (`INVENTO_SUPPORT_CONTACT`). The store API answers 402.
 - **Renewal date from the environment**: `INVENTO_PLAN_EXPIRES=YYYY-MM-DD` (+ `INVENTO_GRACE_DAYS`, `INVENTO_PLAN_WARN_DAYS`). An amber bar in the last 14 days, an orange one during the 7 grace days, and after that the app is read-only (changes answer 402; the store keeps taking orders, backups keep running, no data is deleted). Settings shows the pack and date.
-- **Client register**: `docs/CLIENTS.md`, `docs/clients.csv`, `scripts/client-env.mjs` (prints a customer's variables, or the one line for a renewal) and `scripts/clients-due.mjs` (who is ending or read-only).
+- **Client register**: `docs/CLIENTS.md`, `scripts/client-env.mjs` (prints a customer's variables, or the one line for a renewal) and `scripts/clients-due.mjs` (who is ending or read-only).
 
 ## 2026-11-28
 

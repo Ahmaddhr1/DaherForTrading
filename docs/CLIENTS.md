@@ -2,7 +2,7 @@
 
 Every customer has their own Vercel project and database. What they get, and
 until when, is set with environment variables. Nothing is stored in the app, so
-you control it from Vercel (and keep the list of customers in `clients.csv`).
+you control it from Vercel (and keep the list of customers in your private client register spreadsheet, **not** in this repository).
 
 ## The packs
 
@@ -44,12 +44,17 @@ Their data is never deleted. A mistyped date is ignored (it never locks anyone o
 
 1. Customer pays.
 2. `node scripts/client-env.mjs --renew 2028-03-31`, then change `INVENTO_PLAN_EXPIRES` in that customer's Vercel project and **Redeploy**. The app is back to normal on that deploy.
-3. Update the `expires` column in `clients.csv`.
+3. Update the renewal date in your register.
 
 ## The register
 
-`clients.csv` is the list of customers: one line each (no commas inside a field). Columns: `client, pack, edition, expires, grace_days, price_usd, vercel_project, contact, notes`.
+Keep one row per customer in a private spreadsheet, outside this repository. Useful columns: client, pack, edition, monthly price, renewal date (the value of `INVENTO_PLAN_EXPIRES`), grace days, domain expiry, Vercel project, database name, whether `BACKUP_EMAIL_TO` is set, contact, notes. Never put passwords or connection strings in it.
 
-`node scripts/clients-due.mjs` lists who is ending soon or already read-only (`node scripts/clients-due.mjs docs/clients.csv 45` for a 45-day window). Run it at the start of each week.
+To get the weekly list of who is ending soon or already read-only, save the sheet as CSV (columns `client`, `pack`, `expires`, optionally `grace_days` and `contact`) and run:
 
-Keep the real customer list somewhere private. The file in the repository holds two made-up example lines. Do not commit customer details to a public repository.
+```
+node scripts/clients-due.mjs path/to/clients.csv        # next 30 days
+node scripts/clients-due.mjs path/to/clients.csv 45     # 45-day window
+```
+
+Customer files are ignored by git (`clients*.csv` in `.gitignore`), so a real list can't be committed by accident.

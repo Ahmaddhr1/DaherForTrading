@@ -17,13 +17,15 @@ import StockAdjustment from "@/core/products/models/StockAdjustment";
 import AppSettings from "@/core/settings/models/AppSettings";
 import Return from "@/core/orders/models/Return";
 import RecurringDisbursement from "@/core/expenses/models/RecurringDisbursement";
+import Admin from "@/core/platform/models/Admin";
 import OptionList from "@/modules/lists/models/OptionList";
 import ProductGroup from "@/modules/variants/models/ProductGroup";
 import SerialUnit from "@/modules/serials/models/SerialUnit";
 import StoreSettings from "@/modules/store/models/StoreSettings";
 
-// Deliberately excludes Admin and LoginAttempt - restoring business data
-// must never touch login credentials or rate-limit state.
+// Business data is replaced by the backup. Admin accounts are handled
+// separately below (they are only ever ADDED, never overwritten), and
+// LoginAttempt (rate-limit state) is never touched.
 const COLLECTION_MODELS = {
   customers: Customer,
   orders: Order,
@@ -66,8 +68,9 @@ export async function POST(req) {
   const recognizedKeys = Object.keys(COLLECTION_MODELS).filter((key) =>
     Array.isArray(collections[key])
   );
+  const backupAdmins = Array.isArray(collections.admins) ? collections.admins : [];
 
-  if (recognizedKeys.length === 0) {
+  if (recognizedKeys.length === 0 && backupAdmins.length === 0) {
     return NextResponse.json(
       { error: "Backup file has no recognizable data to restore" },
       { status: 400 }
@@ -89,6 +92,24 @@ export async function POST(req) {
         });
       }
       summary[key] = docs.length;
+    }
+
+    // Logins: bring back accounts that are missing (a fresh or rebuilt
+    // database), but never overwrite or remove an existing one. Replacing them
+    // could undo a password change or deactivation made after the backup, or
+    // lock out the owner who is restoring right now.
+    if (backupAdmins.length > 0) {
+      const opts = session ? { session } : {};
+      const existing = await Admin.find({}, "_id adminname").setOptions(opts).lean();
+      const haveIds = new Set(existing.map((a) => String(a._id)));
+      const haveNames = new Set(existing.map((a) => String(a.adminname).toLowerCase()));
+      const missing = backupAdmins.filter(
+        (a) => a && a.adminname && a.password && !haveIds.has(String(a._id)) && !haveNames.has(String(a.adminname).toLowerCase())
+      );
+      if (missing.length > 0) {
+        await Admin.insertMany(missing, { ...opts, ordered: false, timestamps: false });
+      }
+      summary.admins = missing.length;
     }
     return summary;
   };

@@ -12,15 +12,20 @@ import StockAdjustment from "@/core/products/models/StockAdjustment";
 import AppSettings from "@/core/settings/models/AppSettings";
 import Return from "@/core/orders/models/Return";
 import RecurringDisbursement from "@/core/expenses/models/RecurringDisbursement";
+import Admin from "@/core/platform/models/Admin";
 import mongoose from "mongoose";
 
-// Collections never put in a backup: logins and the activity log.
-const NOT_BACKED_UP = new Set(["admins", "loginattempts", "activitylogs"]);
+// Collections never put in a backup: login rate-limit state and the activity log.
+// Admin accounts ARE backed up (see below).
+const NOT_BACKED_UP = new Set(["loginattempts", "activitylogs"]);
 
 // Shared by the manual "Download Backup" button (/api/settings/backup) and
 // the automated/scheduled backup (/api/cron/backup) so both always produce
-// the exact same shape of file. Deliberately excludes the Admin collection
-// - password hashes should never leave the server in a backup file.
+// the exact same shape of file. It includes the admin accounts (names, roles,
+// permissions, e-mails and password HASHES, never plain passwords), so a
+// database lost completely can be rebuilt with its owner and employees. That
+// makes the file sensitive: keep it private (BACKUP_EMAIL_TO should be an
+// inbox only the owner reads).
 export async function generateBackupPayload() {
   await connectToDB();
 
@@ -38,6 +43,7 @@ export async function generateBackupPayload() {
     appSettings,
     returns,
     recurringDisbursements,
+    admins,
   ] = await Promise.all([
     Customer.find({}).lean(),
     Order.find({}).lean(),
@@ -52,13 +58,14 @@ export async function generateBackupPayload() {
     AppSettings.find({}).lean(),
     Return.find({}).lean(),
     RecurringDisbursement.find({}).lean(),
+    Admin.find({}).lean(),
   ]);
 
   // Add-on data (option lists, styles, serial units...) and anything else
   // stored later is included by collection name, so a backup is always
   // complete without core knowing every add-on.
   const covered = new Set(
-    [Customer, Order, Product, Category, Company, Purchase, Payment, SupplierPayment, Disbursement, StockAdjustment, AppSettings, Return, RecurringDisbursement].map(
+    [Customer, Order, Product, Category, Company, Purchase, Payment, SupplierPayment, Disbursement, StockAdjustment, AppSettings, Return, RecurringDisbursement, Admin].map(
       (M) => M.collection.collectionName
     )
   );
@@ -85,6 +92,7 @@ export async function generateBackupPayload() {
       appSettings,
       returns,
       recurringDisbursements,
+      admins,
       ...extras,
     },
   };

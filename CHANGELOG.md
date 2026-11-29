@@ -2,6 +2,9 @@
 
 ## 2026-11-29
 
+### Backups
+- **Logins are now in the backup**: admin accounts (name, e-mail, role, permissions, active flag and the password *hash*, never a plain password). A backup restored into an empty database brings the owner and employees back. A restore only **adds missing accounts**; it never overwrites or removes an existing one, so it can't undo a newer password change or lock the owner out. The login rate-limit state and the activity log are still not backed up. Because the file now holds password hashes, send it only to an inbox the owner controls (`BACKUP_EMAIL_TO`).
+
 ### Packs and renewals
 - **Packs**: `INVENTO_PACK=starter|business` (default business). Starter is the customer's edition without the online store. `INVENTO_MODULES` still applies last.
 - **Upgrade prompt**: on Starter, Settings -> Website stays in the menu with a lock and opens a card explaining what Business adds, with an Upgrade button (`INVENTO_SUPPORT_CONTACT`). The store API answers 402.

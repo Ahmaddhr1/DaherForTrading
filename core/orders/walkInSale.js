@@ -10,6 +10,8 @@ import { auditView, snapshotChanges, diffOrderLines, orderLabel } from "@/core/a
 import { priceOrderItems, PricingError } from "@/core/orders/orderPricing";
 import { hasPermission } from "@/core/platform/permissions";
 import { ServiceError } from "@/core/shared/serviceError";
+import AppSettings from "@/core/settings/models/AppSettings";
+import { counterDiscountLimit } from "@/core/orders/discountLimit";
 
 // input: { products: [{ productId, quantity, price?, discount?, isCustom?, name? }], taxRate?, notes?, customerName?, discount? }
 // `discount` is an amount taken off the whole sale - what the customer
@@ -33,7 +35,10 @@ export async function createWalkInSale({ input, user }) {
   let priced;
   try {
     priced = await priceOrderItems(lines, taxRate, pricing);
-    if (saleDiscount > 0) priced = await priceOrderItems(spreadDiscount(lines, priced, saleDiscount), taxRate, pricing);
+    if (saleDiscount > 0) {
+      await checkDiscountLimit(user, saleDiscount, priced.subtotal - priced.discountTotal);
+      priced = await priceOrderItems(spreadDiscount(lines, priced, saleDiscount), taxRate, pricing);
+    }
   } catch (err) {
     if (err instanceof PricingError) throw new ServiceError(err.status, { message: err.message });
     throw err;
@@ -102,4 +107,14 @@ export function spreadDiscount(lines, priced, amount) {
     left -= cut;
     return { ...line, discount: (Number(line.discount) || 0) + cut / 100 };
   });
+}
+
+// The owner is never limited.
+async function checkDiscountLimit(user, discount, saleAmount) {
+  if (user?.role === "owner") return;
+  const settings = await AppSettings.findOne({ key: "app" }).lean();
+  const max = counterDiscountLimit(settings, saleAmount);
+  if (discount > max + 0.005) {
+    throw new ServiceError(403, { message: max > 0 ? `The most you can take off this sale is $${max.toFixed(2)}` : "You can't give discounts at the counter" });
+  }
 }

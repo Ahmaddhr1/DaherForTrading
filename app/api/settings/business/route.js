@@ -40,7 +40,7 @@ export async function PUT(req) {
   if (forbidden) return forbidden;
 
   try {
-    const { dollarRate, taxRate, expiryAlertDays, businessName, businessPhone, phoneCountryCode } = await req.json();
+    const { dollarRate, taxRate, expiryAlertDays, businessName, businessPhone, phoneCountryCode, maxCounterDiscount, maxCounterDiscountKind } = await req.json();
 
     if (dollarRate !== undefined && (typeof dollarRate !== "number" || isNaN(dollarRate) || dollarRate < 0)) {
       return NextResponse.json({ error: "Dollar rate must be a non-negative number" }, { status: 400 });
@@ -55,18 +55,27 @@ export async function PUT(req) {
       return NextResponse.json({ error: "Expiry alert must be between 1 and 365 days" }, { status: 400 });
     }
 
+    const limit = maxCounterDiscount === "" || maxCounterDiscount === null ? null : maxCounterDiscount === undefined ? undefined : Number(maxCounterDiscount);
+    if (limit !== undefined && limit !== null && (!Number.isFinite(limit) || limit < 0)) {
+      return NextResponse.json({ message: "The counter discount limit must be 0 or more (leave it empty for no limit)" }, { status: 400 });
+    }
+    if (limit != null && maxCounterDiscountKind !== "amount" && limit > 100) {
+      return NextResponse.json({ message: "A percent limit can't be more than 100%" }, { status: 400 });
+    }
     if (phoneCountryCode !== undefined && !/^\d{1,4}$/.test(String(phoneCountryCode).replace(/^\+/, ""))) {
       return NextResponse.json({ error: "Country code must be 1 to 4 digits, like 961" }, { status: 400 });
     }
 
     const settings = await getOrCreateSettings();
-    const before = { dollarRate: settings.dollarRate, taxRate: settings.taxRate, expiryAlertDays: settings.expiryAlertDays, businessName: settings.businessName, businessPhone: settings.businessPhone, phoneCountryCode: settings.phoneCountryCode };
+    const before = { dollarRate: settings.dollarRate, taxRate: settings.taxRate, expiryAlertDays: settings.expiryAlertDays, businessName: settings.businessName, businessPhone: settings.businessPhone, phoneCountryCode: settings.phoneCountryCode, maxCounterDiscount: settings.maxCounterDiscount, maxCounterDiscountKind: settings.maxCounterDiscountKind };
     if (dollarRate !== undefined) settings.dollarRate = dollarRate;
     if (taxRate !== undefined) settings.taxRate = taxRate;
     if (expiryAlertDays !== undefined) settings.expiryAlertDays = expiryAlertDays;
     if (typeof businessName === "string") settings.businessName = businessName.trim().slice(0, 80);
     if (typeof businessPhone === "string") settings.businessPhone = businessPhone.trim().slice(0, 30);
     if (phoneCountryCode !== undefined) settings.phoneCountryCode = String(phoneCountryCode).replace(/^\+/, "");
+    if (limit !== undefined) settings.maxCounterDiscount = limit;
+    if (maxCounterDiscountKind !== undefined) settings.maxCounterDiscountKind = maxCounterDiscountKind === "amount" ? "amount" : "percent";
     await settings.save();
 
     const changes = diffViews("Settings", before, settings.toObject());

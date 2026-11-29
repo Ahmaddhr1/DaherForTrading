@@ -7,6 +7,7 @@ import Product from "@/core/products/models/Products";
 import Order from "@/core/orders/models/Orders";
 import { dailyClosing } from "@/core/reports/dailyClosing";
 import { POST as walkIn } from "@/app/api/orders/walk-in/route";
+import { PUT as saveBusiness } from "@/app/api/settings/business/route";
 import { POST as createReturn } from "@/app/api/orders/[id]/returns/route";
 import { POST as addUnits, GET as listUnits } from "@/app/api/modules/serials/route";
 import { GET as lookup } from "@/app/api/modules/serials/lookup/route";
@@ -35,6 +36,33 @@ describe("quick sale", () => {
     // the discount comes out of the profit: (30-18) + (20-12) - 10
     expect(order.profit).toBe(10);
     expect(order.products.map((l) => l.discount)).toEqual([6, 4]);
+  });
+
+  it("the owner caps the counter discount for employees; the owner is never limited", async () => {
+    const a = await makeProduct({ quantity: 20, price: 100, initialPrice: 50 });
+    loginAs("owner");
+    expect((await call(saveBusiness, { method: "PUT", body: { maxCounterDiscount: 150, maxCounterDiscountKind: "percent" } })).status).toBe(400);
+    expect((await call(saveBusiness, { method: "PUT", body: { maxCounterDiscount: 10, maxCounterDiscountKind: "percent" } })).status).toBe(200);
+
+    loginAs("employee", { canCreateOrders: true });
+    const over = await call(walkIn, { body: { products: [{ productId: a._id, quantity: 2 }], discount: 25 } });
+    expect(over.status).toBe(403);
+    expect(over.body.message).toBe("The most you can take off this sale is $20.00");
+    const ok = await call(walkIn, { body: { products: [{ productId: a._id, quantity: 2 }], discount: 20 } });
+    expect(ok.status).toBe(201);
+    expect((await Order.findById(ok.body.order._id)).total).toBe(180);
+
+    loginAs("owner");
+    expect((await call(walkIn, { body: { products: [{ productId: a._id, quantity: 1 }], discount: 60 } })).status).toBe(201);
+
+    await call(saveBusiness, { method: "PUT", body: { maxCounterDiscount: 0, maxCounterDiscountKind: "amount" } });
+    loginAs("employee", { canCreateOrders: true });
+    const none = await call(walkIn, { body: { products: [{ productId: a._id, quantity: 1 }], discount: 1 } });
+    expect(none.status).toBe(403);
+    expect(none.body.message).toBe("You can't give discounts at the counter");
+
+    loginAs("owner");
+    await call(saveBusiness, { method: "PUT", body: { maxCounterDiscount: null } });
   });
 
   it("never discounts below zero", async () => {

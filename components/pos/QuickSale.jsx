@@ -3,6 +3,9 @@
 // customer account. Search or scan products (barcode, or IMEI with the
 // serials add-on), tap sizes/colors for styles, and charge - the sale is
 // saved as paid and counted as cash on the daily closing.
+import { useSettings } from "@/core/shared/currency";
+import { useIsOwner } from "@/core/platform/useIsOwner";
+import { counterDiscountLimit } from "@/core/orders/discountLimit";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -38,6 +41,8 @@ export default function QuickSale() {
   const [cart, setCart] = useState([]); // { product, quantity, price, units: [{_id, serial}] }
   const [customerName, setCustomerName] = useState("");
   const [discount, setDiscount] = useState(""); // amount off the whole sale, agreed at the counter
+  const { data: settings } = useSettings();
+  const { isOwner } = useIsOwner();
   const [picking, setPicking] = useState(null); // style group id
   const [done, setDone] = useState(null); // created order
 
@@ -169,7 +174,8 @@ export default function QuickSale() {
   };
 
   const subtotal = cart.reduce((s, l) => s + l.quantity * Number(l.price || 0), 0);
-  const off = Math.min(subtotal, Math.max(0, Number(discount) || 0));
+  const maxOff = isOwner ? Infinity : counterDiscountLimit(settings, subtotal);
+  const off = Math.min(subtotal, maxOff, Math.max(0, Number(discount) || 0));
   const total = subtotal - off;
   const items = cart.reduce((s, l) => s + l.quantity, 0);
 
@@ -351,7 +357,7 @@ export default function QuickSale() {
             <div className="flex items-center justify-between gap-3">
               <label htmlFor="sale-discount" className="text-sm text-gray-600 dark:text-gray-400">
                 {t("Discount")}
-                <span className="block text-xs text-gray-400">{t("Agreed with the customer - still fully paid")}</span>
+                <span className="block text-xs text-gray-400">{Number.isFinite(maxOff) ? (maxOff > 0 ? t("Up to {0}", { 0: money(maxOff) }) : t("Discounts are off for your account")) : t("Agreed with the customer - still fully paid")}</span>
               </label>
               <Input
                 id="sale-discount"
@@ -359,7 +365,7 @@ export default function QuickSale() {
                 inputMode="decimal"
                 placeholder="0"
                 value={discount}
-                disabled={!cart.length}
+                disabled={!cart.length || maxOff <= 0}
                 onChange={(e) => setDiscount(e.target.value.replace(/[^0-9.]/g, ""))}
               />
             </div>

@@ -1,6 +1,14 @@
 // Arabic translations for the app UI. Keys are the English source strings
 // used in the code (see core/shared/i18n/index.js).
 const AR = {
+  "Max counter discount (employees)": "الحد الأقصى لخصم الصندوق (للموظفين)",
+  "No limit": "بدون حد",
+  "Limit type": "نوع الحد",
+  "% of the sale": "% من قيمة البيع",
+  "The most an employee can take off a Quick Sale. Empty = no limit, 0 = no discounts. You (the owner) are never limited.": "أقصى ما يمكن للموظف خصمه في البيع السريع. فارغ = بدون حد، 0 = بدون خصومات. أنت (المالك) بلا حدود.",
+  "Up to {0}": "حتى {0}",
+  "Discounts are off for your account": "الخصومات غير مفعّلة لحسابك",
+
   "Order offers": "عروض الطلبات",
   "Reward bigger orders automatically - e.g. orders from $100 get free delivery. Checkout applies the best offer, and the cart tells customers how much more they need.": "كافئ الطلبات الأكبر تلقائيًا - مثلًا الطلبات من 100$ توصيلها مجاني. صفحة الدفع تطبّق أفضل عرض، والسلة تخبر الزبون كم ينقصه.",
   "New offer": "عرض جديد",

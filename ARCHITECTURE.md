@@ -102,6 +102,32 @@ Change a variable in Vercel -> Redeploy. A switched-off module disappears from
 menus, forms and pages, and its API answers 404; its data stays in the
 database, so switching it back on brings everything back.
 
+### Packs and renewals (`modules/packs.js`, `modules/plan.js`)
+
+What a customer pays for is a **pack**: a preset of module overrides on top of
+their edition. Three more variables describe a deployment (full guide, the
+client register and the scripts: `docs/CLIENTS.md`):
+
+| Variable | Values | Effect |
+|---|---|---|
+| `INVENTO_PACK` | `starter`, `business` (default) | Starter = the edition without the online store; Business = everything |
+| `INVENTO_PLAN_EXPIRES` | `2027-03-31` | last paid day (end of that day, UTC). Unset = never expires; a mistyped date is ignored |
+| `INVENTO_GRACE_DAYS` / `INVENTO_PLAN_WARN_DAYS` | `7` / `14` | days of grace after the date, and the reminder window before it |
+| `INVENTO_SUPPORT_CONTACT` | link, email or phone | behind the Upgrade and Renew buttons |
+
+`INVENTO_MODULES` is applied after the pack, so a one-off `+store` still wins.
+
+- A module the pack switches off stays visible: a lock in the menu and an
+  upgrade card on its page (`modules/ui/UpgradeCard.jsx`); its API answers 402
+  (`requireModule`) instead of 404.
+- The renewal date drives a bar on every dashboard page (`PlanBanner`:
+  reminder, then grace) and Settings -> Edition shows the pack and date.
+- After the grace period the app is **read-only**: `middleware.js` answers 402
+  `plan_expired` to every write under `/api`, except login/logout, `/api/public/`
+  (customers can still order from the store) and `/api/cron/` (backups). Reading,
+  printing and exporting keep working, and no data is deleted. Moving the date
+  (Vercel -> Redeploy) restores everything.
+
 A module is a folder in `modules/<id>/` with a `manifest.js`:
 
 - `fields` - extra product fields (stored in `Product.extra.<id>`, validated by `cleanFieldValue`)

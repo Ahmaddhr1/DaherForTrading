@@ -4,7 +4,7 @@ import { LANG_COOKIE, isLang, dirFor } from "@/core/shared/i18n";
 import "./globals.css";
 import Providers from "@/core/platform/providers";
 import { ModulesProvider } from "@/modules/ModulesProvider";
-import { editionInfo } from "@/modules/server";
+import { editionInfo, planInfo } from "@/modules/server";
 import { Toaster } from "@/components/ui/sonner";
 import { SplashScreen } from "@/components/SplashScreen";
 
@@ -57,6 +57,8 @@ export default async function RootLayout({ children }) {
   const lang = isLang(cookieLang) ? cookieLang : "en";
   // Which edition/add-ons this deployment runs (INVENTO_EDITION / INVENTO_MODULES).
   const { edition, modules } = editionInfo();
+  // The pack and subscription date (INVENTO_PACK / INVENTO_PLAN_EXPIRES).
+  const plan = planInfo();
 
   return (
     <html
@@ -69,7 +71,7 @@ export default async function RootLayout({ children }) {
         className="antialiased"
       >
         <Providers lang={lang}>
-          <ModulesProvider edition={edition} modules={modules}>
+          <ModulesProvider edition={edition} modules={modules} plan={plan}>
           <SplashScreen />
           <Toaster dir={dirFor(lang)} position={lang === "ar" ? "top-left" : undefined} />
           {children}

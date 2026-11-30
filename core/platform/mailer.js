@@ -42,25 +42,97 @@ function getTransporter() {
   return transporter;
 }
 
-// Emails a backup JSON file as an attachment. `jsonContent` is the raw
-// JSON string from core/platform/backup.js's generateBackupPayload() - kept as a
-// plain string/attachment rather than re-parsed, so this stays a thin
-// "send whatever backup was generated" function.
-export async function sendBackupEmail({ to, filename, jsonContent, generatedAt }) {
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+// What a backup file's keys mean, in the order they appear in the email.
+const BACKUP_LABELS = [
+  ["customers", "Customers"],
+  ["orders", "Orders"],
+  ["products", "Products"],
+  ["categories", "Categories"],
+  ["companies", "Suppliers"],
+  ["purchases", "Purchases"],
+  ["payments", "Customer payments"],
+  ["supplierPayments", "Supplier payments"],
+  ["disbursements", "Expenses"],
+  ["returns", "Returns"],
+  ["stockAdjustments", "Stock adjustments"],
+  ["admins", "Staff accounts"],
+];
+
+const fileSize = (bytes) => (bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
+
+// The subject, text and HTML of the backup email, in the same look as the
+// login-code and new-order emails (dark header with the logo, a white card).
+export function buildBackupEmail({ filename, jsonContent, generatedAt, counts = {}, shopName = "", hasLogo = false }) {
+  const when = new Date(generatedAt);
+  const dateLabel = when.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  const timeLabel = when.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
+  const size = fileSize(Buffer.byteLength(jsonContent || "", "utf8"));
+  const rows = BACKUP_LABELS.filter(([key]) => key in counts).map(([key, label]) => [label, Number(counts[key] || 0)]);
+
+  const text = [
+    `Your Invento backup${shopName ? ` - ${shopName}` : ""}`,
+    "",
+    `Created ${dateLabel} at ${timeLabel} UTC. The file is attached: ${filename} (${size}).`,
+    ...(rows.length ? ["", "What's inside:", ...rows.map(([label, n]) => `- ${label}: ${n.toLocaleString("en-US")}`)] : []),
+    "",
+    "Keep it somewhere safe and private: it holds your business data and your team's accounts (passwords are stored as hashes, never in plain text).",
+    "To restore it: Invento -> Settings -> Import Backup.",
+  ].join("\n");
+
+  const tableRows = rows
+    .map(([label, n]) => `<tr><td style="padding:7px 0;color:#374151;font-size:14px;border-bottom:1px solid #f1f1f4;">${esc(label)}</td><td style="padding:7px 0;text-align:right;color:#0B0B35;font-size:14px;font-weight:bold;border-bottom:1px solid #f1f1f4;">${n.toLocaleString("en-US")}</td></tr>`)
+    .join("");
+
+  const html = `
+      <div style="font-family: Arial, Helvetica, sans-serif; background-color: #f4f4f5; padding: 32px 16px;">
+        <div style="max-width: 460px; margin: 0 auto; background: #ffffff; border-radius: 12px; overflow: hidden; border: 1px solid #e5e7eb;">
+          <div style="background-color: #0B0B35; padding: 24px; text-align: center;">
+            ${hasLogo ? '<img src="cid:inventologo" alt="Invento" width="48" height="48" style="border-radius: 10px;" />' : ""}
+            <div style="color: #ffffff; font-size: 20px; font-weight: bold; margin-top: 12px;">Invento</div>
+          </div>
+          <div style="padding: 28px 24px;">
+            <p style="color: #0B0B35; font-size: 18px; font-weight: bold; margin: 0 0 6px;">Your backup is ready</p>
+            <p style="color: #374151; font-size: 14px; margin: 0 0 20px;">${shopName ? `${esc(shopName)} · ` : ""}${esc(dateLabel)} at ${esc(timeLabel)} UTC</p>
+            <div style="background: #f4f4f5; border-radius: 10px; padding: 12px 14px; margin: 0 0 20px;">
+              <div style="color: #6b7280; font-size: 12px; letter-spacing: 1px; text-transform: uppercase;">Attached file</div>
+              <div style="color: #0B0B35; font-size: 14px; font-weight: bold; margin-top: 4px; word-break: break-all;">${esc(filename)}</div>
+              <div style="color: #6b7280; font-size: 13px; margin-top: 2px;">${esc(size)}</div>
+            </div>
+            ${rows.length ? `<p style="color: #6b7280; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; margin: 0 0 4px;">What's inside</p>
+            <table style="width: 100%; border-collapse: collapse; margin: 0 0 22px;">${tableRows}</table>` : ""}
+            <p style="color: #374151; font-size: 13px; line-height: 1.5; margin: 0 0 10px;"><strong>Keep it safe and private.</strong> It holds your business data and your team's accounts (passwords are stored as hashes, never in plain text).</p>
+            <p style="color: #374151; font-size: 13px; line-height: 1.5; margin: 0;">To restore it: <strong>Invento → Settings → Import Backup</strong>.</p>
+          </div>
+        </div>
+      </div>
+    `;
+
+  return { subject: `Invento backup - ${dateLabel}`, text, html };
+}
+
+// Emails a backup JSON file as an attachment, with a branded summary of
+// what's inside. `jsonContent` is the raw JSON string from
+// core/platform/backup.js's generateBackupPayload() - kept as a plain
+// string/attachment rather than re-parsed, so this stays a thin "send
+// whatever backup was generated" function.
+export async function sendBackupEmail({ to, filename, jsonContent, generatedAt, counts, shopName }) {
   const transport = getTransporter();
   const from = senderAddress();
+  const logoPath = path.join(process.cwd(), "public", "icons", "icon-512.png");
+  const logoBuffer = fs.existsSync(logoPath) ? fs.readFileSync(logoPath) : null;
+  const { subject, text, html } = buildBackupEmail({ filename, jsonContent, generatedAt, counts, shopName, hasLogo: !!logoBuffer });
 
   await transport.sendMail({
     from,
     to,
-    subject: `Invento backup - ${new Date(generatedAt).toLocaleDateString()}`,
-    text: `Automated Invento backup generated at ${generatedAt}.\n\nThe full backup is attached as ${filename}. Keep it somewhere safe - it can be restored from the Settings page (Import Backup).`,
+    subject,
+    text,
+    html,
     attachments: [
-      {
-        filename,
-        content: jsonContent,
-        contentType: "application/json",
-      },
+      { filename, content: jsonContent, contentType: "application/json" },
+      ...(logoBuffer ? [{ filename: "logo.png", content: logoBuffer, cid: "inventologo" }] : []),
     ],
   });
 }
@@ -102,8 +174,6 @@ export async function sendOtpEmail({ to, adminname, code }) {
       : [],
   });
 }
-
-const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 // "New online order" alert for the shop: who ordered, what, the total, and
 // a button straight to the order in Invento.

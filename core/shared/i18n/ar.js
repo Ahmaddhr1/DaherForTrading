@@ -828,7 +828,7 @@ const AR = {
   "Logging In...": "جارٍ تسجيل الدخول...",
   "Login": "تسجيل الدخول",
   "Login code address for {0}": "عنوان رمز الدخول لـ {0}",
-  "Login credentials are never included in this backup file.": "لا تُضمَّن بيانات الدخول أبداً في ملف النسخة الاحتياطية.",
+  "This file includes your team's accounts (passwords are stored as hashes, never in plain text). Keep it private.": "يتضمن هذا الملف حسابات فريقك (كلمات المرور محفوظة كتجزئة مشفّرة وليست نصاً صريحاً). احتفظ به بسرية.",
   "Logout": "تسجيل الخروج",
   "Logout failed": "فشل تسجيل الخروج",
   "Logout failed:": "فشل تسجيل الخروج:",

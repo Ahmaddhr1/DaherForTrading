@@ -97,9 +97,14 @@ export async function generateBackupPayload() {
     },
   };
 
+  // What's inside, for the backup email (names are the backup file's keys).
+  const counts = Object.fromEntries(Object.entries(backup.collections).map(([key, docs]) => [key, Array.isArray(docs) ? docs.length : 0]));
+
   return {
     generatedAt,
     filename: `invento-backup-${generatedAt.slice(0, 10)}.json`,
     json: JSON.stringify(backup, null, 2),
+    counts,
+    shopName: appSettings?.[0]?.businessName || "",
   };
 }

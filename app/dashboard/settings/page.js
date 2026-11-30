@@ -578,7 +578,7 @@ export default function SettingsPage() {
               </Button>
               <p className="text-xs text-gray-500 dark:text-gray-400 mt-3 flex items-start gap-1">
                 <ShieldCheck className="h-3.5 w-3.5 shrink-0 mt-0.5 text-gray-400 dark:text-gray-500" />
-                {t("Login credentials are never included in this backup file.")}
+                {t("This file includes your team's accounts (passwords are stored as hashes, never in plain text). Keep it private.")}
               </p>
             </CardContent>
           </Card>

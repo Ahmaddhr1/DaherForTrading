@@ -94,3 +94,27 @@ describe("backup and restore", () => {
     expect(await Admin.findOne({ adminname: "new-hire" })).not.toBeNull(); // not removed
   });
 });
+
+describe("backup email", () => {
+  it("is branded like the other emails and summarises what is inside", async () => {
+    const { buildBackupEmail } = await import("@/core/platform/mailer");
+    const e = buildBackupEmail({
+      filename: "invento-backup-2026-11-30.json",
+      jsonContent: "x".repeat(2 * 1048576),
+      generatedAt: "2026-11-30T03:00:04.000Z",
+      counts: { customers: 16, orders: 1261, admins: 3, unknownThing: 9 },
+      shopName: "Maison <Lune>",
+      hasLogo: true,
+    });
+    expect(e.subject).toBe("Invento backup - 30 November 2026");
+    expect(e.html).toContain("#0B0B35"); // same dark header as the login-code email
+    expect(e.html).toContain("cid:inventologo");
+    expect(e.html).toContain("2.0 MB");
+    expect(e.html).toContain("1,261");
+    expect(e.html).toContain("Staff accounts");
+    expect(e.html).not.toContain("unknownThing");
+    expect(e.html).toContain("Maison &lt;Lune&gt;"); // escaped
+    expect(e.text).toContain("Orders: 1,261");
+    expect(e.text).toContain("Import Backup");
+  });
+});

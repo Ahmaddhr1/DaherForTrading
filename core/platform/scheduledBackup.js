@@ -33,8 +33,8 @@ export function startScheduledBackup() {
   scheduleCron(schedule, async () => {
     const generatedAtFallback = new Date();
     try {
-      const { generatedAt, filename, json } = await generateBackupPayload();
-      await sendBackupEmail({ to, filename, jsonContent: json, generatedAt });
+      const { generatedAt, filename, json, counts, shopName } = await generateBackupPayload();
+      await sendBackupEmail({ to, filename, jsonContent: json, generatedAt, counts, shopName });
 
       await connectToDB();
       await AppSettings.findOneAndUpdate(

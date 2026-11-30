@@ -15,8 +15,8 @@ export async function POST() {
   const to = process.env.BACKUP_EMAIL_TO || "ahmaddaher0981@gmail.com";
 
   try {
-    const { generatedAt, filename, json } = await generateBackupPayload();
-    await sendBackupEmail({ to, filename, jsonContent: json, generatedAt });
+    const { generatedAt, filename, json, counts, shopName } = await generateBackupPayload();
+    await sendBackupEmail({ to, filename, jsonContent: json, generatedAt, counts, shopName });
 
     await connectToDB();
     await AppSettings.findOneAndUpdate(

@@ -22,7 +22,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Search, Package, Plus, Edit, Trash2, ChevronLeft, ChevronRight, Loader2, DollarSign, Box, TrendingUp, Wallet, AlertTriangle, LayoutList, LayoutGrid, FileDown, Filter, Tag, X, ScanBarcode } from "lucide-react";
+import { Search, Package, Plus, Edit, Eye, Trash2, ChevronLeft, ChevronRight, Loader2, DollarSign, Box, TrendingUp, Wallet, AlertTriangle, LayoutList, LayoutGrid, FileDown, Filter, Tag, X, ScanBarcode } from "lucide-react";
 import ProductGridView from "./ProductGridView";
 import GeneratePdfModal from "./GeneratePdfModal";
 import CategoryFilterModal from "./CategoryFilterModal";
@@ -691,10 +691,18 @@ export default function ProductsPage() {
                           <div className="flex justify-end gap-2">
                             <Link href={`/dashboard/products/${product._id}`}>
                               <Button variant="outline" size="sm" className="flex items-center gap-1">
-                                <Edit className="h-3 w-3" />
-                                {t("Edit")}
+                                <Eye className="h-3 w-3" />
+                                {t("View")}
                               </Button>
                             </Link>
+                            {canEditProducts && (
+                              <Link href={`/dashboard/products/${product._id}/edit`}>
+                                <Button variant="outline" size="sm" className="flex items-center gap-1">
+                                  <Edit className="h-3 w-3" />
+                                  {t("Edit")}
+                                </Button>
+                              </Link>
+                            )}
                             
                             {canDelete && (
                               <Button

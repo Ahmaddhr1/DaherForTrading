@@ -307,7 +307,7 @@ html[dir="rtl"] .recharts-wrapper * {
 
 @media screen and (max-width: 767px) {
   /* the page's own box around a table is not needed once the rows are cards */
-  [data-slot="card"]:has(> [data-cards]) { border: 0 !important; background: transparent !important; box-shadow: none !important; padding: 0 !important; }
+  [data-slot="card"]:has([data-cards]):not(:has(input, select, textarea)) { border: 0 !important; background: transparent !important; box-shadow: none !important; padding: 0 !important; }
   [data-cards] { overflow: visible !important; }
   [data-cards] caption { display: none; }
   [data-cards] table, [data-cards] tbody { display: block; width: 100%; }
@@ -333,3 +333,9 @@ html[dir="rtl"] .recharts-wrapper * {
   [data-cards] tbody td[data-actions][data-open] > * { display: flex !important; flex-direction: column; align-items: stretch; gap: 2px; width: 100%; }
   [data-cards] tbody td[data-actions][data-open] button, [data-cards] tbody td[data-actions][data-open] a { display: flex; width: 100%; justify-content: flex-start; text-align: start; height: auto; padding: 10px 12px; border: 0; box-shadow: none; }
 }
+
+/* Menu items: every action looks the same (same size, no fill); Delete is red text */
+.m-panel a, [data-cards] tbody td[data-actions][data-open] a { padding: 0 !important; display: block !important; width: 100% !important; }
+.m-panel button, [data-cards] tbody td[data-actions][data-open] button { display: flex !important; align-items: center; gap: 10px; width: 100% !important; min-height: 44px; justify-content: flex-start !important; padding: 10px 12px !important; background: transparent !important; border: 0 !important; box-shadow: none !important; color: inherit !important; font-size: 15px; border-radius: 9px; }
+.m-panel button:active, [data-cards] tbody td[data-actions][data-open] button:active { background: color-mix(in oklab, var(--foreground) 10%, transparent) !important; }
+.m-panel [class~="bg-destructive"], [data-cards] tbody td[data-actions][data-open] [class~="bg-destructive"] { color: #ef4444 !important; }

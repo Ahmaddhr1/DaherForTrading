@@ -49,7 +49,7 @@ export default function CustomerStatementDoc({ statement, periodLabel, toolbar =
         </CardHeader>
         <CardContent className="p-0">
           <div className="overflow-x-auto">
-            <Table>
+            <Table plain>
               <TableCaption>{orders.length === 0 ? t("No orders on file.") : t("All orders for this customer")}</TableCaption>
               <TableHeader className="bg-gray-50/50 dark:bg-gray-900/40">
                 <TableRow>

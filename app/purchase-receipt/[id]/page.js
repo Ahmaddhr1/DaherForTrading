@@ -94,7 +94,7 @@ export default function PublicPurchaseReceiptPage() {
                 <Package className="h-4 w-4" />
                 {t("Item")}
               </p>
-              <Table>
+              <Table plain>
                 <TableHeader>
                   <TableRow>
                     <TableHead>{t("Product")}</TableHead>

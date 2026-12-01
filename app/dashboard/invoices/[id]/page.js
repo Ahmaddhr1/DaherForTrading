@@ -232,7 +232,7 @@ export default function OrderDetailsPage() {
                 <CardDescription>{t("Products included in this order")}</CardDescription>
               </CardHeader>
               <CardContent className="p-0">
-                <Table>
+                <Table plain>
                   <TableHeader className="bg-gray-50/50 dark:bg-gray-900/40">
                     <TableRow>
                       <TableHead className="font-semibold text-gray-700 dark:text-gray-300">{t("Product")}</TableHead>

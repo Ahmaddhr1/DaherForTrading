@@ -106,7 +106,7 @@ export default function CompanyStatementDoc({ statement, periodLabel, view = "or
         <CardContent className="p-0">
           <div className="overflow-x-auto">
             {byProduct ? (
-              <Table>
+              <Table plain>
                 <TableCaption>{products.length === 0 ? t("No purchases on file.") : t("Totals per product for this period")}</TableCaption>
                 <TableHeader className="bg-gray-50/50 dark:bg-gray-900/40">
                   <TableRow>
@@ -136,7 +136,7 @@ export default function CompanyStatementDoc({ statement, periodLabel, view = "or
                 </TableBody>
               </Table>
             ) : (
-            <Table>
+            <Table plain>
               <TableCaption>{purchases.length === 0 ? t("No purchases on file.") : t("All orders from this company, with what was bought in each")}</TableCaption>
               <TableHeader className="bg-gray-50/50 dark:bg-gray-900/40">
                 <TableRow>

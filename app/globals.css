@@ -307,7 +307,7 @@ html[dir="rtl"] .recharts-wrapper * {
 
 @media screen and (max-width: 767px) {
   /* the page's own box around a table is not needed once the rows are cards */
-  [data-slot="card"]:has([data-cards]):not(:has(input, select, textarea)) { border: 0 !important; background: transparent !important; box-shadow: none !important; padding: 0 !important; }
+  [data-slot="card"][data-card-wrap] { border: 0 !important; background: transparent !important; box-shadow: none !important; padding: 0 !important; }
   [data-cards] { overflow: visible !important; }
   [data-cards] caption { display: none; }
   [data-cards] table, [data-cards] tbody { display: block; width: 100%; }

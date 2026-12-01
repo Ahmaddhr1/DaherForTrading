@@ -10,6 +10,14 @@ import { cn } from "@/core/shared/utils"
 function decorate(root) {
   const table = root.querySelector("table");
   if (!table) return;
+  // The page's own card around a table is dropped on phones (the rows are cards
+  // already) - unless that card also holds filters or other fields.
+  const card = root.closest('[data-slot="card"]');
+  if (card) {
+    const all = card.querySelectorAll("input, select, textarea").length;
+    const mine = root.querySelectorAll("input, select, textarea").length;
+    if (all === mine) card.setAttribute("data-card-wrap", ""); else card.removeAttribute("data-card-wrap");
+  }
   const heads = [...table.querySelectorAll("thead th")].map((th) => th.textContent.trim());
   const last = heads.length - 1;
   table.querySelectorAll("tbody tr").forEach((tr) => {

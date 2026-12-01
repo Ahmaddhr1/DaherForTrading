@@ -44,6 +44,7 @@ const OrderActions = ({ order, onStatusUpdate }) => {
     <div className="flex flex-wrap gap-2">
       {(order.status === "pending" || order.status === "partiallyPaid") && canFinalizeOrders && (
         <Button
+          data-keep-label
           size="sm"
           onClick={handleMarkAsPaid}
           disabled={markPaidMutation.isLoading}
@@ -66,7 +67,7 @@ const OrderActions = ({ order, onStatusUpdate }) => {
       </Link>
 
       <Link href={`/dashboard/invoices/${order._id}`}>
-        <Button size="sm" variant="outline" className="flex items-center gap-1" title={t("Invoice")}>
+        <Button data-keep-label size="sm" variant="outline" className="flex items-center gap-1" title={t("Invoice")}>
           <FileText className="h-3 w-3" />
           {t("Invoice")}
         </Button>

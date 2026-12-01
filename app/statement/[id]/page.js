@@ -97,7 +97,7 @@ export default function PublicStatementPage() {
                 <p className="text-sm text-gray-500 text-center py-4">{t("No orders on file.")}</p>
               ) : (
                 <div className="overflow-x-auto">
-                  <Table>
+                  <Table plain>
                     <TableHeader>
                       <TableRow>
                         <TableHead>{t("Date")}</TableHead>

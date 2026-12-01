@@ -98,7 +98,7 @@ export default function PublicInvoicePage() {
                 <Package className="h-4 w-4" />
                 {t("Items")}
               </p>
-              <Table>
+              <Table plain>
                 <TableHeader>
                   <TableRow>
                     <TableHead>{t("Product")}</TableHead>

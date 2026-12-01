@@ -4,12 +4,68 @@ import * as React from "react"
 
 import { cn } from "@/core/shared/utils"
 
+// On phones every table turns into a stack of cards (no sideways scrolling) and
+// a row's action buttons fold into one "..." menu. Tables stay tables on
+// computers and in print. Pass `plain` for documents (invoices, statements).
+function decorate(root) {
+  const table = root.querySelector("table");
+  if (!table) return;
+  const heads = [...table.querySelectorAll("thead th")].map((th) => th.textContent.trim());
+  const last = heads.length - 1;
+  table.querySelectorAll("tbody tr").forEach((tr) => {
+    const cells = [...tr.children];
+    if (cells.length !== heads.length || cells.length < 2) return;
+    let main = null;
+    cells.forEach((td, i) => {
+      const text = td.textContent.trim();
+      const set = (k, v) => { if (v === null) td.removeAttribute(k); else if (td.getAttribute(k) !== v) td.setAttribute(k, v); };
+      set("data-label", heads[i] || "");
+      set("data-check", td.querySelector('input[type="checkbox"]') && !text ? "" : null);
+      set("data-hide", /^#?\d+$/.test(text) && /^(#|no\.?|)$/i.test(heads[i] || "") ? "" : null);
+      if (!main && text && !/^#?\d+$/.test(text) && !td.querySelector('input[type="checkbox"]')) main = td;
+      set("data-main", null);
+    });
+    if (main) main.setAttribute("data-main", "");
+    const tail = cells[last];
+    const items = tail.querySelectorAll("button, a[href]").length;
+    tail.querySelectorAll('[data-slot="button"]').forEach((btn) => btn.setAttribute("data-keep-label", ""));
+    if (items > 1) { if (!tail.hasAttribute("data-actions")) tail.setAttribute("data-actions", ""); tail.removeAttribute("data-single"); }
+    else { tail.removeAttribute("data-actions"); if (items === 1) tail.setAttribute("data-single", ""); else tail.removeAttribute("data-single"); }
+  });
+}
+
 function Table({
   className,
+  plain = false,
   ...props
 }) {
+  const ref = React.useRef(null);
+  React.useEffect(() => {
+    if (plain) return undefined;
+    const root = ref.current;
+    if (!root) return undefined;
+    let raf = 0;
+    const run = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => decorate(root)); };
+    run();
+    const mo = new MutationObserver(run);
+    mo.observe(root, { childList: true, subtree: true, characterData: true });
+    const closeAll = (except) => root.querySelectorAll("td[data-open]").forEach((td) => { if (td !== except) td.removeAttribute("data-open"); });
+    const onClick = (e) => {
+      const td = e.target.closest && e.target.closest("td[data-actions]");
+      if (td && e.target === td) { // the "..." / close bar
+        const open = td.hasAttribute("data-open");
+        closeAll();
+        if (!open) td.setAttribute("data-open", "");
+      } else if (td) closeAll();      // picked an action
+      else closeAll();
+    };
+    const outside = (e) => { if (!root.contains(e.target)) closeAll(); };
+    root.addEventListener("click", onClick);
+    document.addEventListener("click", outside);
+    return () => { cancelAnimationFrame(raf); mo.disconnect(); root.removeEventListener("click", onClick); document.removeEventListener("click", outside); };
+  }, [plain]);
   return (
-    (<div data-slot="table-container" className="relative w-full overflow-x-auto">
+    (<div data-slot="table-container" data-cards={plain ? undefined : ""} ref={ref} className="relative w-full overflow-x-auto">
       <table
         data-slot="table"
         className={cn("w-full caption-bottom text-sm", className)}

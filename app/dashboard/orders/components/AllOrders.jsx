@@ -360,14 +360,7 @@ export default function AllOrders() {
               <OrderCard
                 key={order._id}
                 order={order}
-                actions={
-                  <div className="flex items-center justify-between gap-2">
-                    <Button variant="outline" size="sm" onClick={() => handleAction("view", order._id)}>
-                      {t("View Invoice")}
-                    </Button>
-                    {actionsMenu(order)}
-                  </div>
-                }
+                actions={actionsMenu(order)}
               />
             ))}
           </div>

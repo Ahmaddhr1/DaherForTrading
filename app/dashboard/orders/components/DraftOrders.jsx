@@ -137,6 +137,9 @@ export default function DraftOrders() {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
+        <DropdownMenuItem onClick={() => router.push(`/dashboard/orders/${order._id}`)}>
+          {t("View order")}
+        </DropdownMenuItem>
         {canEditOrders && (
           <DropdownMenuItem onClick={() => handleAction("continueEditing", order._id)}>
             {t("Continue Editing")}
@@ -193,14 +196,7 @@ export default function DraftOrders() {
               <OrderCard
                 key={order._id}
                 order={order}
-                actions={
-                  <div className="flex items-center justify-between gap-2">
-                    <Button data-keep-label size="sm" className="flex-1" onClick={() => router.push(`/dashboard/orders/${order._id}`)}>
-                      <Eye className="h-4 w-4" /> {t("View order")}
-                    </Button>
-                    {actionsMenu(order)}
-                  </div>
-                }
+                actions={actionsMenu(order)}
               />
             ))}
           </div>

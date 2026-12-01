@@ -290,28 +290,45 @@ html[dir="rtl"] .recharts-wrapper * {
 }
 
 
-/* ---- Phones: tables become cards, row actions fold into a "..." menu (see components/ui/table.jsx) ---- */
+/* ---- Phones: one card look for tables AND order cards; actions fold into a "..." menu ---- */
+.m-card, .m-fold-slot { position: relative; }
+.m-card { padding: 14px 16px; margin: 0; border: 1px solid color-mix(in oklab, var(--foreground) 18%, transparent); border-radius: 16px; background: var(--card); color: var(--card-foreground); }
+.m-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+.m-card-title { font-size: 17px; font-weight: 700; line-height: 1.3; min-width: 0; overflow-wrap: anywhere; }
+.m-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 5px 0; font-size: 15px; text-align: end; }
+.m-row > span:first-child { flex-shrink: 0; text-align: start; color: var(--muted-foreground); font-size: 13px; font-weight: 600; }
+.m-fold { position: relative; flex-shrink: 0; }
+.m-dots { display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid color-mix(in oklab, var(--foreground) 22%, transparent); border-radius: 10px; background: var(--card); font-size: 22px; line-height: 1; cursor: pointer; }
+.m-panel { position: absolute; top: 44px; inset-inline-end: 0; z-index: 40; width: 230px; padding: 6px; display: flex; flex-direction: column; gap: 2px; background: var(--popover); color: var(--popover-foreground); border: 1px solid color-mix(in oklab, var(--foreground) 18%, transparent); border-radius: 12px; box-shadow: 0 18px 50px rgba(0, 0, 0, .28); }
+.m-panel[hidden] { display: none; }
+.m-panel > div { display: flex; flex-direction: column; gap: 2px; }
+.m-panel button, .m-panel a { display: flex; width: 100%; justify-content: flex-start; text-align: start; height: auto; padding: 10px 12px; border: 0; box-shadow: none; }
+.m-panel a > button { width: 100%; }
+
 @media screen and (max-width: 767px) {
+  /* the page's own box around a table is not needed once the rows are cards */
+  [data-slot="card"]:has(> [data-cards]) { border: 0 !important; background: transparent !important; box-shadow: none !important; padding: 0 !important; }
   [data-cards] { overflow: visible !important; }
+  [data-cards] caption { display: none; }
   [data-cards] table, [data-cards] tbody { display: block; width: 100%; }
   [data-cards] thead { display: none; }
-  [data-cards] tbody tr { display: block; position: relative; margin: 0 0 10px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--card); }
+  [data-cards] tbody tr { display: block; position: relative; margin: 0 0 12px; padding: 14px 16px; border: 1px solid color-mix(in oklab, var(--foreground) 18%, transparent); border-radius: 16px; background: var(--card); }
   [data-cards] tbody tr:has(> td[colspan]) { border: 0; background: transparent; padding: 0; }
-  [data-cards] tbody td { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 5px 0 !important; border: 0; width: auto !important; text-align: end; white-space: normal; }
+  [data-cards] tbody td { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 5px 0 !important; border: 0; width: auto !important; text-align: end; white-space: normal; font-size: 15px; }
   [data-cards] tbody td[colspan] { display: block; text-align: center; }
   [data-cards] tbody td:empty, [data-cards] tbody td[data-hide] { display: none; }
-  [data-cards] tbody td[data-label]:not([data-label=""])::before { content: attr(data-label); flex-shrink: 0; text-align: start; color: var(--muted-foreground); font-size: 12px; font-weight: 600; }
-  [data-cards] tbody td[data-main] { justify-content: flex-start; text-align: start; font-weight: 700; font-size: 15px; padding-inline-end: 48px !important; }
+  [data-cards] tbody td[data-label]:not([data-label=""])::before { content: attr(data-label); flex-shrink: 0; text-align: start; color: var(--muted-foreground); font-size: 13px; font-weight: 600; }
+  [data-cards] tbody td[data-main] { justify-content: flex-start; text-align: start; font-weight: 700; font-size: 17px; line-height: 1.3; padding-inline-end: 48px !important; margin-bottom: 4px; }
   [data-cards] tbody td[data-main]::before { content: none !important; }
-  [data-cards] tbody td[data-check] { position: absolute; top: 12px; inset-inline-start: 14px; padding: 0 !important; }
-  [data-cards] tbody tr:has(> td[data-check]) { padding-top: 40px; }
-  [data-cards] tbody td[data-single] { position: absolute; top: 8px; inset-inline-end: 8px; display: block; padding: 0 !important; z-index: 5; }
+  [data-cards] tbody td[data-check] { position: absolute; top: 14px; inset-inline-start: 16px; padding: 0 !important; }
+  [data-cards] tbody tr:has(> td[data-check]) { padding-top: 44px; }
+  [data-cards] tbody td[data-single] { position: absolute; top: 10px; inset-inline-end: 10px; display: block; padding: 0 !important; z-index: 5; }
   [data-cards] tbody td[data-single]::before { content: none !important; }
-  [data-cards] tbody td[data-actions] { position: absolute; top: 8px; inset-inline-end: 8px; display: block; width: 38px !important; height: 38px; padding: 0 !important; z-index: 5; }
+  [data-cards] tbody td[data-actions] { position: absolute; top: 10px; inset-inline-end: 10px; display: block; width: 38px !important; height: 38px; padding: 0 !important; z-index: 5; }
   [data-cards] tbody td[data-actions]::before { content: none !important; }
-  [data-cards] tbody td[data-actions]::after { content: "\22EF"; display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); font-size: 22px; line-height: 1; cursor: pointer; }
+  [data-cards] tbody td[data-actions]::after { content: "\22EF"; display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid color-mix(in oklab, var(--foreground) 22%, transparent); border-radius: 10px; background: var(--card); font-size: 22px; line-height: 1; cursor: pointer; }
   [data-cards] tbody td[data-actions] > * { display: none !important; }
-  [data-cards] tbody td[data-actions][data-open] { display: flex; flex-direction: column; align-items: stretch; width: 230px !important; height: auto; padding: 6px !important; gap: 2px; z-index: 40; background: var(--popover); color: var(--popover-foreground); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 18px 50px rgba(0, 0, 0, .28); }
+  [data-cards] tbody td[data-actions][data-open] { display: flex; flex-direction: column; align-items: stretch; width: 230px !important; height: auto; padding: 6px !important; gap: 2px; z-index: 40; background: var(--popover); color: var(--popover-foreground); border: 1px solid color-mix(in oklab, var(--foreground) 18%, transparent); border-radius: 12px; box-shadow: 0 18px 50px rgba(0, 0, 0, .28); }
   [data-cards] tbody td[data-actions][data-open]::after { order: -1; width: 100%; height: 30px; border: 0; background: transparent; font-size: 13px; font-weight: 700; color: var(--muted-foreground); content: "\2715  Close"; }
   [data-cards] tbody td[data-actions][data-open] > * { display: flex !important; flex-direction: column; align-items: stretch; gap: 2px; width: 100%; }
   [data-cards] tbody td[data-actions][data-open] button, [data-cards] tbody td[data-actions][data-open] a { display: flex; width: 100%; justify-content: flex-start; text-align: start; height: auto; padding: 10px 12px; border: 0; box-shadow: none; }

@@ -29,6 +29,7 @@ function decorate(root) {
       const set = (k, v) => { if (v === null) td.removeAttribute(k); else if (td.getAttribute(k) !== v) td.setAttribute(k, v); };
       set("data-label", heads[i] || "");
       set("data-check", td.querySelector('input[type="checkbox"]') && !text ? "" : null);
+      set("data-long", text.length > 40 ? "" : null);
       set("data-hide", /^#?\d+$/.test(text) && /^(#|no\.?|)$/i.test(heads[i] || "") ? "" : null);
       if (!main && text && !/^#?\d+$/.test(text) && !td.querySelector('input[type="checkbox"]')) main = td;
       set("data-main", null);
@@ -38,7 +39,7 @@ function decorate(root) {
     const items = tail.querySelectorAll("button, a[href]").length;
     tail.querySelectorAll('[data-slot="button"]').forEach((btn) => btn.setAttribute("data-keep-label", ""));
     if (items > 1) { if (!tail.hasAttribute("data-actions")) tail.setAttribute("data-actions", ""); tail.removeAttribute("data-single"); }
-    else { tail.removeAttribute("data-actions"); if (items === 1) tail.setAttribute("data-single", ""); else tail.removeAttribute("data-single"); }
+    else { tail.removeAttribute("data-actions"); if (items === 1 && tail.querySelector("button") && !tail.querySelector("a[href]")) tail.setAttribute("data-single", ""); else tail.removeAttribute("data-single"); }
   });
 }
 

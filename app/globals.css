@@ -316,6 +316,8 @@ html[dir="rtl"] .recharts-wrapper * {
   [data-cards] tbody tr:has(> td[colspan]) { border: 0; background: transparent; padding: 0; }
   [data-cards] tbody td { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 5px 0 !important; border: 0; width: auto !important; text-align: end; white-space: normal; font-size: 15px; }
   [data-cards] tbody td[colspan] { display: block; text-align: center; }
+  [data-cards] tbody td[data-long] { display: block; text-align: start; }
+  [data-cards] tbody td[data-long]::before { display: block; margin-bottom: 2px; }
   [data-cards] tbody td:empty, [data-cards] tbody td[data-hide] { display: none; }
   [data-cards] tbody td[data-label]:not([data-label=""])::before { content: attr(data-label); flex-shrink: 0; text-align: start; color: var(--muted-foreground); font-size: 13px; font-weight: 600; }
   [data-cards] tbody td[data-main] { justify-content: flex-start; text-align: start; font-weight: 700; font-size: 17px; line-height: 1.3; padding-inline-end: 48px !important; margin-bottom: 4px; }

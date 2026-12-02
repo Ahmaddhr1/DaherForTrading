@@ -5,6 +5,7 @@ import axios from "axios";
 import { Layers3 } from "lucide-react";
 import { useT } from "@/core/shared/i18n/LangProvider";
 import { format } from "@/core/shared/i18n/date";
+import { PhoneCards } from "@/components/ui/table";
 
 // Dated batches of this product still in stock (from purchases with an
 // expiry date), earliest expiry first.
@@ -24,7 +25,7 @@ export default function ProductBatches({ productId }) {
         <Layers3 className="h-4 w-4" />
         {t("Batches in stock")}
       </p>
-      <table className="w-full text-sm">
+      <PhoneCards><table className="w-full text-sm">
         <thead>
           <tr className="text-xs text-gray-500 dark:text-gray-400">
             <th className="text-start font-medium pb-1">{t("Expiry Date")}</th>
@@ -47,7 +48,7 @@ export default function ProductBatches({ productId }) {
             </tr>
           ))}
         </tbody>
-      </table>
+      </table></PhoneCards>
       <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">{t("Assumes the earliest expiry is sold first.")}</p>
     </div>
   );

@@ -43,12 +43,7 @@ function decorate(root) {
   });
 }
 
-function Table({
-  className,
-  plain = false,
-  ...props
-}) {
-  const ref = React.useRef(null);
+function useCards(ref, plain) {
   React.useEffect(() => {
     if (plain) return undefined;
     const root = ref.current;
@@ -65,14 +60,22 @@ function Table({
         const open = td.hasAttribute("data-open");
         closeAll();
         if (!open) td.setAttribute("data-open", "");
-      } else if (td) closeAll();      // picked an action
-      else closeAll();
+      } else closeAll();
     };
     const outside = (e) => { if (!root.contains(e.target)) closeAll(); };
     root.addEventListener("click", onClick);
     document.addEventListener("click", outside);
     return () => { cancelAnimationFrame(raf); mo.disconnect(); root.removeEventListener("click", onClick); document.removeEventListener("click", outside); };
-  }, [plain]);
+  }, [ref, plain]);
+}
+
+function Table({
+  className,
+  plain = false,
+  ...props
+}) {
+  const ref = React.useRef(null);
+  useCards(ref, plain);
   return (
     (<div data-slot="table-container" data-cards={plain ? undefined : ""} ref={ref} className="relative w-full overflow-x-auto">
       <table
@@ -81,6 +84,13 @@ function Table({
         {...props} />
     </div>)
   );
+}
+
+// For a plain <table> written by hand: wrap it and it gets the same phone cards.
+function PhoneCards({ children, className }) {
+  const ref = React.useRef(null);
+  useCards(ref, false);
+  return <div ref={ref} data-cards="" className={cn("relative w-full overflow-x-auto", className)}>{children}</div>;
 }
 
 function TableHeader({
@@ -185,4 +195,5 @@ export {
   TableRow,
   TableCell,
   TableCaption,
+  PhoneCards,
 }

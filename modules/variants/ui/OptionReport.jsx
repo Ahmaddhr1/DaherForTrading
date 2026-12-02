@@ -9,6 +9,7 @@ import { BarChart3, Loader2 } from "lucide-react";
 import { useT } from "@/core/shared/i18n/LangProvider";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useOptionLists, Swatch } from "@/modules/ui/lists";
+import { PhoneCards } from "@/components/ui/table";
 
 const RANGES = [
   [30, "Last 30 days"],
@@ -71,7 +72,7 @@ export default function OptionReport() {
             <p className="py-6 text-center text-sm text-gray-500">{t("No styles use this option yet.")}</p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <PhoneCards><table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-gray-200 dark:border-gray-800 text-xs text-gray-500">
                     <th className="p-2 text-start">{t(data?.name || "")}</th>
@@ -117,7 +118,7 @@ export default function OptionReport() {
                     <td />
                   </tr>
                 </tfoot>
-              </table>
+              </table></PhoneCards>
               <p className="mt-3 text-xs text-gray-500">{t("Sell-through = sold ÷ (sold + in stock). High: reorder that size. Low: discount it or order less next time.")}</p>
             </div>
           )}

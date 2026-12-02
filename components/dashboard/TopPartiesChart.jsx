@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BarChart } from "@/components/ui/charts/bar-chart";
 import { getTodayDateString, localDayStartISO, localDayEndISO } from "@/core/shared/dateUtils";
+import { PhoneCards } from "@/components/ui/table";
 
 // Shared "Top 10 X" chart used for both customers (what they bought + the
 // real profit it made) and companies (what we bought from them + expected
@@ -172,7 +173,7 @@ export default function TopPartiesChart({
             />
 
             <div className="mt-6 overflow-x-auto">
-              <table className="w-full text-sm">
+              <PhoneCards><table className="w-full text-sm">
                 <thead>
                   <tr className="text-start text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-800">
                     <th className="py-2 pe-2 w-8">#</th>
@@ -206,7 +207,7 @@ export default function TopPartiesChart({
                     );
                   })}
                 </tbody>
-              </table>
+              </table></PhoneCards>
             </div>
 
             {footnote && <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">{footnote}</p>}

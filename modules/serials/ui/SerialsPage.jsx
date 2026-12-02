@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import BarcodeScanInput from "@/components/BarcodeScanInput";
 import { StatusBadge, UnitActions, STATUS_LABELS } from "./common";
+import { PhoneCards } from "@/components/ui/table";
 
 const day = (d) => (d ? new Date(d).toLocaleDateString() : "—");
 
@@ -148,7 +149,7 @@ export default function SerialsPage() {
             <p className="py-6 text-center text-sm text-gray-500">{t("No units recorded yet. Add them from a product page (Serial numbers → Add units).")}</p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <PhoneCards><table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-gray-200 dark:border-gray-800 text-xs text-gray-500">
                     <th className="p-2 text-start">{t("Serial / IMEI")}</th>
@@ -179,7 +180,7 @@ export default function SerialsPage() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></PhoneCards>
             </div>
           )}
           {list.data?.pages > 1 && (

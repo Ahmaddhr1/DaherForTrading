@@ -292,7 +292,7 @@ html[dir="rtl"] .recharts-wrapper * {
 
 /* ---- Phones: one card look for tables AND order cards; actions fold into a "..." menu ---- */
 .m-card, .m-fold-slot { position: relative; }
-.m-card { padding: 14px 16px; margin: 0; border: 1px solid color-mix(in oklab, var(--foreground) 18%, transparent); border-radius: 16px; background: var(--card); color: var(--card-foreground); }
+.m-card { padding: 14px 16px; border: 1px solid color-mix(in oklab, var(--foreground) 18%, transparent); border-radius: 16px; background: var(--card); color: var(--card-foreground); }
 .m-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
 .m-card-title { font-size: 17px; font-weight: 700; line-height: 1.3; min-width: 0; overflow-wrap: anywhere; }
 .m-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 5px 0; font-size: 15px; text-align: end; }

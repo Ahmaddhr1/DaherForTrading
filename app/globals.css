@@ -205,8 +205,9 @@ html[dir="rtl"] .recharts-wrapper * {
   background-color: var(--background);
 }
 
-/* Icon-only buttons on phones: a button that has an icon shows just the
-   icon below the sm breakpoint. The label is kept (shrunk to nothing /
+/* Icon-only buttons on phones: a SMALL button (size sm / icon) that has an icon
+   shows just the icon below the sm breakpoint; normal-size buttons keep their
+   text (components/ui/button.jsx sets data-keep-label on them). The label is kept (shrunk to nothing /
    visually hidden) so screen readers still announce it, and Button sets it
    as the tooltip. Buttons in dialogs keep their labels, and any button can
    opt out with data-keep-label. */

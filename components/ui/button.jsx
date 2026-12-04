@@ -58,9 +58,16 @@ function Button({
   // tooltip and for screen readers.
   const label = props.title ?? textOf(props.children)
 
+  // Normal-size (default / lg) buttons are the page's main actions: they keep
+  // their text on phones. Only the small (sm) and icon buttons - toolbars, row
+  // actions - shrink to just the icon. A button can still opt in with the
+  // icon-only-mobile class, or opt out with data-keep-label.
+  const keepLabel = size === "sm" || size === "icon" ? undefined : ""
+
   return (
     (<Comp
       data-slot="button"
+      data-keep-label={keepLabel}
       title={label || undefined}
       className={cn(buttonVariants({ variant, size, className }))}
       {...props} />)

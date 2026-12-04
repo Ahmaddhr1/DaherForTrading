@@ -22,9 +22,9 @@ import { labelsToCommands, LABEL_LANGUAGES } from "@/core/printing/labelCommands
 // custom size). Products without a barcode are listed so they can be fixed.
 const SIZES = [
   { key: "auto", label: "Printer default paper" },
-  { key: "a4", label: "A4 sheet (3 per row)" },
-  { key: "a5", label: "A5 sheet (3 per row)" },
-  { key: "letter", label: "Letter sheet (3 per row)" },
+  { key: "a4", label: "A4 sheet" },
+  { key: "a5", label: "A5 sheet" },
+  { key: "letter", label: "Letter sheet" },
   { key: "76x32", w: 76, h: 32 },
   { key: "40x30", w: 40, h: 30 },
   { key: "50x30", w: 50, h: 30 },
@@ -77,6 +77,7 @@ function Labels() {
   const [custom, setCustom] = useState({ w: 50, h: 30 });
   const [language, setLanguage] = useState("tspl");
   const [invert, setInvert] = useState(false);
+  const [perRow, setPerRow] = useState(1);
   const directPrint = useDirectPrint();
   useEffect(() => {
     const saved = readSaved();
@@ -84,17 +85,18 @@ function Labels() {
     if (saved?.custom) setCustom(saved.custom);
     if (saved?.language) setLanguage(saved.language);
     if (saved?.invert) setInvert(true);
+    if (saved?.perRow) setPerRow(saved.perRow);
   }, []);
   useEffect(() => {
     try {
-      localStorage.setItem(SIZE_KEY, JSON.stringify({ size, custom, language, invert }));
+      localStorage.setItem(SIZE_KEY, JSON.stringify({ size, custom, language, invert, perRow }));
     } catch {}
-  }, [size, custom, language, invert]);
+  }, [size, custom, language, invert, perRow]);
   // Forget every saved print setting (a label size picked once is remembered, and a forced
   // paper size is what hides the printer's normal paper sizes in the print window).
   const resetPrint = () => {
     try { localStorage.removeItem(SIZE_KEY); } catch {}
-    setSize("auto"); setCustom({ w: 50, h: 30 }); setLanguage("tspl"); setInvert(false);
+    setSize("auto"); setCustom({ w: 50, h: 30 }); setLanguage("tspl"); setInvert(false); setPerRow(1);
   };
   const preset = SIZES.find((x) => x.key === size) || SIZES[0];
   const SHEETS = { auto: "", a4: "A4 portrait", a5: "A5 portrait", letter: "letter portrait" };
@@ -150,6 +152,14 @@ function Labels() {
               ))}
             </select>
           </div>
+          {!thermal && (
+            <div className="space-y-1">
+              <Label htmlFor="perRow" className="text-xs">{t("Labels per row")}</Label>
+              <select id="perRow" value={perRow} onChange={(e) => setPerRow(Number(e.target.value))} className="h-8 rounded-md border border-input bg-transparent px-2 text-sm">
+                {[1, 2, 3].map((n) => <option key={n} value={n}>{n}</option>)}
+              </select>
+            </div>
+          )}
           {size === "custom" && (
             <div className="flex items-end gap-1">
               <Input type="number" min="20" max="120" value={custom.w} onChange={(e) => setCustom((c) => ({ ...c, w: e.target.value }))} className="h-8 w-16" aria-label={t("Width (mm)")} />
@@ -238,7 +248,7 @@ function Labels() {
 
       {size === "auto" && (
         <p className="print:hidden mx-4 mt-3 text-xs text-gray-500">
-          {t("Press Print: the print window opens on your printer's default paper, and you can change it there. Labels are laid out 3 per row. For a label printer with rolls, pick its label size above instead.")}
+          {t("Press Print: the print window opens on your printer's default paper, and you can change it there. Choose how many labels go in each row above. For a label printer with rolls, pick its label size above instead.")}
         </p>
       )}
       {thermal ? (
@@ -266,7 +276,7 @@ function Labels() {
           </div>
         </>
       ) : (
-      <div className="grid grid-cols-3 gap-[3mm] p-4 print:p-0">
+      <div className="grid gap-[3mm] p-4 print:p-0" style={{ gridTemplateColumns: `repeat(${perRow}, minmax(0, 1fr))` }}>
         {labels.map(({ p, key }) => (
           <div key={key} className="break-inside-avoid rounded border border-dashed border-gray-300 p-[3mm] text-center print:border-gray-200">
             <p className="truncate text-[11px] font-semibold leading-tight">{p.name}</p>

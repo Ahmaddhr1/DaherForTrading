@@ -212,6 +212,7 @@ const ACTION_VERBS = {
   return: "return processed",
   update: "updated",
   restore: "backup restored",
+  wipe: "all data deleted",
   clear: "cleared",
   walkIn: "walk-in sale (paid)",
   delivery: "delivery updated",

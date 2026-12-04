@@ -27,12 +27,13 @@ import {
   CheckCircle2,
   XCircle,
   Send,
-  Moon, CalendarClock, Store, Phone } from "lucide-react";
+  Moon, CalendarClock, Store, Phone, Trash2 } from "lucide-react";
 import { useSettings } from "@/core/shared/currency";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { Languages } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Modal } from "@/components/ui/modal";
 import { useHasPermission } from "@/core/platform/useHasPermission";
 import { useModules } from "@/modules/ModulesProvider";
 import { EditionCard } from "@/modules/ui/EditionCard";
@@ -246,6 +247,21 @@ export default function SettingsPage() {
   });
 
   const [confirmRestoreOpen, setConfirmRestoreOpen] = useState(false);
+
+  // "Delete all data" (owner only): empties everything except the users and the settings.
+  const WIPE_PHRASE = "DELETE ALL DATA";
+  const [wipeOpen, setWipeOpen] = useState(false);
+  const [wipeText, setWipeText] = useState("");
+  const wipeMutation = useMutation({
+    mutationFn: async () => (await axios.post("/api/settings/wipe", { confirm: WIPE_PHRASE })).data,
+    onSuccess: () => {
+      toast.success("All data deleted");
+      setWipeOpen(false);
+      setWipeText("");
+      queryClient.clear();
+    },
+    onError: (error) => toast.error(error.response?.data?.error || "Failed to delete the data"),
+  });
 
   const handleRestore = () => {
     if (!restoreFile) return;
@@ -751,7 +767,55 @@ export default function SettingsPage() {
             </CardContent>
           </Card>
         )}
+
+        {/* Delete all data - owner only (see middleware.js) */}
+        {isOwner && (
+          <Card className="mt-6 shadow-sm border-red-200 dark:border-red-900/50">
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center gap-2 text-red-700 dark:text-red-400">
+                <Trash2 className="h-5 w-5" />
+                {t("Delete all data")}
+              </CardTitle>
+              <CardDescription>
+                {t("Start from zero: deletes all records but keeps your users and settings.")}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button type="button" variant="destructive" onClick={() => setWipeOpen(true)} className="flex items-center gap-2" data-keep-label>
+                <Trash2 className="h-4 w-4" />
+                {t("Delete all data")}
+              </Button>
+            </CardContent>
+          </Card>
+        )}
       </div>
+      <Modal
+        open={wipeOpen}
+        onClose={() => { if (!wipeMutation.isPending) { setWipeOpen(false); setWipeText(""); } }}
+        title={t("Delete all data?")}
+        maxWidth="max-w-md"
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-gray-700 dark:text-gray-300">
+            {t("This permanently deletes every customer, order, product, category, company, purchase, payment, disbursement, return, stock record and the activity log. Your users (owner and employees) and your settings are kept. This cannot be undone.")}
+          </p>
+          <Button type="button" variant="outline" size="sm" onClick={handleDownloadBackup} disabled={isDownloading} className="flex items-center gap-2" data-keep-label>
+            {isDownloading ? <Loader2 className="h-4 w-4 animate-spin" /> : <DatabaseBackup className="h-4 w-4" />}
+            {t("Download a backup first")}
+          </Button>
+          <div className="space-y-1.5">
+            <Label htmlFor="wipePhrase" className="text-sm">{t("Type {0} to confirm", { 0: WIPE_PHRASE })}</Label>
+            <Input id="wipePhrase" value={wipeText} onChange={(e) => setWipeText(e.target.value)} dir="ltr" autoComplete="off" placeholder={WIPE_PHRASE} />
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={() => { setWipeOpen(false); setWipeText(""); }} disabled={wipeMutation.isPending}>{t("Cancel")}</Button>
+            <Button type="button" variant="destructive" onClick={() => wipeMutation.mutate()} disabled={wipeText.trim() !== WIPE_PHRASE || wipeMutation.isPending} className="flex items-center gap-2" data-keep-label>
+              {wipeMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+              {t("Delete all data")}
+            </Button>
+          </div>
+        </div>
+      </Modal>
       <ConfirmDialog
         open={confirmRestoreOpen}
         onClose={() => setConfirmRestoreOpen(false)}

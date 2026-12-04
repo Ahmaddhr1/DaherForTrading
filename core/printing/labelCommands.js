@@ -107,7 +107,7 @@ export function escposLabel(canvas, { copies = 1 }) {
     one.push(new Uint8Array([0x1d, 0x76, 0x30, 0x00, bytesPerRow & 0xff, bytesPerRow >> 8, lines & 0xff, lines >> 8]));
     one.push(bytes.subarray(y0 * bytesPerRow, (y0 + lines) * bytesPerRow));
   }
-  one.push(new Uint8Array([0x1b, 0x64, 0x02])); // feed 2 lines
+  one.push(new Uint8Array([0x1b, 0x64, 0x03, 0x1d, 0x56, 0x42, 0x00])); // feed, then cut after EVERY label copy
   const label = concat(one);
   return concat(Array.from({ length: Math.max(1, copies) }, () => label));
 }
@@ -125,6 +125,6 @@ export async function labelsToCommands(elements, { language = "escpos", widthMm,
     }
     parts.push(language === "zpl" ? zplLabel(canvas, { copies: copiesHere, invert }) : tsplLabel(canvas, { widthMm, heightMm, copies: copiesHere, invert }));
   }
-  if (language === "escpos") return concat([new Uint8Array([0x1b, 0x40]), ...parts, new Uint8Array([0x1d, 0x56, 0x42, 0x00])]);
+  if (language === "escpos") return concat([new Uint8Array([0x1b, 0x40]), ...parts]);
   return concat(parts);
 }

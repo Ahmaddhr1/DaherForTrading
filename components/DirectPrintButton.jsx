@@ -95,7 +95,21 @@ export default function DirectPrintButton({ label = "Print Receipt", channel = r
     } catch (err) {
       console.error(err);
       if (err instanceof UsbBlockedError) {
-        toast.error("Windows is using this USB printer's driver, so the browser can't open it. Install the Invento Print Helper (in the printer menu) to print through Windows, or pick a Bluetooth / COM printer.");
+        // Windows owns this USB printer, so the browser can't open it. If the Print Helper
+        // is running, switch to it and print right away (it prints through the Windows driver).
+        try {
+          const helpers = (await listPrinters({ fresh: true })).filter((x) => x.type === "helper");
+          if (helpers.length) {
+            const h = helpers.find((x) => /usb|xprinter|pos|thermal|receipt|label|tsc|zebra|gprinter/i.test(x.label || "")) || helpers[0];
+            await selectPrinter(h);
+            await onPrint(h);
+            toast.success("Printed through the Print Helper");
+            return;
+          }
+        } catch (e2) {
+          console.error(e2);
+        }
+        toast.error("Windows is using this USB printer's driver, and the Invento Print Helper isn't running. Start the Print Helper on this computer (or install it from the printer menu), then pick the printer marked Print Helper.");
       } else if (p.type === "helper") {
         toast.error("The Invento Print Helper didn't answer. Make sure it's running on this computer.");
       } else {
@@ -197,6 +211,10 @@ export default function DirectPrintButton({ label = "Print Receipt", channel = r
                 {t("Add Bluetooth / COM printer")}
               </button>
             )}
+            <p className="flex items-center gap-2 px-2 pt-1 text-xs font-medium text-gray-600 dark:text-gray-300">
+              <span className={`h-2 w-2 rounded-full ${printers.some((x) => x.type === "helper") ? "bg-green-500" : "bg-red-400"}`} />
+              {printers.some((x) => x.type === "helper") ? t("Print Helper is running") : t("Print Helper is not running on this computer")}
+            </p>
             <a href={HELPER_DOWNLOAD} download className="flex items-center gap-2 rounded-md px-2 py-2 text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800">
               <MonitorDown className="h-4 w-4" />
               {t("Download the Invento Print Helper")}

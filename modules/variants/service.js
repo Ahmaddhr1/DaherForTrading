@@ -1,6 +1,7 @@
 // Styles and their variants. A style generates one Product per combination of
 // its option values (Size x Color...); see models/ProductGroup.js.
 import mongoose from "mongoose";
+import { NEW_PRODUCT_START_STOCK } from "@/core/products/defaults";
 import ProductGroup from "./models/ProductGroup";
 import manifest from "./manifest";
 import Product from "@/core/products/models/Products";
@@ -88,7 +89,7 @@ function buildVariant(group, values, perVariant, prices) {
   const code = typeof perVariant.barcode === "string" ? perVariant.barcode.trim() : "";
   // Stock is never typed in: every size/color starts at 0 and is stocked by
   // a supplier purchase (or a stock adjustment), so stock history adds up.
-  const qty = 0;
+  const qty = NEW_PRODUCT_START_STOCK; // 100 for now (see core/products/defaults.js)
   const p = parsePrices(perVariant, prices);
   return {
     name: variantName(group.name, values),

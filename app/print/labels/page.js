@@ -21,8 +21,10 @@ import { labelsToCommands, LABEL_LANGUAGES } from "@/core/printing/labelCommands
 // per page for thermal label printers (40x30, 50x30, 50x25, 58x40 mm or a
 // custom size). Products without a barcode are listed so they can be fixed.
 const SIZES = [
-  { key: "auto", label: "Any printer: pick the paper in the print window" },
+  { key: "auto", label: "Printer default paper" },
   { key: "a4", label: "A4 sheet (3 per row)" },
+  { key: "a5", label: "A5 sheet (3 per row)" },
+  { key: "letter", label: "Letter sheet (3 per row)" },
   { key: "40x30", w: 40, h: 30 },
   { key: "50x30", w: 50, h: 30 },
   { key: "50x25", w: 50, h: 25 },
@@ -94,7 +96,8 @@ function Labels() {
     setSize("auto"); setCustom({ w: 50, h: 30 }); setLanguage("tspl"); setInvert(false);
   };
   const preset = SIZES.find((x) => x.key === size) || SIZES[0];
-  const thermal = size !== "a4" && size !== "auto";
+  const SHEETS = { auto: "", a4: "A4 portrait", a5: "A5 portrait", letter: "letter portrait" };
+  const thermal = !(size in SHEETS);
   const dim = size === "custom" ? { w: Math.max(20, Math.min(120, Number(custom.w) || 50)), h: Math.max(15, Math.min(120, Number(custom.h) || 30)) } : { w: preset.w, h: preset.h };
 
   const { data: products = [], isLoading } = useQuery({
@@ -106,7 +109,7 @@ function Labels() {
   useEffect(() => {
     const style = document.createElement("style");
     // "auto" sets no paper size at all, so the print window offers the chosen printer's own paper sizes.
-    style.textContent = thermal ? `@page { size: ${dim.w}mm ${dim.h}mm; margin: 0; }` : size === "auto" ? "@page { margin: 8mm; }" : "@page { size: A4 portrait; margin: 8mm; }";
+    style.textContent = thermal ? `@page { size: ${dim.w}mm ${dim.h}mm; margin: 0; }` : `@page { ${SHEETS[size] ? `size: ${SHEETS[size]}; ` : ""}margin: 8mm; }`;
     document.head.appendChild(style);
     document.body.classList.add("print-doc-page");
     return () => {
@@ -147,6 +150,9 @@ function Labels() {
               <span className="pb-1.5 text-xs">mm</span>
             </div>
           )}
+          <p className="pb-1.5 text-xs text-gray-600" data-keep>
+            {t("Paper")}: <b>{size === "auto" ? t("Printer default") : size === "custom" ? `${dim.w} × ${dim.h} mm` : preset.label ? t(preset.label) : `${dim.w} × ${dim.h} mm`}</b>
+          </p>
           <Button size="sm" variant="outline" data-keep-label onClick={resetPrint} title={t("Back to the default: the print window decides the paper")}>
             {t("Reset")}
           </Button>
@@ -224,7 +230,7 @@ function Labels() {
 
       {size === "auto" && (
         <p className="print:hidden mx-4 mt-3 text-xs text-gray-500">
-          {t("Press Print, then choose your printer and its paper in the print window. Labels are laid out 3 per row. For a label printer with rolls, pick its label size above instead.")}
+          {t("Press Print: the print window opens on your printer's default paper, and you can change it there. Labels are laid out 3 per row. For a label printer with rolls, pick its label size above instead.")}
         </p>
       )}
       {thermal ? (

@@ -83,7 +83,7 @@ const CategoriesPage = () => {
               <Link href="/dashboard/categories/add">
                 <Button className="flex items-center gap-2 shrink-0">
                   <Plus className="h-4 w-4" />
-                  <span className="hidden sm:inline">{t("Add Category")}</span>
+                  <span>{t("Add Category")}</span>
                 </Button>
               </Link>
             )}

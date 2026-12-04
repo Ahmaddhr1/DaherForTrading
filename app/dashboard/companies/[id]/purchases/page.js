@@ -94,7 +94,7 @@ export default function CompanyPurchasesPage() {
             <Link href={`/dashboard/companies/${id}/addpurchase`} className="shrink-0">
               <Button className="flex items-center gap-2">
                 <Plus className="h-4 w-4" />
-                <span className="hidden sm:inline">{t("New Purchase")}</span>
+                <span>{t("New Purchase")}</span>
               </Button>
             </Link>
           </div>

@@ -209,7 +209,7 @@ export default function DisbursementsPage() {
                 </Link>
                 <Button onClick={() => setIsModalOpen(true)} className="bg-red-600 hover:bg-red-700 flex items-center gap-2">
                   <Plus className="h-4 w-4" />
-                  <span className="hidden sm:inline">{t("Add Disbursement")}</span>
+                  <span>{t("Add Disbursement")}</span>
                 </Button>
               </div>
             )}

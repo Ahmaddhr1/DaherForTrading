@@ -252,7 +252,7 @@ export default function AdminsPage() {
               className="flex items-center gap-2"
             >
               <Plus className="h-4 w-4" />
-              <span className="hidden sm:inline">{t("Add Admin")}</span>
+              <span>{t("Add Admin")}</span>
             </Button>
           </div>
         </div>

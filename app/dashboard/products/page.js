@@ -265,7 +265,7 @@ export default function ProductsPage() {
                 <Link href="/dashboard/products/add">
                   <Button className="flex items-center gap-2">
                     <Plus className="h-4 w-4" />
-                    <span className="hidden sm:inline">{t("Add Product")}</span>
+                    <span>{t("Add Product")}</span>
                   </Button>
                 </Link>
               )}

@@ -154,7 +154,7 @@ export default function CompaniesPage() {
               <Link href="/dashboard/companies/create">
                 <Button className="flex items-center gap-2 shrink-0">
                   <Plus className="h-4 w-4" />
-                  <span className="hidden sm:inline">{t("Add Company")}</span>
+                  <span>{t("Add Company")}</span>
                 </Button>
               </Link>
             )}

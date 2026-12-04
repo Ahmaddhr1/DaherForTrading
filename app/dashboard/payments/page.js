@@ -178,7 +178,7 @@ export default function PaymentsPage() {
             {canManagePayments && view === "customers" && (
               <Button onClick={() => setIsModalOpen(true)} className="flex items-center gap-2 shrink-0">
                 <Plus className="h-4 w-4" />
-                <span className="hidden sm:inline">{t("Make a Payment")}</span>
+                <span>{t("Make a Payment")}</span>
               </Button>
             )}
           </div>

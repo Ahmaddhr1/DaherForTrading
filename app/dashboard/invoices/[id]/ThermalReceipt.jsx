@@ -32,7 +32,7 @@ export default function ThermalReceipt({ order }) {
 
   return createPortal(
     <div id="thermal-receipt-root">
-      <div className="thermal-receipt mx-auto w-[80mm] px-[3mm] py-2 font-mono text-[13px] font-normal leading-snug text-black bg-white">
+      <div className="thermal-receipt ml-[1mm] w-[70mm] px-[2mm] py-2 font-mono text-[13px] font-normal leading-snug text-black bg-white">
         <div className="text-center mb-2">
           <BusinessHeading />
         </div>
@@ -48,7 +48,7 @@ export default function ThermalReceipt({ order }) {
 
         {/* One column per value (product, qty, price, discount, total); long
             product names wrap inside their own column. Amounts are in $. */}
-        <table className="w-full table-fixed border-collapse text-[12px] leading-snug">
+        <table className="w-full table-fixed border-collapse text-[11px] leading-snug">
           <colgroup>
             <col />
             <col className="w-[12%]" />

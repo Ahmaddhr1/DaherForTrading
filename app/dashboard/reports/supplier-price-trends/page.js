@@ -56,7 +56,7 @@ export default function SupplierPriceTrendsPage() {
             <TrendingUp className="h-6 w-6 text-violet-600" />
           </div>
           <div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100">
+            <h1 className="text-xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100">
               {t("Supplier Price Trends")}
             </h1>
             <p className="text-gray-600 dark:text-gray-400 text-sm sm:text-base">

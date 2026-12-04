@@ -49,7 +49,7 @@ export default function DashboardPage() {
       <div className="container mx-auto px-4">
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">{t("Business Dashboard")}</h1>
+          <h1 className="text-xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100">{t("Business Dashboard")}</h1>
           <p className="text-gray-600 dark:text-gray-400">{t("Overview of your business performance")}</p>
         </div>
 

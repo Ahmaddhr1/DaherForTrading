@@ -150,7 +150,7 @@ export default function ProductStockHistoryPage() {
             <History className="h-6 w-6 text-blue-600" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+            <h1 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-gray-100">
               {t("Stock History")}{product ? ` — ${product.name}` : ""}
             </h1>
             <p className="text-gray-600 dark:text-gray-400">

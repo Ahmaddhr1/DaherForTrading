@@ -49,7 +49,7 @@ export default function OverdueDebtPage() {
             <AlertTriangle className="h-6 w-6 text-red-600" />
           </div>
           <div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100">{t("Overdue Debt")}</h1>
+            <h1 className="text-xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100">{t("Overdue Debt")}</h1>
             <p className="text-gray-600 dark:text-gray-400 text-sm sm:text-base">
               {t(
                 "Customers with outstanding debt who haven't paid in a while, sorted by amount owed"

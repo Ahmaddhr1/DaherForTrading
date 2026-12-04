@@ -97,7 +97,7 @@ export default function BarcodeLabelsPage() {
             <ScanBarcode className="h-6 w-6 text-purple-600" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{t("Barcode Labels")}</h1>
+            <h1 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-gray-100">{t("Barcode Labels")}</h1>
             <p className="text-sm text-gray-600 dark:text-gray-400">{t("Tick products, generate missing barcodes, then print their labels.")}</p>
           </div>
         </div>

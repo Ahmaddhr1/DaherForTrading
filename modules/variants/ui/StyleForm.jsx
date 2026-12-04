@@ -85,7 +85,7 @@ export default function StyleForm() {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold">
+        <h1 className="flex items-center gap-2 text-xl sm:text-2xl font-bold">
           <Shirt className="h-6 w-6" /> {t("New style")}
         </h1>
         <p className="text-sm text-gray-500 dark:text-gray-400">{t("Pick the sizes, colors or finishes it comes in - every combination becomes its own product with its own stock and barcode.")}</p>

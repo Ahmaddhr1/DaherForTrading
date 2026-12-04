@@ -34,7 +34,7 @@ export default function ReturnsPage() {
             <RotateCcw className="h-6 w-6 text-amber-600" />
           </div>
           <div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100">{t("Returns")}</h1>
+            <h1 className="text-xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100">{t("Returns")}</h1>
             <p className="text-gray-600 dark:text-gray-400 text-sm sm:text-base">
               {t("Stock customers have sent back, across every order")}
             </p>

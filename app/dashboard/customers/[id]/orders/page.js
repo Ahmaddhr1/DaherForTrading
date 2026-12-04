@@ -186,7 +186,7 @@ export default function CustomerOrdersTable() {
               <ShoppingCart className="h-6 w-6 text-blue-600" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+              <h1 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-gray-100">
                 {t("Orders for")} {data?.fullName || t("Customer")}
               </h1>
               <p className="text-gray-600 dark:text-gray-400">{t("Full order history for this customer")}</p>

@@ -58,7 +58,7 @@ export default function StockHistoryIndexPage() {
             <PackageSearch className="h-6 w-6 text-blue-600" />
           </div>
           <div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100">{t("Stock History")}</h1>
+            <h1 className="text-xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100">{t("Stock History")}</h1>
             <p className="text-gray-600 dark:text-gray-400 text-sm sm:text-base">
               {t(
                 "Search for a product to see every purchase, sale, and stock adjustment made to it"

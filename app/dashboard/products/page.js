@@ -235,22 +235,22 @@ export default function ProductsPage() {
         
         {/* Page Header */}
         <div className="mb-8">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg shrink-0">
                 <Package className="h-6 w-6 text-blue-600" />
               </div>
               <div className="min-w-0">
-                <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100 truncate">{t("Products")}</h1>
+                <h1 className="text-xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100 truncate">{t("Products")}</h1>
                 <p className="text-gray-600 dark:text-gray-400 text-sm sm:text-base truncate">{t("Manage your product inventory")}</p>
               </div>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
               <Link href="/dashboard/products/labels" aria-label={t("Barcode Labels")} title={t("Barcode Labels")}>
                 <Button variant="outline" className="flex items-center gap-2" title={t("Barcode Labels")}>
                   <ScanBarcode className="h-4 w-4" />
-                  <span className="hidden sm:inline">{t("Barcode Labels")}</span>
+                  <span>{t("Barcode Labels")}</span>
                 </Button>
               </Link>
               <Button
@@ -259,13 +259,13 @@ export default function ProductsPage() {
                 className="flex items-center gap-2"
               >
                 <FileDown className="h-4 w-4" />
-                <span className="hidden sm:inline">{t("Generate PDF")}</span>
+                <span>{t("Generate PDF")}</span>
               </Button>
               {canCreateProducts && (
                 <Link href="/dashboard/products/add">
                   <Button className="flex items-center gap-2">
                     <Plus className="h-4 w-4" />
-                    <span className="hidden sm:inline">{t("Add Product")}</span>
+                    <span>{t("Add Product")}</span>
                   </Button>
                 </Link>
               )}
@@ -368,7 +368,7 @@ export default function ProductsPage() {
               className="flex-1 sm:flex-none flex items-center justify-center gap-1.5"
             >
               <LayoutList className="h-4 w-4" />
-              <span className="hidden sm:inline">{t("List")}</span>
+              <span>{t("List")}</span>
             </Button>
             <Button
               variant={viewMode === "grid" ? "default" : "ghost"}
@@ -377,7 +377,7 @@ export default function ProductsPage() {
               className="flex-1 sm:flex-none flex items-center justify-center gap-1.5"
             >
               <LayoutGrid className="h-4 w-4" />
-              <span className="hidden sm:inline">{t("Grid")}</span>
+              <span>{t("Grid")}</span>
             </Button>
           </div>
         </div>

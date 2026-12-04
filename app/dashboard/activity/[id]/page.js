@@ -73,7 +73,7 @@ export default function ActivityEntryPage() {
                   </span>
                   <Badge variant="outline">{t(entry.entityType)}</Badge>
                 </div>
-                <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100 break-words">
+                <h1 className="text-xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100 break-words">
                   {translateEntityLabel(entry.entityLabel, t) || describeAction(entry.action, t)}
                 </h1>
                 <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-600 dark:text-gray-400">

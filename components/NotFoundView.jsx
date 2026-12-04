@@ -34,7 +34,7 @@ export default function NotFoundView({ inDashboard = false }) {
         <p className={`text-sm font-semibold tracking-[0.2em] ${inDashboard ? "text-amber-600" : "text-[#E8A33D]"}`} style={{ fontFamily: "var(--font-space-grotesk, sans-serif)" }}>
           404
         </p>
-        <h1 className={`text-2xl font-bold sm:text-3xl ${inDashboard ? "" : "text-white"}`} style={{ fontFamily: "var(--font-space-grotesk, sans-serif)" }}>
+        <h1 className={`text-xl sm:text-2xl font-bold sm:text-3xl ${inDashboard ? "" : "text-white"}`} style={{ fontFamily: "var(--font-space-grotesk, sans-serif)" }}>
           {t("This page doesn't exist")}
         </h1>
         <p className={`mx-auto max-w-sm text-sm ${inDashboard ? "text-gray-500 dark:text-gray-400" : "text-white/70"}`}>

@@ -341,7 +341,7 @@ const MakeOrderPage = () => {
               <ShoppingCart className="h-6 w-6 text-blue-600" />
             </div>
             <div>
-              <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">{t("Create New Order")}</h1>
+              <h1 className="text-xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100">{t("Create New Order")}</h1>
               <p className="text-gray-600 dark:text-gray-400">{t("Add products to create an order")}</p>
             </div>
           </div>

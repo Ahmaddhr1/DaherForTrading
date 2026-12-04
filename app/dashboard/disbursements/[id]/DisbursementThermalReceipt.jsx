@@ -26,7 +26,7 @@ export default function DisbursementThermalReceipt({ disbursement }) {
 
   return createPortal(
     <div id="thermal-receipt-root">
-      <div className="thermal-receipt ml-[1mm] w-[70mm] px-[2mm] py-2 font-mono text-[13px] font-normal leading-snug text-black bg-white">
+      <div className="thermal-receipt ml-[1mm] w-[68mm] px-[2mm] py-2 font-mono text-[13px] font-normal leading-snug text-black bg-white">
         <div className="text-center mb-2">
           <BusinessHeading />
           <p>{t("Disbursement Receipt")}</p>

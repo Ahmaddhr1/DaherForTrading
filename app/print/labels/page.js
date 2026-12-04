@@ -5,7 +5,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import axios from "axios";
 import JsBarcode from "jsbarcode";
-import { ArrowLeft, Printer, Loader2 } from "lucide-react";
+import { ArrowLeft, Printer, Loader2, Tag, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -78,6 +78,7 @@ function Labels() {
   const [language, setLanguage] = useState("tspl");
   const [invert, setInvert] = useState(false);
   const [perRow, setPerRow] = useState(1);
+  const [thermalPick, setThermalPick] = useState("76x32"); // the label size "Thermal Label" switches to
   const directPrint = useDirectPrint();
   useEffect(() => {
     const saved = readSaved();
@@ -98,6 +99,7 @@ function Labels() {
     try { localStorage.removeItem(SIZE_KEY); } catch {}
     setSize("auto"); setCustom({ w: 50, h: 30 }); setLanguage("tspl"); setInvert(false); setPerRow(1);
   };
+  useEffect(() => { if (!["auto", "a4", "a5", "letter"].includes(size)) setThermalPick(size); }, [size]);
   const preset = SIZES.find((x) => x.key === size) || SIZES[0];
   const SHEETS = { auto: "", a4: "A4 portrait", a5: "A5 portrait", letter: "letter portrait" };
   const thermal = !(size in SHEETS);
@@ -171,6 +173,17 @@ function Labels() {
           <p className="pb-1.5 text-xs text-gray-600" data-keep>
             {t("Paper")}: <b>{size === "auto" ? t("Printer default") : size === "custom" ? `${dim.w} × ${dim.h} mm` : preset.label ? t(preset.label) : `${dim.w} × ${dim.h} mm`}</b>
           </p>
+          {thermal ? (
+            <Button size="sm" variant="outline" data-keep-label onClick={() => setSize("auto")} className="flex items-center gap-1" title={t("Back to a normal page layout")}>
+              <FileText className="h-4 w-4" />
+              {t("Normal Page")}
+            </Button>
+          ) : (
+            <Button size="sm" variant="outline" data-keep-label onClick={() => setSize(thermalPick)} className="flex items-center gap-1" title={t("Print at the label size, or directly to a label printer")}>
+              <Tag className="h-4 w-4" />
+              {t("Thermal Label")}
+            </Button>
+          )}
           <Button size="sm" variant="outline" data-keep-label onClick={resetPrint} title={t("Back to the default: the print window decides the paper")}>
             {t("Reset")}
           </Button>

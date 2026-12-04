@@ -275,7 +275,7 @@ export default function ProductsPage() {
 
         {/* Stock value / potential profit summary - hidden in grid view to keep that layout focused on the products */}
         {isOwner && viewMode === "list" && (
-        <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
+        <div className="m-swipe grid grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
           <Card className="shadow-sm border-gray-200 dark:border-gray-800">
             <CardContent className="p-4 flex flex-col gap-1">
               <span className="flex items-center gap-1.5 text-xs font-medium text-gray-500 dark:text-gray-400">

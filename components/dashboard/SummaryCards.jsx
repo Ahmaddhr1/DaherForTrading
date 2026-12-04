@@ -51,7 +51,7 @@ const SummaryCards = ({ range = "all", startDate, endDate }) => {
         {[1, 2, 3].map((section) => (
           <div key={section}>
             <Skeleton className="h-4 w-32 mb-3" />
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="m-swipe grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {[1, 2, 3].map((item) => (
                 <Skeleton key={item} className="h-28 rounded-lg" />
               ))}
@@ -73,7 +73,7 @@ const SummaryCards = ({ range = "all", startDate, endDate }) => {
       {/* Sales & Orders */}
       <div>
         <SectionHeading>{t("Sales & Orders")}</SectionHeading>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="m-swipe grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           <DashboardCard
             icon={Package}
             title={t("Total Orders")}
@@ -101,7 +101,7 @@ const SummaryCards = ({ range = "all", startDate, endDate }) => {
       {/* Profit */}
       <div>
         <SectionHeading>{t("Profit")}</SectionHeading>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="m-swipe grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           <DashboardCard
             icon={TrendingUp}
             title={t("Real Profit")}
@@ -129,7 +129,7 @@ const SummaryCards = ({ range = "all", startDate, endDate }) => {
       {/* Cash Flow */}
       <div>
         <SectionHeading>{t("Cash Flow")}</SectionHeading>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="m-swipe grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           <DashboardCard
             icon={netRevenue < 0 ? TrendingDown : TrendingUp}
             title={t("Net Revenue")}

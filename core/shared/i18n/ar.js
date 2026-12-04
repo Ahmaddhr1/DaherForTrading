@@ -2095,6 +2095,7 @@ const AR = {
   "Afternoon (12 - 4)": "بعد الظهر (12 - 4)",
   "Evening (4 - 8)": "مساءً (4 - 8)",
   "Printer language": "لغة الطابعة",
+  "Receipt style (ESC/POS) - same as invoices": "نمط الإيصال (ESC/POS) - مثل الفواتير",
   "Labels come out inverted (black/white swapped)": "الملصقات تطلع معكوسة (أسود/أبيض)",
   "Print directly": "طباعة مباشرة",
   "Download the Invento Print Helper": "تحميل مساعد الطباعة من إنفنتو",

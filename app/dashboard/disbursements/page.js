@@ -188,7 +188,7 @@ export default function DisbursementsPage() {
       <div className="container mx-auto px-4">
         {/* Header */}
         <div className="mb-8">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <div className="p-2 bg-red-100 dark:bg-red-900/30 rounded-lg shrink-0">
                 <TrendingDown className="h-6 w-6 text-red-600" />

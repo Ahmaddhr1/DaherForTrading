@@ -47,6 +47,7 @@ const OWNER_ONLY_PATH_PREFIXES = [
   '/api/admin/create',
   '/api/settings/backup',
   '/api/settings/restore',
+  '/api/settings/wipe',
   '/dashboard/activity', // the activity log and each entry's detail page
   '/api/activity', // the raw activity log (performance is carved out below - see PERMISSION_GATED_PATHS)
 ]

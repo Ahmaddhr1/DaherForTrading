@@ -34,6 +34,7 @@ import { useIsOwner } from "@/core/platform/useIsOwner";
 import { useHasPermission } from "@/core/platform/useHasPermission";
 import { useModule } from "@/modules/ModulesProvider";
 import { useOptionLists } from "@/modules/ui/lists";
+import { openPrintPage } from "@/core/printing/openPrintPage";
 
 export default function ProductsPage() {
   const t = useT();
@@ -437,7 +438,7 @@ export default function ProductsPage() {
                     {t("Generate Barcodes")}
                   </Button>
                 )}
-                <Button size="sm" variant="outline" onClick={() => window.open(`/print/labels?ids=${selectedIds.join(",")}`, "_blank")}>
+                <Button size="sm" variant="outline" onClick={() => openPrintPage(`/print/labels?ids=${selectedIds.join(",")}`)}>
                   <ScanBarcode className="h-3.5 w-3.5 me-1" />
                   {t("Print Labels")}
                 </Button>

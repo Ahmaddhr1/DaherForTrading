@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { toast } from "@/core/shared/i18n/toast";
 import { useT } from "@/core/shared/i18n/LangProvider";
 import { useHasPermission } from "@/core/platform/useHasPermission";
+import { openPrintPage } from "@/core/printing/openPrintPage";
 
 const PAGE_SIZE = 30;
 
@@ -83,7 +84,7 @@ export default function BarcodeLabelsPage() {
     }
   };
 
-  const printLabels = () => window.open(`/print/labels?ids=${selectedIds.join(",")}`, "_blank");
+  const printLabels = () => openPrintPage(`/print/labels?ids=${selectedIds.join(",")}`);
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950 py-6 pb-40 lg:pb-6">

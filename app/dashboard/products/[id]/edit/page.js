@@ -26,6 +26,7 @@ import { PhotoGallery } from "@/modules/ui/PhotoGallery";
 import StockAdjustments from "../StockAdjustments";
 import { useHasPermission } from "@/core/platform/useHasPermission";
 import { shrinkImage } from "@/core/shared/shrinkImage";
+import { openPrintPage } from "@/core/printing/openPrintPage";
 
 const fetchProduct = async (id) => {
   const res = await axios.get(`/api/products/${id}`);
@@ -451,7 +452,7 @@ const EditProductPage = () => {
                           data-keep-label
                           className="flex items-center gap-2"
                           disabled={!product?.barcode || product.barcode !== form.barcode}
-                          onClick={() => window.open(`/print/labels?ids=${id}`, "_blank")}
+                          onClick={() => openPrintPage(`/print/labels?ids=${id}`)}
                         >
                           <Printer className="h-4 w-4" />
                           {t("Print Label")}

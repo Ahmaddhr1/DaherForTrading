@@ -22,6 +22,7 @@ import { useModule, useModules } from "@/modules/ModulesProvider";
 import { VariantChooser } from "@/modules/variants/ui/VariantChooser";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Modal } from "@/components/ui/modal";
+import { openPrintPage } from "@/core/printing/openPrintPage";
 
 
 let nextRowId = 1;
@@ -471,7 +472,7 @@ const NewPurchasePage = () => {
                 data-keep-label
                 className="flex items-center gap-1.5"
                 onClick={() => {
-                  window.open(`/print/labels?items=${received.map(([id, n]) => `${id}:${n}`).join(",")}`, "_blank");
+                  openPrintPage(`/print/labels?items=${received.map(([id, n]) => `${id}:${n}`).join(",")}`);
                   router.push(doneHref);
                 }}
               >

@@ -82,31 +82,31 @@ const OrdersPage = () => {
           </CardHeader>
           <CardContent>
             <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-6">
-              <TabsList className="grid grid-cols-2 sm:grid-cols-4 gap-1 w-full h-auto p-1">
+              <TabsList className="grid grid-cols-1 sm:grid-cols-4 gap-1 w-full h-auto p-1">
                 <TabsTrigger
                   value="all"
-                  className="flex flex-col sm:flex-row items-center justify-center gap-1 h-14 sm:h-9 px-1 text-xs sm:text-sm whitespace-normal sm:whitespace-nowrap"
+                  className="flex flex-row items-center justify-start sm:justify-center gap-2 h-11 sm:h-9 px-3 sm:px-1 text-xs sm:text-sm whitespace-normal sm:whitespace-nowrap"
                 >
                   <ListOrdered className="h-4 w-4" />
                   {t("All Orders")}
                 </TabsTrigger>
                 <TabsTrigger
                   value="today"
-                  className="flex flex-col sm:flex-row items-center justify-center gap-1 h-14 sm:h-9 px-1 text-xs sm:text-sm whitespace-normal sm:whitespace-nowrap"
+                  className="flex flex-row items-center justify-start sm:justify-center gap-2 h-11 sm:h-9 px-3 sm:px-1 text-xs sm:text-sm whitespace-normal sm:whitespace-nowrap"
                 >
                   <Package className="h-4 w-4" />
                   {t("Today's Orders")}
                 </TabsTrigger>
                 <TabsTrigger
                   value="pending"
-                  className="flex flex-col sm:flex-row items-center justify-center gap-1 h-14 sm:h-9 px-1 text-xs sm:text-sm whitespace-normal sm:whitespace-nowrap"
+                  className="flex flex-row items-center justify-start sm:justify-center gap-2 h-11 sm:h-9 px-3 sm:px-1 text-xs sm:text-sm whitespace-normal sm:whitespace-nowrap"
                 >
                   <Clock className="h-4 w-4" />
                   {t("Pending")}
                 </TabsTrigger>
                 <TabsTrigger
                   value="partially-paid"
-                  className="flex flex-col sm:flex-row items-center justify-center gap-1 h-14 sm:h-9 px-1 text-xs sm:text-sm whitespace-normal sm:whitespace-nowrap"
+                  className="flex flex-row items-center justify-start sm:justify-center gap-2 h-11 sm:h-9 px-3 sm:px-1 text-xs sm:text-sm whitespace-normal sm:whitespace-nowrap"
                 >
                   <DollarSign className="h-4 w-4" />
                   {t("Partially Paid")}

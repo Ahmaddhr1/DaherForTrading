@@ -162,7 +162,7 @@ export default function CompaniesPage() {
         </div>
 
         {/* Debt / spending / expected profit summary */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+        <div className="m-swipe grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
           <Card className="shadow-sm border-gray-200 dark:border-gray-800">
             <CardContent className="p-4 flex flex-col gap-1">
               <span className="flex items-center gap-1.5 text-xs font-medium text-gray-500 dark:text-gray-400">

@@ -31,7 +31,7 @@ const OrdersBreakdown = ({ range = "all", startDate, endDate }) => {
 
   if (isLoading) {
     return (
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="m-swipe grid grid-cols-1 md:grid-cols-3 gap-6">
         {[1, 2, 3].map((item) => (
           <Skeleton key={item} className="h-32 rounded-lg" />
         ))}
@@ -40,7 +40,7 @@ const OrdersBreakdown = ({ range = "all", startDate, endDate }) => {
   }
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+    <div className="m-swipe grid grid-cols-1 md:grid-cols-3 gap-6">
       <DashboardCard
         title={t("Paid Orders")}
         value={(ordersData.paidOrdersCount || 0).toLocaleString()}

@@ -342,3 +342,20 @@ html[dir="rtl"] .recharts-wrapper * {
 .m-panel button, [data-cards] tbody td[data-actions][data-open] button { display: flex !important; align-items: center; gap: 10px; width: 100% !important; min-height: 44px; justify-content: flex-start !important; padding: 10px 12px !important; background: transparent !important; border: 0 !important; box-shadow: none !important; color: inherit !important; font-size: 15px; border-radius: 9px; }
 .m-panel button:active, [data-cards] tbody td[data-actions][data-open] button:active { background: color-mix(in oklab, var(--foreground) 10%, transparent) !important; }
 .m-panel [class~="bg-destructive"], [data-cards] tbody td[data-actions][data-open] [class~="bg-destructive"] { color: #ef4444 !important; }
+
+/* Phones: a row of summary cards at the top of a page becomes one swipeable row
+   (instead of a tall stack or a 2x2 grid). Add the m-swipe class to the grid. */
+@media (max-width: 639.98px) {
+  .m-swipe {
+    display: flex !important;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    gap: 12px !important;
+    margin-inline: -4px;
+    padding: 4px 4px 10px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .m-swipe::-webkit-scrollbar { display: none; }
+  .m-swipe > * { flex: 0 0 78%; min-width: 0; scroll-snap-align: start; }
+}

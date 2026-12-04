@@ -75,7 +75,7 @@ function Labels() {
   const setCount = (id, n) => setCounts((c) => ({ ...c, [id]: Math.max(0, Math.min(500, parseInt(n, 10) || 0)) }));
   const [size, setSize] = useState("auto");
   const [custom, setCustom] = useState({ w: 50, h: 30 });
-  const [language, setLanguage] = useState("tspl");
+  const [language, setLanguage] = useState("escpos");
   const [invert, setInvert] = useState(false);
   const [perRow, setPerRow] = useState(1);
   const [thermalPick, setThermalPick] = useState("76x32"); // the label size "Thermal Label" switches to
@@ -84,13 +84,13 @@ function Labels() {
     const saved = readSaved();
     if (saved?.size) setSize(saved.size);
     if (saved?.custom) setCustom(saved.custom);
-    if (saved?.language) setLanguage(saved.language);
+    if (saved?.language && saved?.langV === 2) setLanguage(saved.language);
     if (saved?.invert) setInvert(true);
     if (saved?.perRow) setPerRow(saved.perRow);
   }, []);
   useEffect(() => {
     try {
-      localStorage.setItem(SIZE_KEY, JSON.stringify({ size, custom, language, invert, perRow }));
+      localStorage.setItem(SIZE_KEY, JSON.stringify({ langV: 2, size, custom, language, invert, perRow }));
     } catch {}
   }, [size, custom, language, invert, perRow]);
   // Forget every saved print setting (a label size picked once is remembered, and a forced

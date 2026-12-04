@@ -7,6 +7,7 @@ import { toCanvas } from "html-to-image";
 
 export const DOTS_PER_MM = 8; // 203 dpi
 export const LABEL_LANGUAGES = [
+  { key: "escpos", label: "Receipt style (ESC/POS) - same as invoices" },
   { key: "tspl", label: "TSPL (Xprinter, TSC, Gprinter...)" },
   { key: "zpl", label: "ZPL (Zebra)" },
 ];
@@ -85,14 +86,45 @@ export function zplLabel(canvas, { copies = 1, invert = false }) {
   );
 }
 
-export async function labelsToCommands(elements, { language = "tspl", widthMm, heightMm, copies = 1, invert = false }) {
+// ESC/POS raster ("GS v 0"), exactly like receipts: works on receipt printers
+// and "Generic / Text Only" queues that understand ESC/POS image data.
+export function escposLabel(canvas, { copies = 1 }) {
+  const MAX = 576; // 80mm printer, 203 dpi
+  let src = canvas;
+  if (canvas.width > MAX) {
+    src = document.createElement("canvas");
+    src.width = MAX;
+    src.height = Math.round((canvas.height * MAX) / canvas.width);
+    const x = src.getContext("2d", { willReadFrequently: true });
+    x.fillStyle = "#fff";
+    x.fillRect(0, 0, src.width, src.height);
+    x.drawImage(canvas, 0, 0, src.width, src.height);
+  }
+  const { bytes, bytesPerRow, height } = packBits(src, true);
+  const one = [new Uint8Array([0x1b, 0x61, 0x01])]; // centre
+  for (let y0 = 0; y0 < height; y0 += 128) {
+    const lines = Math.min(128, height - y0);
+    one.push(new Uint8Array([0x1d, 0x76, 0x30, 0x00, bytesPerRow & 0xff, bytesPerRow >> 8, lines & 0xff, lines >> 8]));
+    one.push(bytes.subarray(y0 * bytesPerRow, (y0 + lines) * bytesPerRow));
+  }
+  one.push(new Uint8Array([0x1b, 0x64, 0x02])); // feed 2 lines
+  const label = concat(one);
+  return concat(Array.from({ length: Math.max(1, copies) }, () => label));
+}
+
+export async function labelsToCommands(elements, { language = "escpos", widthMm, heightMm, copies = 1, invert = false }) {
   const parts = [];
   for (const el of elements) {
     // A label can carry its own count (data-copies), e.g. 3 of size S and 5 of M.
     const own = Number(el.dataset?.copies);
     const copiesHere = Number.isFinite(own) && own > 0 ? own : copies;
     const canvas = await labelCanvas(el, widthMm, heightMm);
+    if (language === "escpos") {
+      parts.push(escposLabel(canvas, { copies: copiesHere }));
+      continue;
+    }
     parts.push(language === "zpl" ? zplLabel(canvas, { copies: copiesHere, invert }) : tsplLabel(canvas, { widthMm, heightMm, copies: copiesHere, invert }));
   }
+  if (language === "escpos") return concat([new Uint8Array([0x1b, 0x40]), ...parts, new Uint8Array([0x1d, 0x56, 0x42, 0x00])]);
   return concat(parts);
 }

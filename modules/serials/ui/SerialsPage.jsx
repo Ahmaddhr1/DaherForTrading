@@ -50,7 +50,7 @@ export default function SerialsPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold">
+        <h1 className="flex items-center gap-2 text-xl sm:text-2xl font-bold">
           <ScanLine className="h-6 w-6" /> {t("Serials & Warranty")}
         </h1>
         <p className="text-sm text-gray-500 dark:text-gray-400">{t("Every unit by serial / IMEI: where it came from, who bought it, and how much warranty is left.")}</p>

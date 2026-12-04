@@ -135,7 +135,7 @@ export default function StyleDetail({ id }) {
             </div>
           )}
           <div>
-            <h1 className="text-2xl font-bold">{group.name}</h1>
+            <h1 className="text-xl sm:text-2xl font-bold">{group.name}</h1>
             <p className="text-sm text-gray-500">{t("{0} variants · {1} in stock", { 0: variants.length, 1: totalStock })}</p>
           </div>
         </div>

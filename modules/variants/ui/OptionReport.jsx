@@ -40,7 +40,7 @@ export default function OptionReport() {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold">
+        <h1 className="flex items-center gap-2 text-xl sm:text-2xl font-bold">
           <BarChart3 className="h-6 w-6" /> {t("Sizes report")}
         </h1>
         <p className="text-sm text-gray-500 dark:text-gray-400">{t("Which sizes and colors sell, and which sit on the shelf - across every style. Returns are subtracted.")}</p>

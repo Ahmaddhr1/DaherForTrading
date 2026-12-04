@@ -363,7 +363,7 @@ export default function EditOrderPage() {
               <PencilLine className="h-6 w-6 text-blue-600" />
             </div>
             <div>
-              <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">{isDraft ? t("Edit Draft") : t("Update Order")}</h1>
+              <h1 className="text-xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100">{isDraft ? t("Edit Draft") : t("Update Order")}</h1>
               <p className="text-gray-600 dark:text-gray-400">
                 {isDraft
                   ? t("Edit products, quantities, and prices, then save or finalize this draft")

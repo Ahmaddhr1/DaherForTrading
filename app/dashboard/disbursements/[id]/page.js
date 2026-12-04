@@ -96,7 +96,7 @@ export default function DisbursementDetailsPage() {
         <div className="mb-8">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-2">
             <div>
-              <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">{t("Disbursement Receipt")}</h1>
+              <h1 className="text-xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100">{t("Disbursement Receipt")}</h1>
               <p className="text-gray-600 dark:text-gray-400 mt-1">{t("Disbursement #")}{disbursement._id}</p>
             </div>
             <Badge className="px-3 py-1 text-sm font-medium self-start sm:self-auto bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-400">

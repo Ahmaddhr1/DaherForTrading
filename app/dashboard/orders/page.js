@@ -44,7 +44,7 @@ const OrdersPage = () => {
               <Package className="h-6 w-6 text-blue-600" />
             </div>
             <div>
-              <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">{t("Orders Management")}</h1>
+              <h1 className="text-xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100">{t("Orders Management")}</h1>
               <p className="text-gray-600 dark:text-gray-400">{t("View and manage all customer orders")}</p>
             </div>
           </div>

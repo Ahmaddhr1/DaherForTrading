@@ -137,7 +137,7 @@ export default function LoginPage() {
             <rect x="69" y="64" width="22" height="68" rx="6" fill="#F5F5F7" />
             <rect x="100" y="38" width="22" height="94" rx="6" fill="#E8A33D" />
           </svg>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{t("Invento")}</h1>
+          <h1 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-gray-100">{t("Invento")}</h1>
           <p className="text-gray-600 dark:text-gray-400 text-sm mt-1">{t("Sign in to manage your business")}</p>
         </div>
 

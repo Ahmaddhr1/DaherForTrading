@@ -141,7 +141,7 @@ const EditCompanyPage = () => {
                 <Building2 className="h-6 w-6 text-blue-600" />
               </div>
               <div className="min-w-0">
-                <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100 truncate">{data?.name || t("Company")}</h1>
+                <h1 className="text-xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100 truncate">{data?.name || t("Company")}</h1>
                 <p className="text-gray-600 dark:text-gray-400 text-sm sm:text-base truncate">{t("Supplier details and purchase history")}</p>
               </div>
             </div>

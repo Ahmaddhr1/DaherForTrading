@@ -95,7 +95,7 @@ export default function ProductViewPage() {
               <div className="p-2 bg-purple-100 dark:bg-purple-900/30 rounded-lg shrink-0"><Box className="h-6 w-6 text-purple-600" /></div>
             )}
             <div className="min-w-0">
-              <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100 truncate">{product.name}</h1>
+              <h1 className="text-xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100 truncate">{product.name}</h1>
               <p className="text-gray-600 dark:text-gray-400 text-sm">{categoryName || t("Product details")}</p>
             </div>
           </div>

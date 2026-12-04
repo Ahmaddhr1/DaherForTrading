@@ -133,7 +133,7 @@ export default function WebsiteSettings() {
     <div className="mx-auto max-w-5xl space-y-5 pb-24">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold">
+          <h1 className="flex items-center gap-2 text-xl sm:text-2xl font-bold">
             <Globe className="h-6 w-6" /> {t("Website")}
           </h1>
           <p className="text-sm text-gray-500 dark:text-gray-400">{t("Everything on your online store: what it looks like, which products show, sales, and how customers reach you.")}</p>

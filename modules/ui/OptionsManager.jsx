@@ -34,7 +34,7 @@ export default function OptionsManager() {
     <div className="mx-auto max-w-4xl space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold">
+          <h1 className="flex items-center gap-2 text-xl sm:text-2xl font-bold">
             <ListChecks className="h-6 w-6" /> {t("Product options")}
           </h1>
           <p className="text-sm text-gray-500 dark:text-gray-400">

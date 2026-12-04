@@ -234,7 +234,7 @@ export default function QuickSale() {
     <div className="mx-auto max-w-7xl space-y-4 pb-24 lg:pb-0">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold">
+          <h1 className="flex items-center gap-2 text-xl sm:text-2xl font-bold">
             <Zap className="h-6 w-6 text-amber-500" /> {t("Quick Sale")}
           </h1>
           <p className="text-sm text-gray-500 dark:text-gray-400">{t("Walk-in customer: no account needed, paid now.")}</p>

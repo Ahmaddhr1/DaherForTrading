@@ -86,7 +86,7 @@ function ClosingPage() {
               <Calculator className="h-6 w-6 text-indigo-600" />
             </div>
             <div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100">{t("Daily Closing")}</h1>
+              <h1 className="text-xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100">{t("Daily Closing")}</h1>
               <p className="text-gray-600 dark:text-gray-400 text-sm sm:text-base">{t("Money in and out for the day, and what should be in the drawer")}</p>
             </div>
           </div>

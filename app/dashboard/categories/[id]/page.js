@@ -191,7 +191,7 @@ const EditCategoryPage = () => {
                 <Edit className="h-6 w-6 text-blue-600" />
               </div>
               <div>
-                <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">{t("Edit Category")}</h1>
+                <h1 className="text-xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100">{t("Edit Category")}</h1>
                 <p className="text-gray-600 dark:text-gray-400">{t("Update category information and products")}</p>
               </div>
             </div>

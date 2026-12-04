@@ -122,7 +122,7 @@ export default function PurchaseDetailsPage() {
         <div className="mb-8">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-2">
             <div>
-              <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">{t("Purchase Receipt")}</h1>
+              <h1 className="text-xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100">{t("Purchase Receipt")}</h1>
               <p className="text-gray-600 dark:text-gray-400 mt-1">{t("Purchase #")}{purchase._id}</p>
             </div>
             <Badge className={`px-3 py-1 text-sm font-medium self-start sm:self-auto ${purchase.paid ? "bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-400" : "bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-400"}`}>

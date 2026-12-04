@@ -22,6 +22,7 @@ import { ProductModuleDetails } from "@/modules/ui/ProductModuleDetails";
 import { SerialsPanel } from "@/modules/serials/ui/SerialsPanel";
 import StockAdjustments from "./StockAdjustments";
 import ProductHistory from "./ProductHistory";
+import { openPrintPage } from "@/core/printing/openPrintPage";
 
 // Read-only product page. Editing lives at /dashboard/products/[id]/edit
 // (needs canEditProducts - see middleware.js). Cost and profit are shown
@@ -125,7 +126,7 @@ export default function ProductViewPage() {
                   {product.barcode ? (
                     <div className="flex flex-wrap items-center gap-3">
                       <span className="font-mono ltr-text">{product.barcode}</span>
-                      <Button size="sm" variant="outline" className="flex items-center gap-1.5" data-keep-label onClick={() => window.open(`/print/labels?ids=${id}`, "_blank")}>
+                      <Button size="sm" variant="outline" className="flex items-center gap-1.5" data-keep-label onClick={() => openPrintPage(`/print/labels?ids=${id}`)}>
                         <Printer className="h-3.5 w-3.5" />
                         {t("Print Label")}
                       </Button>

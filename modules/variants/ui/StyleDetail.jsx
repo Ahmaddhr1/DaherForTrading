@@ -21,6 +21,7 @@ import { useModules } from "@/modules/ModulesProvider";
 import { ProductModuleFields } from "@/modules/ui/ProductModuleFields";
 import { PhotoGallery } from "@/modules/ui/PhotoGallery";
 import { ChipPicker, Swatch, useOptionLists } from "@/modules/ui/lists";
+import { openPrintPage } from "@/core/printing/openPrintPage";
 
 const money = (n) => `$${Number(n || 0).toFixed(2)}`;
 const valuesOf = (p) => (p.extra?.variant?.options || []).map((o) => o.value);
@@ -98,7 +99,7 @@ export default function StyleDetail({ id }) {
   const totalStock = variants.reduce((n, v) => n + (v.quantity || 0), 0);
   const labelled = variants.filter((v) => v.barcode);
   // One label each by default; the labels page can switch to "as many as in stock".
-  const printLabels = (each) => window.open(`/print/labels?items=${labelled.map((v) => `${v._id}:${each === "stock" ? Math.max(0, v.quantity || 0) : 1}`).join(",")}`, "_blank");
+  const printLabels = (each) => openPrintPage(`/print/labels?items=${labelled.map((v) => `${v._id}:${each === "stock" ? Math.max(0, v.quantity || 0) : 1}`).join(",")}`);
   const cover = group.img?.[0] || Object.values(group.photosByValue || {})[0]?.[0];
 
   return (

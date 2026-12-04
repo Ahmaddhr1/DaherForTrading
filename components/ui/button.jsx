@@ -58,11 +58,11 @@ function Button({
   // tooltip and for screen readers.
   const label = props.title ?? textOf(props.children)
 
-  // A full-width button (w-full: "Create Draft Order", "Search Existing Customer"...)
-  // has plenty of room, so it keeps its text on phones instead of shrinking to an
-  // icon. Every other button behaves as before (icon-only below the sm breakpoint
-  // unless it has data-keep-label).
-  const keepLabel = typeof className === "string" && /(^|\s)w-full(\s|$)/.test(className) ? "" : undefined
+  // Buttons keep their text on phones. (The old rule shrank every icon button to
+  // just its icon below the sm breakpoint, which hid names that had room to show.)
+  // A button can still opt in to icon-only on phones with the icon-only-mobile
+  // class; header buttons that hide their label with "hidden sm:inline" are unchanged.
+  const keepLabel = typeof className === "string" && /(^|\s)icon-only-mobile(\s|$)/.test(className) ? undefined : ""
 
   return (
     (<Comp

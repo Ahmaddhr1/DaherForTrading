@@ -68,7 +68,7 @@ const CategoriesPage = () => {
 
         {/* Page Header */}
         <div className="mb-8">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg shrink-0">
                 <Grid3X3 className="h-6 w-6 text-blue-600" />
@@ -83,7 +83,7 @@ const CategoriesPage = () => {
               <Link href="/dashboard/categories/add">
                 <Button className="flex items-center gap-2 shrink-0">
                   <Plus className="h-4 w-4" />
-                  <span>{t("Add Category")}</span>
+                  <span className="hidden sm:inline">{t("Add Category")}</span>
                 </Button>
               </Link>
             )}

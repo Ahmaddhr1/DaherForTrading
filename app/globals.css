@@ -206,7 +206,7 @@ html[dir="rtl"] .recharts-wrapper * {
 }
 
 /* Icon-only buttons on phones: a SMALL button (size sm / icon) that has an icon
-   shows just the icon below the sm breakpoint; normal-size buttons keep their
+   shows just the icon below the sm breakpoint; full-width buttons keep their
    text (components/ui/button.jsx sets data-keep-label on them). The label is kept (shrunk to nothing /
    visually hidden) so screen readers still announce it, and Button sets it
    as the tooltip. Buttons in dialogs keep their labels, and any button can

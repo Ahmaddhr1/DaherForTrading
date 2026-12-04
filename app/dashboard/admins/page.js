@@ -228,7 +228,7 @@ export default function AdminsPage() {
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950 py-6">
       <div className="container mx-auto px-4">
-        <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
+        <div className="mb-8 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg shrink-0">
               <Users className="h-6 w-6 text-blue-600" />
@@ -252,7 +252,7 @@ export default function AdminsPage() {
               className="flex items-center gap-2"
             >
               <Plus className="h-4 w-4" />
-              <span>{t("Add Admin")}</span>
+              <span className="hidden sm:inline">{t("Add Admin")}</span>
             </Button>
           </div>
         </div>

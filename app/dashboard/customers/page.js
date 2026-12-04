@@ -152,7 +152,7 @@ export default function CustomersPage() {
 
         {/* Page Header */}
         <div className="mb-8">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
                 <Users className="h-6 w-6 text-blue-600" />
@@ -167,7 +167,7 @@ export default function CustomersPage() {
               <Link href="/dashboard/customers/create">
                 <Button className="flex items-center gap-2">
                   <Plus className="h-4 w-4" />
-                  <span>{t("Add Customer")}</span>
+                  <span className="hidden sm:inline">{t("Add Customer")}</span>
                 </Button>
               </Link>
             )}

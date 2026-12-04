@@ -188,7 +188,7 @@ export default function DisbursementsPage() {
       <div className="container mx-auto px-4">
         {/* Header */}
         <div className="mb-8">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <div className="p-2 bg-red-100 dark:bg-red-900/30 rounded-lg shrink-0">
                 <TrendingDown className="h-6 w-6 text-red-600" />
@@ -209,7 +209,7 @@ export default function DisbursementsPage() {
                 </Link>
                 <Button onClick={() => setIsModalOpen(true)} className="bg-red-600 hover:bg-red-700 flex items-center gap-2">
                   <Plus className="h-4 w-4" />
-                  <span>{t("Add Disbursement")}</span>
+                  <span className="hidden sm:inline">{t("Add Disbursement")}</span>
                 </Button>
               </div>
             )}

@@ -158,7 +158,7 @@ const EditCompanyPage = () => {
                 <Link href={`/dashboard/companies/${id}/addpurchase`} className="flex-1 sm:flex-none">
                   <Button className="flex items-center gap-2 w-full sm:w-auto justify-center">
                     <Plus className="h-4 w-4" />
-                    <span>{t("New Purchase")}</span>
+                    <span className="hidden sm:inline">{t("New Purchase")}</span>
                   </Button>
                 </Link>
               )}

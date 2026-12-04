@@ -25,6 +25,7 @@ const SIZES = [
   { key: "a4", label: "A4 sheet (3 per row)" },
   { key: "a5", label: "A5 sheet (3 per row)" },
   { key: "letter", label: "Letter sheet (3 per row)" },
+  { key: "76x32", w: 76, h: 32 },
   { key: "40x30", w: 40, h: 30 },
   { key: "50x30", w: 50, h: 30 },
   { key: "50x25", w: 50, h: 25 },
@@ -118,6 +119,13 @@ function Labels() {
     };
   }, [thermal, size, dim.w, dim.h]);
 
+  // Text and barcode scale with the label, so a bigger label gets bigger print.
+  const MM = 96 / 25.4;
+  const nameFs = Math.max(7, Math.min(13, dim.h * 0.3));
+  const priceFs = Math.max(9, Math.min(18, dim.h * 0.42));
+  const barHeight = Math.round(dim.h * 1.7);
+  const barText = Math.round(Math.max(10, Math.min(16, dim.h * 0.42)));
+  const barWidth = (code) => Math.max(0.9, Math.min(3, ((dim.w - 4) * MM) / (11 * (String(code).length + 2) + 13)));
   const withCode = products.filter((p) => p.barcode);
   const missing = products.filter((p) => !p.barcode);
   const labels = withCode.flatMap((p) => Array.from({ length: countOf(p._id) }, (_, i) => ({ p, key: `${p._id}-${i}` })));
@@ -247,12 +255,12 @@ function Labels() {
                 className="thermal-label flex flex-col items-center justify-center overflow-hidden border border-dashed border-gray-300 bg-white text-center print:border-0"
                 style={{ width: `${dim.w}mm`, height: `${dim.h}mm`, padding: "1.5mm", breakAfter: "page", pageBreakAfter: "always" }}
               >
-                <p className="w-full truncate font-semibold leading-tight" style={{ fontSize: dim.h < 28 ? "7pt" : "8pt" }}>{p.name}</p>
-                <p className="font-bold leading-tight" style={{ fontSize: dim.h < 28 ? "8pt" : "10pt" }}>
-                  {oldPrice(p) && <span className="me-1 font-normal line-through" style={{ fontSize: "0.8em" }}>${oldPrice(p).toFixed(2)}</span>}
+                <p className="w-full truncate font-bold leading-tight" style={{ fontSize: `${nameFs}pt` }}>{p.name}</p>
+                <p className="font-bold leading-tight" style={{ fontSize: `${priceFs}pt` }}>
+                  {oldPrice(p) && <span className="me-1 font-normal line-through" style={{ fontSize: "0.75em" }}>${oldPrice(p).toFixed(2)}</span>}
                   ${Number(p.price || 0).toFixed(2)}
                 </p>
-                <BarcodeSvg code={p.barcode} height={Math.max(18, Math.round(dim.h * 1.15))} fontSize={dim.h < 28 ? 9 : 11} width={dim.w < 45 ? 1.2 : 1.5} className="max-h-full max-w-full" />
+                <BarcodeSvg code={p.barcode} height={barHeight} fontSize={barText} width={barWidth(p.barcode)} className="max-h-full max-w-full" />
               </div>
             ))}
           </div>

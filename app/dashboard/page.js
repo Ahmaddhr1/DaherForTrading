@@ -17,6 +17,7 @@ import TopCustomers from "@/components/dashboard/TopCustomers";
 import DashboardFilters from "@/components/dashboard/DashboardFilters";
 import SalesTrendsChart from "@/components/dashboard/SalesTrendsChart";
 import RealProfitChart from "@/components/dashboard/RealProfitChart";
+import OverviewCharts from "@/components/dashboard/OverviewCharts";
 import TopPartiesChart from "@/components/dashboard/TopPartiesChart";
 import { Users, Building2 } from "lucide-react";
 import { getTodayDateString, localDayStartISO, localDayEndISO } from "@/core/shared/dateUtils";
@@ -62,6 +63,9 @@ export default function DashboardPage() {
           startDate={rangeStart}
           endDate={rangeEnd}
         />
+
+        {/* Overview: trend area, order status donut, margin gauge, top products */}
+        <OverviewCharts range={filters.range} startDate={rangeStart} endDate={rangeEnd} />
 
         {/* Low Stock Alerts */}
         <LowStockAlerts />

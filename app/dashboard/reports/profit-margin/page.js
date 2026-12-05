@@ -9,11 +9,13 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
+import RangeFilter, { useRange } from "@/components/dashboard/RangeFilter";
+import { BarChart } from "@/components/ui/charts/bar-chart";
+import { PieChart } from "@/components/ui/charts/pie-chart";
 import { LineChart } from "@/components/ui/charts/line-chart";
 import { AvailableChartColors } from "@/components/ui/charts/chart-utils";
 import { TrendingUp, Percent } from "lucide-react";
 
-const MONTH_OPTIONS = [3, 6, 12];
 const TOP_CATEGORY_LIMIT = AvailableChartColors.length;
 
 function formatMonth(monthKey) {
@@ -29,12 +31,13 @@ const percentFormatter = (value) => `${value.toFixed(1)}%`;
 
 export default function ProfitMarginPage() {
   const t = useT();
-  const [months, setMonths] = useState(6);
+  const range = useRange(6);
+  const [metric, setMetric] = useState("margin");
   const queryClient = useQueryClient();
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ["profit-margin-report", months],
-    queryFn: async () => (await axios.get("/api/reports/profit-margin", { params: { months } })).data,
+    queryKey: ["profit-margin-report", range.params],
+    queryFn: async () => (await axios.get("/api/reports/profit-margin", { params: range.params })).data,
   });
 
   const byCategory = data?.byCategory || [];
@@ -48,6 +51,9 @@ export default function ProfitMarginPage() {
     [byCategory]
   );
 
+  const shareData = byCategory.filter((c) => c.profit > 0).slice(0, 8).map((c) => ({ name: c.categoryName, value: Math.round(c.profit) }));
+  const topProductData = byProduct.slice(0, 7).map((p) => ({ name: p.productName, [t("Profit")]: Math.round(p.profit) }));
+
   const chartData = useMemo(() => {
     const rowsByMonth = new Map();
     for (const entry of byCategoryOverTime) {
@@ -55,10 +61,11 @@ export default function ProfitMarginPage() {
       if (!rowsByMonth.has(entry.month)) {
         rowsByMonth.set(entry.month, { month: entry.month, label: formatMonth(entry.month) });
       }
-      rowsByMonth.get(entry.month)[entry.categoryName] = Math.round(entry.marginPercent * 10) / 10;
+      rowsByMonth.get(entry.month)[entry.categoryName] =
+        metric === "margin" ? Math.round(entry.marginPercent * 10) / 10 : Math.round(entry.profit);
     }
     return Array.from(rowsByMonth.values()).sort((a, b) => a.month.localeCompare(b.month));
-  }, [byCategoryOverTime, topCategoryNames]);
+  }, [byCategoryOverTime, topCategoryNames, metric]);
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950 py-6">
@@ -77,13 +84,7 @@ export default function ProfitMarginPage() {
               </p>
             </div>
           </div>
-          <div className="flex gap-2">
-            {MONTH_OPTIONS.map((m) => (
-              <Button key={m} size="sm" variant={months === m ? "default" : "outline"} onClick={() => setMonths(m)}>
-                {t("Last")} {m}{t("mo")}
-              </Button>
-            ))}
-          </div>
+          <RangeFilter range={range} />
         </div>
 
         {error && (
@@ -105,8 +106,13 @@ export default function ProfitMarginPage() {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-lg font-medium">
                   <Percent className="h-5 w-5 text-emerald-600" />
-                  {t("Margin % by Category")}
+                  {metric === "margin" ? t("Margin % by Category") : t("Profit by Category")}
                 </CardTitle>
+                <div className="inline-flex rounded-lg border p-0.5 text-sm w-fit mt-2">
+                  {[["margin", "Margin %"], ["profit", "Profit $"]].map(([v, l]) => (
+                    <button key={v} type="button" onClick={() => setMetric(v)} className={`px-3 py-1 rounded-md transition-colors ${metric === v ? "bg-primary text-white" : "hover:bg-muted"}`}>{t(l)}</button>
+                  ))}
+                </div>
               </CardHeader>
               <CardContent>
                 {isLoading ? (
@@ -121,12 +127,35 @@ export default function ProfitMarginPage() {
                     index="label"
                     categories={topCategoryNames}
                     colors={AvailableChartColors.slice(0, topCategoryNames.length)}
-                    valueFormatter={percentFormatter}
+                    valueFormatter={metric === "margin" ? percentFormatter : currencyFormatter}
                     className="h-72"
                   />
                 )}
               </CardContent>
             </Card>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+              <Card className="shadow-sm border-gray-200 dark:border-gray-800">
+                <CardHeader><CardTitle className="text-lg font-medium">{t("Profit share by category")}</CardTitle></CardHeader>
+                <CardContent>
+                  {isLoading ? <Skeleton className="h-72 rounded-lg" /> : shareData.length === 0 ? (
+                    <p className="text-gray-500 dark:text-gray-400 text-center py-10">{t("No data yet")}</p>
+                  ) : (
+                    <PieChart donut data={shareData} colors={AvailableChartColors} valueFormatter={currencyFormatter} centerValue={currencyFormatter(shareData.reduce((a, b) => a + b.value, 0))} centerLabel={t("Profit")} className="h-72" />
+                  )}
+                </CardContent>
+              </Card>
+              <Card className="shadow-sm border-gray-200 dark:border-gray-800">
+                <CardHeader><CardTitle className="text-lg font-medium">{t("Top Products by Profit")}</CardTitle></CardHeader>
+                <CardContent>
+                  {isLoading ? <Skeleton className="h-72 rounded-lg" /> : topProductData.length === 0 ? (
+                    <p className="text-gray-500 dark:text-gray-400 text-center py-10">{t("No data yet")}</p>
+                  ) : (
+                    <BarChart layout="vertical" data={topProductData} index="name" categories={[t("Profit")]} colors={["emerald"]} valueFormatter={currencyFormatter} showLegend={false} yAxisWidth={130} barCategoryGap="25%" className="h-72" />
+                  )}
+                </CardContent>
+              </Card>
+            </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <Card className="shadow-sm border-gray-200 dark:border-gray-800 overflow-hidden">
@@ -171,7 +200,7 @@ export default function ProfitMarginPage() {
 
               <Card className="shadow-sm border-gray-200 dark:border-gray-800 overflow-hidden">
                 <CardHeader>
-                  <CardTitle className="text-lg font-medium">{t("Top Products by Profit")}</CardTitle>
+                  <CardTitle className="text-lg font-medium">{t("By Product")}</CardTitle>
                 </CardHeader>
                 <CardContent className="p-0">
                   {isLoading ? (

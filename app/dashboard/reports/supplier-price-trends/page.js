@@ -11,6 +11,7 @@ import { ProductSelect, useProductsByIds } from "@/components/ui/product-select"
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
+import RangeFilter, { useRange } from "@/components/dashboard/RangeFilter";
 import { LineChart } from "@/components/ui/charts/line-chart";
 import { AvailableChartColors } from "@/components/ui/charts/chart-utils";
 import { TrendingUp, ArrowUp, ArrowDown, Minus, Package } from "lucide-react";
@@ -20,13 +21,14 @@ const currencyFormatter = (value) => `$${value.toFixed(2)}`;
 export default function SupplierPriceTrendsPage() {
   const t = useT();
   const [productId, setProductId] = useState("");
+  const range = useRange(12);
 
   // The product picker searches the server as you type.
   const picked = useProductsByIds(productId ? [productId] : []);
 
   const { data, isLoading: trendLoading } = useQuery({
-    queryKey: ["supplier-price-trends", productId],
-    queryFn: async () => (await axios.get("/api/reports/supplier-price-trends", { params: { productId } })).data,
+    queryKey: ["supplier-price-trends", productId, range.custom, range.startDate, range.endDate],
+    queryFn: async () => (await axios.get("/api/reports/supplier-price-trends", { params: { productId, ...(range.custom ? range.params : {}) } })).data,
     enabled: !!productId,
   });
 
@@ -68,7 +70,8 @@ export default function SupplierPriceTrendsPage() {
         </div>
 
         <Card className="mb-6 shadow-sm border-gray-200 dark:border-gray-800">
-          <CardContent className="p-4">
+          <CardContent className="p-4 space-y-3">
+            <RangeFilter range={range} showPresets={false} />
             <ProductSelect
               value={productId}
               selected={picked.get(productId)}

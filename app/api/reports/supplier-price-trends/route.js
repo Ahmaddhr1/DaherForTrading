@@ -13,7 +13,10 @@ export async function GET(req) {
       return NextResponse.json({ companies: [] }, { status: 200 });
     }
 
-    const report = await getSupplierPriceTrend(productId);
+    const report = await getSupplierPriceTrend(productId, {
+      startDate: searchParams.get("startDate") || undefined,
+      endDate: searchParams.get("endDate") || undefined,
+    });
     return NextResponse.json(report, { status: 200 });
   } catch (error) {
     return NextResponse.json(

@@ -7,7 +7,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ProductSelect, useProductsByIds } from "@/components/ui/product-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import RangeFilter, { useRange } from "@/components/dashboard/RangeFilter";
 import { BarChart } from "@/components/ui/charts/bar-chart";
@@ -29,15 +29,47 @@ function formatMonth(monthKey) {
 const currencyFormatter = (value) => `$${value.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
 const percentFormatter = (value) => `${value.toFixed(1)}%`;
 
+// One compact row per item: name (+ category) on the left, profit and
+// margin on the right, revenue underneath. Reads well on a phone.
+function MarginList({ rows }) {
+  const t = useT();
+  return (
+    <ul className="divide-y divide-gray-100 dark:divide-gray-800">
+      {rows.map((r) => (
+        <li key={r.key} className="py-3 flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="font-medium text-gray-900 dark:text-gray-100 truncate">{r.name}</div>
+            {r.sub && <div className="text-xs text-gray-500 dark:text-gray-400 truncate">{r.sub}</div>}
+            <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{t("Revenue")} {currencyFormatter(r.revenue)}</div>
+          </div>
+          <div className="text-end shrink-0">
+            <div className={`font-semibold ${r.profit >= 0 ? "text-green-600" : "text-red-600"}`}>{currencyFormatter(r.profit)}</div>
+            <div className="text-xs text-gray-500 dark:text-gray-400">{percentFormatter(r.marginPercent)} {t("Margin").toLowerCase()}</div>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export default function ProfitMarginPage() {
   const t = useT();
   const range = useRange(6);
   const [metric, setMetric] = useState("margin");
+  const [categoryKey, setCategoryKey] = useState("");
+  const [productId, setProductId] = useState("");
+  const picked = useProductsByIds(productId ? [productId] : []);
+  const [showAllProducts, setShowAllProducts] = useState(false);
+  const { data: categoryList = [] } = useQuery({
+    queryKey: ["categories"],
+    queryFn: async () => (await axios.get("/api/categories", { params: { all: true } })).data,
+  });
   const queryClient = useQueryClient();
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ["profit-margin-report", range.params],
-    queryFn: async () => (await axios.get("/api/reports/profit-margin", { params: range.params })).data,
+    queryKey: ["profit-margin-report", range.params, categoryKey, productId],
+    queryFn: async () =>
+      (await axios.get("/api/reports/profit-margin", { params: { ...range.params, category: categoryKey || undefined, product: productId || undefined } })).data,
   });
 
   const byCategory = data?.byCategory || [];
@@ -86,6 +118,30 @@ export default function ProfitMarginPage() {
           </div>
           <RangeFilter range={range} />
         </div>
+
+        <Card className="mb-6 shadow-sm border-gray-200 dark:border-gray-800">
+          <CardContent className="p-4 grid grid-cols-1 md:grid-cols-2 gap-3">
+            <select
+              value={categoryKey}
+              onChange={(e) => setCategoryKey(e.target.value)}
+              className="border rounded-md text-sm px-3 py-2 bg-background focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="">{t("All categories")}</option>
+              {(Array.isArray(categoryList) ? categoryList : categoryList.categories || []).map((c) => (
+                <option key={c._id} value={c._id}>{c.name}</option>
+              ))}
+            </select>
+            <ProductSelect
+              value={productId}
+              selected={picked.get(productId)}
+              load={picked.load}
+              onSelect={(p) => { picked.add(p); setProductId(p._id); }}
+              onClear={() => setProductId("")}
+              placeholder={t("All products - search to filter")}
+              renderMeta={(p) => [p.barcode, `${t("stock")} ${p.quantity ?? 0}`].filter(Boolean).join(" · ")}
+            />
+          </CardContent>
+        </Card>
 
         {error && (
           <div className="text-center py-12 text-red-600">
@@ -158,85 +214,30 @@ export default function ProfitMarginPage() {
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <Card className="shadow-sm border-gray-200 dark:border-gray-800 overflow-hidden">
-                <CardHeader>
-                  <CardTitle className="text-lg font-medium">{t("By Category")}</CardTitle>
-                </CardHeader>
-                <CardContent className="p-0">
-                  {isLoading ? (
-                    <div className="p-4"><Skeleton className="h-48 rounded-lg" /></div>
-                  ) : byCategory.length === 0 ? (
+              <Card className="shadow-sm border-gray-200 dark:border-gray-800">
+                <CardHeader><CardTitle className="text-lg font-medium">{t("By Category")}</CardTitle></CardHeader>
+                <CardContent className="pt-0">
+                  {isLoading ? <Skeleton className="h-48 rounded-lg" /> : byCategory.length === 0 ? (
                     <p className="text-gray-500 dark:text-gray-400 text-center py-8">{t("No data yet")}</p>
                   ) : (
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>{t("Category")}</TableHead>
-                          <TableHead className="text-end">{t("Revenue")}</TableHead>
-                          <TableHead className="text-end">{t("Profit")}</TableHead>
-                          <TableHead className="text-end">{t("Margin")}</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {byCategory.map((row) => (
-                          <TableRow key={row.categoryKey}>
-                            <TableCell className="font-medium text-gray-900 dark:text-gray-100">
-                              {row.categoryName}
-                            </TableCell>
-                            <TableCell className="text-end">{currencyFormatter(row.revenue)}</TableCell>
-                            <TableCell className={`text-end ${row.profit >= 0 ? "text-green-600" : "text-red-600"}`}>
-                              {currencyFormatter(row.profit)}
-                            </TableCell>
-                            <TableCell className="text-end text-gray-600 dark:text-gray-400">
-                              {percentFormatter(row.marginPercent)}
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
+                    <MarginList rows={byCategory.map((r) => ({ key: r.categoryKey, name: r.categoryName, ...r }))} />
                   )}
                 </CardContent>
               </Card>
-
-              <Card className="shadow-sm border-gray-200 dark:border-gray-800 overflow-hidden">
-                <CardHeader>
-                  <CardTitle className="text-lg font-medium">{t("By Product")}</CardTitle>
-                </CardHeader>
-                <CardContent className="p-0">
-                  {isLoading ? (
-                    <div className="p-4"><Skeleton className="h-48 rounded-lg" /></div>
-                  ) : byProduct.length === 0 ? (
+              <Card className="shadow-sm border-gray-200 dark:border-gray-800">
+                <CardHeader><CardTitle className="text-lg font-medium">{t("By Product")}</CardTitle></CardHeader>
+                <CardContent className="pt-0">
+                  {isLoading ? <Skeleton className="h-48 rounded-lg" /> : byProduct.length === 0 ? (
                     <p className="text-gray-500 dark:text-gray-400 text-center py-8">{t("No data yet")}</p>
                   ) : (
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>{t("Product")}</TableHead>
-                          <TableHead className="text-end">{t("Revenue")}</TableHead>
-                          <TableHead className="text-end">{t("Profit")}</TableHead>
-                          <TableHead className="text-end">{t("Margin")}</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {byProduct.slice(0, 20).map((row) => (
-                          <TableRow key={row.productKey}>
-                            <TableCell>
-                              <div className="font-medium text-gray-900 dark:text-gray-100 truncate max-w-[160px]">
-                                {row.productName}
-                              </div>
-                              <div className="text-xs text-gray-500 dark:text-gray-400">{row.categoryName}</div>
-                            </TableCell>
-                            <TableCell className="text-end">{currencyFormatter(row.revenue)}</TableCell>
-                            <TableCell className={`text-end ${row.profit >= 0 ? "text-green-600" : "text-red-600"}`}>
-                              {currencyFormatter(row.profit)}
-                            </TableCell>
-                            <TableCell className="text-end text-gray-600 dark:text-gray-400">
-                              {percentFormatter(row.marginPercent)}
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
+                    <>
+                      <MarginList rows={(showAllProducts ? byProduct : byProduct.slice(0, 10)).map((r) => ({ key: r.productKey, name: r.productName, sub: r.categoryName, ...r }))} />
+                      {byProduct.length > 10 && (
+                        <button type="button" onClick={() => setShowAllProducts((v) => !v)} className="mt-3 w-full text-sm py-2 rounded-md border hover:bg-muted">
+                          {showAllProducts ? t("Show less") : `${t("Show all")} (${byProduct.length})`}
+                        </button>
+                      )}
+                    </>
                   )}
                 </CardContent>
               </Card>

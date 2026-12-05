@@ -13,6 +13,8 @@ export async function GET(req) {
       months,
       startDate: searchParams.get("startDate") || undefined,
       endDate: searchParams.get("endDate") || undefined,
+      categoryKey: searchParams.get("category") || undefined,
+      productKey: searchParams.get("product") || undefined,
     });
     return NextResponse.json(report, { status: 200 });
   } catch (error) {

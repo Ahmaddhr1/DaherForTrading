@@ -1,5 +1,5 @@
 "use client";
-// shadcn line chart (Recharts + ChartContainer). Same props as the old Tremor one.
+// shadcn line chart (Recharts + ChartContainer).
 import React from "react";
 import { CartesianGrid, Line, LineChart as RLineChart, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartTooltip, ChartLegend } from "../chart";

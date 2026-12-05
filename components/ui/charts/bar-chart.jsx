@@ -1,5 +1,5 @@
 "use client";
-// shadcn bar chart (Recharts + ChartContainer). Same props as the old Tremor one.
+// shadcn bar chart (Recharts + ChartContainer).
 import React from "react";
 import { Bar, BarChart as RBarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartTooltip, ChartLegend } from "../chart";

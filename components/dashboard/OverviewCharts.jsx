@@ -1,54 +1,32 @@
 "use client";
-import React, { useState } from "react";
+import React from "react";
 import { useQuery } from "@tanstack/react-query";
 import axios from "axios";
-import { dateLocale } from "@/core/shared/i18n";
 import { useT } from "@/core/shared/i18n/LangProvider";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { AreaChart } from "@/components/ui/charts/area-chart";
+import PerformanceChart from "./PerformanceChart";
 import { BarChart } from "@/components/ui/charts/bar-chart";
 import { PieChart } from "@/components/ui/charts/pie-chart";
 import { RadialChart } from "@/components/ui/charts/radial-chart";
 
 const money = (v) => `$${Number(v || 0).toLocaleString()}`;
 
-function periodLabel(period, g) {
-  if (g === "year") return period;
-  if (g === "month") {
-    const [y, m] = period.split("-");
-    return new Date(Number(y), Number(m) - 1, 1).toLocaleDateString(dateLocale() || "en-US", { month: "short", year: "2-digit" });
-  }
-  return new Date(period).toLocaleDateString(dateLocale() || "en-US", { month: "short", day: "numeric" });
-}
-
 const Sub = ({ children }) => <p className="text-sm text-muted-foreground mt-1">{children}</p>;
 
 export default function OverviewCharts({ range, startDate, endDate }) {
   const t = useT();
-  const [g, setG] = useState("month");
 
-  const trendsQ = useQuery({
-    queryKey: ["ov-trends", g],
-    queryFn: async () => (await axios.get("/api/dashboard/trends", { params: { granularity: g, limit: 12 } })).data,
-  });
   const profitQ = useQuery({
     queryKey: ["dashboard-summary", range, startDate, endDate],
     queryFn: async () =>
       (await axios.get("/api/dashboard/profit", { params: { range, startDate: startDate || undefined, endDate: endDate || undefined } })).data,
   });
   const topQ = useQuery({
-    queryKey: ["ov-top-products"],
-    queryFn: async () => (await axios.get("/api/dashboard/top-products", { params: { limit: 6, sort: "profit" } })).data,
+    queryKey: ["ov-top-products", range, startDate, endDate],
+    queryFn: async () =>
+      (await axios.get("/api/dashboard/top-products", { params: { limit: 6, sort: "profit", range, startDate: startDate || undefined, endDate: endDate || undefined } })).data,
   });
-
-  const sales = t("Sales");
-  const purchases = t("Purchases");
-  const trends = (trendsQ.data?.trends || []).map((r) => ({
-    label: periodLabel(r.period, g),
-    [sales]: r.salesTotal,
-    [purchases]: r.purchasesTotal,
-  }));
 
   const s = profitQ.data?.data?.selected || {};
   const statuses = [
@@ -67,30 +45,7 @@ export default function OverviewCharts({ range, startDate, endDate }) {
 
   return (
     <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 mb-8">
-      <Card className="xl:col-span-2 shadow-sm">
-        <CardHeader className="flex flex-row items-start justify-between gap-3 flex-wrap">
-          <div>
-            <CardTitle className="text-lg font-medium">{t("Sales vs Purchases")}</CardTitle>
-            <Sub>{t("Last 12 periods")}</Sub>
-          </div>
-          <div className="inline-flex rounded-lg border p-0.5 text-sm">
-            {[["day", "Daily"], ["month", "Monthly"], ["year", "Yearly"]].map(([v, l]) => (
-              <button
-                key={v}
-                onClick={() => setG(v)}
-                className={`px-3 py-1 rounded-md transition-colors ${g === v ? "bg-primary text-white" : "hover:bg-muted"}`}
-              >
-                {t(l)}
-              </button>
-            ))}
-          </div>
-        </CardHeader>
-        <CardContent>
-          {trendsQ.isLoading ? sk("h-72") : (
-            <AreaChart data={trends} index="label" categories={[sales, purchases]} colors={["blue", "amber"]} valueFormatter={money} className="h-72" />
-          )}
-        </CardContent>
-      </Card>
+      <PerformanceChart className="xl:col-span-3" />
 
       <Card className="shadow-sm">
         <CardHeader>
@@ -139,7 +94,7 @@ export default function OverviewCharts({ range, startDate, endDate }) {
       <Card className="xl:col-span-2 shadow-sm">
         <CardHeader>
           <CardTitle className="text-lg font-medium">{t("Most profitable products")}</CardTitle>
-          <Sub>{t("Top 6 by total profit")}</Sub>
+          <Sub>{t("Top 6 by profit in the selected range")}</Sub>
         </CardHeader>
         <CardContent>
           {topQ.isLoading ? sk("h-64") : top.length === 0 ? (

@@ -5,8 +5,14 @@ import Purchase from "@/core/suppliers/models/Purchase";
 // same item. Each purchase is a data point (not bucketed by month) since
 // purchases for any one product/company pair are usually infrequent enough
 // that every data point is worth showing on the chart.
-export async function getSupplierPriceTrend(productId) {
-  const purchases = await Purchase.find({ product: productId })
+export async function getSupplierPriceTrend(productId, { startDate, endDate } = {}) {
+  const query = { product: productId };
+  if (startDate || endDate) {
+    query.createdAt = {};
+    if (startDate) query.createdAt.$gte = new Date(startDate);
+    if (endDate) query.createdAt.$lte = new Date(endDate);
+  }
+  const purchases = await Purchase.find(query)
     .select("company unitPrice createdAt")
     .populate({ path: "company", select: "name" })
     .sort({ createdAt: 1 })

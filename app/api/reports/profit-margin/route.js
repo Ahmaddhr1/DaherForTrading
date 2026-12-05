@@ -9,7 +9,11 @@ export async function GET(req) {
     const { searchParams } = new URL(req.url);
     const months = parseInt(searchParams.get("months")) || 6;
 
-    const report = await getProfitMarginReport({ months });
+    const report = await getProfitMarginReport({
+      months,
+      startDate: searchParams.get("startDate") || undefined,
+      endDate: searchParams.get("endDate") || undefined,
+    });
     return NextResponse.json(report, { status: 200 });
   } catch (error) {
     return NextResponse.json(

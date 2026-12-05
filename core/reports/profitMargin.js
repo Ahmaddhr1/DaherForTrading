@@ -34,13 +34,21 @@ function withMargin(entry) {
 // later change to a product's cost doesn't rewrite historical margins;
 // orders placed before that field existed fall back to the product's
 // current cost as the closest available estimate.
-export async function getProfitMarginReport({ months = 6 } = {}) {
-  const start = new Date();
-  start.setMonth(start.getMonth() - (months - 1));
-  start.setDate(1);
-  start.setHours(0, 0, 0, 0);
+export async function getProfitMarginReport({ months = 6, startDate, endDate } = {}) {
+  // A custom range (ISO instants from the browser) replaces "last N months".
+  const createdAt = {};
+  if (startDate || endDate) {
+    if (startDate) createdAt.$gte = new Date(startDate);
+    if (endDate) createdAt.$lte = new Date(endDate);
+  } else {
+    const start = new Date();
+    start.setMonth(start.getMonth() - (months - 1));
+    start.setDate(1);
+    start.setHours(0, 0, 0, 0);
+    createdAt.$gte = start;
+  }
 
-  const orders = await Order.find({ status: { $ne: "draft" }, createdAt: { $gte: start } })
+  const orders = await Order.find({ status: { $ne: "draft" }, createdAt })
     .select("products createdAt")
     .lean();
 

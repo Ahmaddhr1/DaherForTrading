@@ -21,18 +21,28 @@ export async function GET(req) {
 
     const dateFormat = DATE_FORMATS[granularity];
 
+    // Optional custom range (ISO instants resolved in the browser). When
+    // present it replaces the "last N periods" window.
+    const dateMatch = {};
+    if (searchParams.get("startDate")) dateMatch.$gte = new Date(searchParams.get("startDate"));
+    if (searchParams.get("endDate")) dateMatch.$lte = new Date(searchParams.get("endDate"));
+    const hasDateFilter = Object.keys(dateMatch).length > 0;
+    const dateClause = hasDateFilter ? { createdAt: dateMatch } : {};
+
     const [salesAgg, purchasesAgg] = await Promise.all([
       Order.aggregate([
-        { $match: { status: { $ne: "draft" } } },
+        { $match: { status: { $ne: "draft" }, ...dateClause } },
         {
           $group: {
             _id: { $dateToString: { format: dateFormat, date: "$createdAt" } },
             salesTotal: { $sum: "$total" },
+            realProfit: { $sum: { $ifNull: ["$profit", 0] } },
             ordersCount: { $sum: 1 },
           },
         },
       ]),
       Purchase.aggregate([
+        { $match: dateClause },
         {
           $group: {
             _id: { $dateToString: { format: dateFormat, date: "$createdAt" } },
@@ -48,6 +58,7 @@ export async function GET(req) {
         period: s._id,
         salesTotal: s.salesTotal,
         ordersCount: s.ordersCount,
+        realProfit: s.realProfit,
         purchasesTotal: 0,
       });
     });
@@ -56,6 +67,7 @@ export async function GET(req) {
         period: p._id,
         salesTotal: 0,
         ordersCount: 0,
+        realProfit: 0,
         purchasesTotal: 0,
       };
       existing.purchasesTotal = p.purchasesTotal;
@@ -69,7 +81,7 @@ export async function GET(req) {
         profit: item.salesTotal - item.purchasesTotal,
       }));
 
-    const trends = merged.slice(-limit);
+    const trends = hasDateFilter ? merged : merged.slice(-limit);
 
     return NextResponse.json({ success: true, granularity, trends });
   } catch (error) {

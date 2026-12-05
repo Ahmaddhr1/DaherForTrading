@@ -131,7 +131,7 @@ export function MySideBar() {
   };
 
   // Sub-tabs use the same size as main tabs (same padding, icon, text) but
-  // an amber scheme with a left accent bar, so they read as part of their
+  // the same colours as main tabs plus a left accent bar, so they read as part of their
   // parent rather than separate sections.
   const renderChildLink = (child) => {
     const isActive = pathname === child.path;
@@ -144,8 +144,8 @@ export function MySideBar() {
           isCollapsed ? "justify-center" : "ps-7"
         } ${
           isActive
-            ? "bg-amber-500 text-gray-900 border-amber-600"
-            : "bg-amber-500/10 border-amber-400 hover:bg-amber-500 hover:text-gray-900"
+            ? "bg-primary text-white border-primary"
+            : "border-sidebar-border hover:bg-primary hover:text-white hover:border-primary"
         }`}
       >
         <span className="relative">

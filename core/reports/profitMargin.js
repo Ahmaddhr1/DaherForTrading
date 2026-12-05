@@ -34,7 +34,7 @@ function withMargin(entry) {
 // later change to a product's cost doesn't rewrite historical margins;
 // orders placed before that field existed fall back to the product's
 // current cost as the closest available estimate.
-export async function getProfitMarginReport({ months = 6, startDate, endDate } = {}) {
+export async function getProfitMarginReport({ months = 6, startDate, endDate, categoryKey: categoryFilter, productKey: productFilter } = {}) {
   // A custom range (ISO instants from the browser) replaces "last N months".
   const createdAt = {};
   if (startDate || endDate) {
@@ -100,6 +100,9 @@ export async function getProfitMarginReport({ months = 6, startDate, endDate } =
           categoryName = NO_CATEGORY;
         }
       }
+
+      if (categoryFilter && categoryKey !== categoryFilter) continue;
+      if (productFilter && productKey !== productFilter) continue;
 
       const catTimeKey = `${month}|${categoryKey}`;
       if (!byCategoryOverTime.has(catTimeKey)) {

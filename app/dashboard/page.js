@@ -11,7 +11,6 @@ import { useModule } from "@/modules/ModulesProvider";
 import DebtCard from "@/components/dashboard/DebtCard";
 import OrdersBreakdown from "@/components/dashboard/OrdersBreakdown";
 import ProfitChart from "@/components/dashboard/ProfitChart";
-import OrdersChart from "@/components/dashboard/OrdersChart";
 import TopProducts from "@/components/dashboard/TopProducts";
 import TopCustomers from "@/components/dashboard/TopCustomers";
 import DashboardFilters from "@/components/dashboard/DashboardFilters";
@@ -88,13 +87,8 @@ export default function DashboardPage() {
         </div>
 
         {/* Charts */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+        <div className="mb-8">
           <ProfitChart
-            range={filters.range}
-            startDate={rangeStart}
-            endDate={rangeEnd}
-          />
-          <OrdersChart
             range={filters.range}
             startDate={rangeStart}
             endDate={rangeEnd}

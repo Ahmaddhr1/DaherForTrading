@@ -26,7 +26,7 @@ export function periodLabel(period, g) {
 const METRICS = [
   { key: "salesTotal", label: "Sales", color: "blue" },
   { key: "purchasesTotal", label: "Purchases", color: "amber" },
-  { key: "realProfit", label: "Real Profit", color: "emerald" },
+  { key: "realProfit", label: "Profit", color: "emerald" },
   { key: "profit", label: "Sales − Purchases", color: "violet" },
 ];
 const DOT = { blue: "#3b82f6", amber: "#f59e0b", emerald: "#10b981", violet: "#8b5cf6" };

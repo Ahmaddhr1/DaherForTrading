@@ -2348,6 +2348,18 @@ const AR = {
   "{0} variants have no barcode yet, so they can't be labelled.": "{0} أنواع بلا باركود بعد، فلا يمكن طباعة ملصقاتها.",
   "Give them barcodes": "أنشئ لها باركود",
   "Results for \"{0}\"": "نتائج \"{0}\"",
+  "Realized Profit": "الربح المحقق",
+  "Profit on orders already paid": "الربح من الطلبات المدفوعة",
+  "Profit still to come from unpaid orders": "الربح المتوقع من الطلبات غير المدفوعة",
+  "Sales minus refunds minus cash collected": "المبيعات ناقص المرتجعات ناقص النقد المحصّل",
+  "Sales − Purchases": "المبيعات − المشتريات",
+  "Sales minus refunds minus purchases (can be negative)": "المبيعات ناقص المرتجعات ناقص المشتريات (قد يكون سالباً)",
+  "After Disbursements": "بعد المصروفات",
+  "Sales − Purchases minus disbursements (can be negative)": "المبيعات − المشتريات ناقص المصروفات (قد يكون سالباً)",
+  "Cash Collected": "النقد المحصّل",
+  "Customer payments plus walk-in cash, minus walk-in refunds": "دفعات الزبائن مع مبيعات الكاش المباشرة، ناقص مرتجعات الكاش",
+  "Sales amount in selected range, before refunds": "قيمة المبيعات في الفترة المحددة، قبل المرتجعات",
+  "Profit / sales": "الربح / المبيعات",
 };
 
 export default AR;

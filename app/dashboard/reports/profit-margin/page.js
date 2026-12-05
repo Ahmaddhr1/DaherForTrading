@@ -40,7 +40,7 @@ function MarginList({ rows }) {
           <div className="min-w-0">
             <div className="font-medium text-gray-900 dark:text-gray-100 truncate">{r.name}</div>
             {r.sub && <div className="text-xs text-gray-500 dark:text-gray-400 truncate">{r.sub}</div>}
-            <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{t("Revenue")} {currencyFormatter(r.revenue)}</div>
+            <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{t("Total Sales")} {currencyFormatter(r.revenue)}</div>
           </div>
           <div className="text-end shrink-0">
             <div className={`font-semibold ${r.profit >= 0 ? "text-green-600" : "text-red-600"}`}>{currencyFormatter(r.profit)}</div>

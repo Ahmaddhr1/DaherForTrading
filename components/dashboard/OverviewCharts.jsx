@@ -36,7 +36,8 @@ export default function OverviewCharts({ range, startDate, endDate }) {
   ];
   const totalOrders = statuses.reduce((a, b) => a + b.value, 0);
   const revenue = s.totalAllOrdersValue || 0;
-  const margin = revenue > 0 ? Math.max(0, Math.min(100, Math.round(((s.realProfit || 0) / revenue) * 100))) : 0;
+  const totalProfit = (s.realProfit || 0) + (s.expectedProfit || 0);
+  const margin = revenue > 0 ? Math.max(0, Math.min(100, Math.round((totalProfit / revenue) * 100))) : 0;
 
   const profitLabel = t("Profit");
   const top = (topQ.data?.topProducts || []).map((p) => ({ name: p.name, [profitLabel]: Math.round(p.totalProfit || 0) }));
@@ -70,7 +71,7 @@ export default function OverviewCharts({ range, startDate, endDate }) {
       <Card className="shadow-sm">
         <CardHeader>
           <CardTitle className="text-lg font-medium">{t("Profit margin")}</CardTitle>
-          <Sub>{t("Real profit / revenue")}</Sub>
+          <Sub>{t("Profit / sales")}</Sub>
         </CardHeader>
         <CardContent>
           {profitQ.isLoading ? sk("h-56") : (
@@ -78,12 +79,12 @@ export default function OverviewCharts({ range, startDate, endDate }) {
               <RadialChart value={margin} label={t("Margin")} color="emerald" />
               <div className="grid grid-cols-2 gap-3 text-center text-sm mt-2">
                 <div>
-                  <div className="text-muted-foreground">{t("Revenue")}</div>
+                  <div className="text-muted-foreground">{t("Total Sales")}</div>
                   <div className="font-semibold">{money(revenue)}</div>
                 </div>
                 <div>
-                  <div className="text-muted-foreground">{t("Real Profit")}</div>
-                  <div className="font-semibold">{money(s.realProfit)}</div>
+                  <div className="text-muted-foreground">{t("Profit")}</div>
+                  <div className="font-semibold">{money(totalProfit)}</div>
                 </div>
               </div>
             </>

@@ -83,9 +83,9 @@ const SummaryCards = ({ range = "all", startDate, endDate }) => {
           />
           <DashboardCard
             icon={ShoppingCart}
-            title={t("Total Revenue")}
+            title={t("Total Sales")}
             value={`$${(profitData.totalAllOrdersValue || 0).toLocaleString()}`}
-            description={t("Sales amount in selected range")}
+            description={t("Sales amount in selected range, before refunds")}
             color="orange"
           />
           <DashboardCard
@@ -104,23 +104,23 @@ const SummaryCards = ({ range = "all", startDate, endDate }) => {
         <div className="m-swipe grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           <DashboardCard
             icon={TrendingUp}
-            title={t("Real Profit")}
+            title={t("Realized Profit")}
             value={`$${(profitData.realProfit || 0).toLocaleString()}`}
-            description={t("Profit earned in selected range")}
+            description={t("Profit on orders already paid")}
             color="green"
           />
           <DashboardCard
             icon={TrendingUp}
             title={t("Expected Profit")}
             value={`$${(profitData.expectedProfit || 0).toLocaleString()}`}
-            description={t("Projected profit in selected range")}
+            description={t("Profit still to come from unpaid orders")}
             color="blue"
           />
           <DashboardCard
             icon={Scale}
             title={t("Unpaid by customers")}
             value={signed(salesMinusPayments)}
-            description={t("Sales not yet paid: total sales minus payments collected")}
+            description={t("Sales minus refunds minus cash collected")}
             color={salesMinusPayments < 0 ? "red" : "yellow"}
           />
         </div>
@@ -132,23 +132,23 @@ const SummaryCards = ({ range = "all", startDate, endDate }) => {
         <div className="m-swipe grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           <DashboardCard
             icon={netRevenue < 0 ? TrendingDown : TrendingUp}
-            title={t("Net Revenue")}
+            title={t("Sales − Purchases")}
             value={signed(netRevenue)}
-            description={t("Revenue minus purchases (can be negative)")}
+            description={t("Sales minus refunds minus purchases (can be negative)")}
             color={netRevenue < 0 ? "red" : "green"}
           />
           <DashboardCard
             icon={PiggyBank}
-            title={t("Revenue in Hand")}
+            title={t("After Disbursements")}
             value={signed(revenueInHand)}
-            description={t("Net revenue minus disbursements (can be negative)")}
+            description={t("Sales − Purchases minus disbursements (can be negative)")}
             color={revenueInHand < 0 ? "red" : "green"}
           />
           <DashboardCard
             icon={Wallet}
-            title={t("Payments Collected")}
+            title={t("Cash Collected")}
             value={`$${(profitData.paymentsCollected || 0).toLocaleString()}`}
-            description={t("Cash actually received from customers")}
+            description={t("Customer payments plus walk-in cash, minus walk-in refunds")}
             color="blue"
           />
         </div>

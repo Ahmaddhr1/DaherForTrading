@@ -14,20 +14,20 @@ import { Package, ChevronLeft, ChevronRight } from "lucide-react";
 
 const PAGE_SIZE = 3;
 
-const fetchTopProducts = async (limit, sort, category) => {
+const fetchTopProducts = async (limit, sort, category, range, startDate, endDate) => {
   const response = await axios.get("/api/dashboard/top-products", {
-    params: { limit, sort, category: category || undefined },
+    params: { limit, sort, category: category || undefined, range, startDate: startDate || undefined, endDate: endDate || undefined },
   });
   return response.data;
 };
 
-const TopProducts = ({ limit = 10, sort = "orders", category = "" }) => {
+const TopProducts = ({ limit = 10, sort = "orders", category = "", range = "all", startDate, endDate }) => {
   const t = useT();
   const [page, setPage] = useState(1);
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ["dashboard-top-products", limit, sort, category],
-    queryFn: () => fetchTopProducts(limit, sort, category),
+    queryKey: ["dashboard-top-products", limit, sort, category, range, startDate, endDate],
+    queryFn: () => fetchTopProducts(limit, sort, category, range, startDate, endDate),
   });
 
   const topProducts = data?.topProducts || [];
@@ -37,7 +37,7 @@ const TopProducts = ({ limit = 10, sort = "orders", category = "" }) => {
   // new data) so pagination never gets stuck past the end.
   useEffect(() => {
     setPage(1);
-  }, [limit, sort, category]);
+  }, [limit, sort, category, range, startDate, endDate]);
 
   if (error) {
     return (

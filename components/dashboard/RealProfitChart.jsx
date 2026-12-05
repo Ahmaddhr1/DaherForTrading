@@ -59,7 +59,7 @@ export default function RealProfitChart() {
   const trends = (data?.trends || []).map((row) => ({
     ...row,
     label: formatPeriodLabel(row.period, granularity),
-    [t("Real Profit")]: row.realProfit,
+    [t("Profit")]: row.realProfit,
   }));
   const totalProfit = trends.reduce((sum, row) => sum + row.realProfit, 0);
 
@@ -68,7 +68,7 @@ export default function RealProfitChart() {
       <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <CardTitle className="flex items-center gap-2 text-lg font-medium">
           <TrendingUp className="h-5 w-5 text-green-600" />
-          {t("Real Profit")}
+          {t("Profit")}
         </CardTitle>
         <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2">
           <div className="flex flex-wrap items-center gap-2">
@@ -141,7 +141,7 @@ export default function RealProfitChart() {
             <LineChart
               data={trends}
               index="label"
-              categories={[t("Real Profit")]}
+              categories={[t("Profit")]}
               colors={["emerald"]}
               valueFormatter={currencyFormatter}
               showLegend={false}

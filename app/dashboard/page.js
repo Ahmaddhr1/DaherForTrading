@@ -136,6 +136,9 @@ export default function DashboardPage() {
             limit={filters.topProductsLimit}
             sort={filters.topProductsSort}
             category={filters.topProductsCategory}
+            range={filters.range}
+            startDate={rangeStart}
+            endDate={rangeEnd}
           />
           <TopCustomers
             limit={filters.topCustomersLimit}

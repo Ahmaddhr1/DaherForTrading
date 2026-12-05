@@ -9,6 +9,7 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    env: { NEW_PRODUCT_START_STOCK: "0" }, // tests assume the normal rule: new products start at 0
     include: ["tests/**/*.test.js"],
     setupFiles: ["tests/setup.js"],
     // One shared database: run files one after another so they can't race.

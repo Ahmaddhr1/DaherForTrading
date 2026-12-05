@@ -118,9 +118,9 @@ const SummaryCards = ({ range = "all", startDate, endDate }) => {
           />
           <DashboardCard
             icon={Scale}
-            title={t("Profit (Sales − Payments)")}
+            title={t("Unpaid by customers")}
             value={signed(salesMinusPayments)}
-            description={t("Total sales minus payments actually collected")}
+            description={t("Sales not yet paid: total sales minus payments collected")}
             color={salesMinusPayments < 0 ? "red" : "yellow"}
           />
         </div>

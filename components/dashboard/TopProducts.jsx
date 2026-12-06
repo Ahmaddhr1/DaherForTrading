@@ -6,6 +6,7 @@ import { useT } from "@/core/shared/i18n/LangProvider";
 import React, { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import axios from "axios";
+import InfoTip from "./InfoTip";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
@@ -14,20 +15,20 @@ import { Package, ChevronLeft, ChevronRight } from "lucide-react";
 
 const PAGE_SIZE = 3;
 
-const fetchTopProducts = async (limit, sort, category) => {
+const fetchTopProducts = async (limit, sort, category, range, startDate, endDate) => {
   const response = await axios.get("/api/dashboard/top-products", {
-    params: { limit, sort, category: category || undefined },
+    params: { limit, sort, category: category || undefined, range, startDate: startDate || undefined, endDate: endDate || undefined },
   });
   return response.data;
 };
 
-const TopProducts = ({ limit = 10, sort = "orders", category = "" }) => {
+const TopProducts = ({ limit = 10, sort = "orders", category = "", range = "all", startDate, endDate }) => {
   const t = useT();
   const [page, setPage] = useState(1);
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ["dashboard-top-products", limit, sort, category],
-    queryFn: () => fetchTopProducts(limit, sort, category),
+    queryKey: ["dashboard-top-products", limit, sort, category, range, startDate, endDate],
+    queryFn: () => fetchTopProducts(limit, sort, category, range, startDate, endDate),
   });
 
   const topProducts = data?.topProducts || [];
@@ -37,7 +38,7 @@ const TopProducts = ({ limit = 10, sort = "orders", category = "" }) => {
   // new data) so pagination never gets stuck past the end.
   useEffect(() => {
     setPage(1);
-  }, [limit, sort, category]);
+  }, [limit, sort, category, range, startDate, endDate]);
 
   if (error) {
     return (
@@ -57,6 +58,7 @@ const TopProducts = ({ limit = 10, sort = "orders", category = "" }) => {
         <CardTitle className="flex items-center gap-2 text-lg font-medium">
           <Package className="h-5 w-5 text-blue-600" />
           {t("Top")} {limit} {t("Products (")}{sort === "profit" ? t("Most Profitable") : t("Most Ordered")})
+          <InfoTip text={t("Ranked from the real order lines in the selected date range. Most Ordered = number of orders containing the product. Most Profitable = price charged minus discount minus cost at the time of sale.")} />
         </CardTitle>
       </CardHeader>
       <CardContent>

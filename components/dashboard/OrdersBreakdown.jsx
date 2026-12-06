@@ -43,6 +43,7 @@ const OrdersBreakdown = ({ range = "all", startDate, endDate }) => {
     <div className="m-swipe grid grid-cols-1 md:grid-cols-3 gap-6">
       <DashboardCard
         title={t("Paid Orders")}
+        info={t("Orders fully paid in the range, including orders that received enough account payments. The amount below is their total value.")}
         value={(ordersData.paidOrdersCount || 0).toLocaleString()}
         description={`$${(ordersData.paidOrdersTotal || 0).toLocaleString()}`}
         color="green"
@@ -50,6 +51,7 @@ const OrdersBreakdown = ({ range = "all", startDate, endDate }) => {
 
       <DashboardCard
         title={t("Pending Orders")}
+        info={t("Orders with nothing paid yet. The amount below is their total value.")}
         value={(ordersData.pendingOrdersCount || 0).toLocaleString()}
         description={`$${(ordersData.pendingOrdersTotal || 0).toLocaleString()}`}
         color="yellow"
@@ -57,6 +59,7 @@ const OrdersBreakdown = ({ range = "all", startDate, endDate }) => {
 
       <DashboardCard
         title={t("Partial Orders")}
+        info={t("Orders that are partly paid. The amount below is their total value, not just the paid part.")}
         value={(ordersData.partialOrdersCount || 0).toLocaleString()}
         description={`$${(ordersData.partialOrdersTotal || 0).toLocaleString()}`}
         color="blue"

@@ -3,6 +3,8 @@ import { connectToDB } from "@/core/platform/connectDb";
 import Order from "@/core/orders/models/Orders";
 import Purchase from "@/core/suppliers/models/Purchase";
 import Disbursement from "@/core/expenses/models/Disbursement";
+import SupplierPayment from "@/core/payments/models/SupplierPayment";
+import Return from "@/core/orders/models/Return";
 import Payment from "@/core/payments/models/Payment";
 import { resolveDateRange } from "@/core/shared/dashboardRange";
 
@@ -36,6 +38,8 @@ export async function GET(req) {
     const allPurchases = await Purchase.find({}).lean();
     const allDisbursements = await Disbursement.find({}).lean();
     const allPayments = await Payment.find({}).lean();
+    const allSupplierPayments = await SupplierPayment.find({}).select("amount createdAt").lean();
+    const allReturns = await Return.find({}).select("totalRefundAmount walkIn createdAt").lean();
 
     const { start: selectedStart, end: selectedEnd } = resolveDateRange(
       range,
@@ -52,6 +56,16 @@ export async function GET(req) {
       selected: initStats(),
     };
 
+    // Adds cash received/refunded to every period the date falls in.
+    const addCash = (date, amount) => {
+      const d = new Date(date);
+      updateStats(timePeriods.allTime, { paymentsCollected: amount });
+      if (d >= startOfToday) updateStats(timePeriods.today, { paymentsCollected: amount });
+      if (d >= startOfLastWeek && d <= endOfLastWeek) updateStats(timePeriods.lastWeek, { paymentsCollected: amount });
+      if (d >= startOfLastMonth && d <= endOfLastMonth) updateStats(timePeriods.lastMonth, { paymentsCollected: amount });
+      if (d >= selectedStart && d <= selectedEnd) updateStats(timePeriods.selected, { paymentsCollected: amount });
+    };
+
     // Process all orders
     allOrders.forEach((order) => {
       const { status, profit, amountpaid, total, createdAt } = order;
@@ -59,6 +73,14 @@ export async function GET(req) {
       const isLastWeek = createdAt >= startOfLastWeek && createdAt <= endOfLastWeek;
       const isLastMonth = createdAt >= startOfLastMonth && createdAt <= endOfLastMonth;
       const isSelected = createdAt >= selectedStart && createdAt <= selectedEnd;
+
+      // A walk-in sale is paid in cash on the spot and has no Payment record,
+      // so its cash is counted here (same rule as the Daily Closing report),
+      // on the day it was paid.
+      if (order.walkIn && status === "paid") {
+        const paidAt = order.walkInPaidAt || createdAt;
+        addCash(paidAt, total || 0);
+      }
 
       // Process based on status
       if (status === "paid") {
@@ -207,6 +229,36 @@ export async function GET(req) {
       if (isSelected) updateStats(timePeriods.selected, { paymentsCollected: amount });
     });
 
+    // Cash paid to suppliers (every payment made against a purchase, whether
+    // paid upfront or later) - same source as the Daily Closing report.
+    allSupplierPayments.forEach((sp) => {
+      const amount = sp.amount || 0;
+      const d = sp.createdAt;
+      updateStats(timePeriods.allTime, { supplierPaymentsTotal: amount });
+      if (d >= startOfToday) updateStats(timePeriods.today, { supplierPaymentsTotal: amount });
+      if (d >= startOfLastWeek && d <= endOfLastWeek) updateStats(timePeriods.lastWeek, { supplierPaymentsTotal: amount });
+      if (d >= startOfLastMonth && d <= endOfLastMonth) updateStats(timePeriods.lastMonth, { supplierPaymentsTotal: amount });
+      if (d >= selectedStart && d <= selectedEnd) updateStats(timePeriods.selected, { supplierPaymentsTotal: amount });
+    });
+
+    // Refunds: every return lowers net sales. A walk-in refund is also cash
+    // paid back out, so it lowers cash collected (customer refunds instead
+    // reduce the customer's debt, not cash).
+    allReturns.forEach((ret) => {
+      const amount = ret.totalRefundAmount || 0;
+      const d = ret.createdAt;
+      const isToday = d >= startOfToday;
+      const isLastWeek = d >= startOfLastWeek && d <= endOfLastWeek;
+      const isLastMonth = d >= startOfLastMonth && d <= endOfLastMonth;
+      const isSelected = d >= selectedStart && d <= selectedEnd;
+      updateStats(timePeriods.allTime, { refundsTotal: amount });
+      if (isToday) updateStats(timePeriods.today, { refundsTotal: amount });
+      if (isLastWeek) updateStats(timePeriods.lastWeek, { refundsTotal: amount });
+      if (isLastMonth) updateStats(timePeriods.lastMonth, { refundsTotal: amount });
+      if (isSelected) updateStats(timePeriods.selected, { refundsTotal: amount });
+      if (ret.walkIn) addCash(d, -amount);
+    });
+
     // Calculate derived values
     calculateDerivedStats(timePeriods.allTime);
     calculateDerivedStats(timePeriods.today);
@@ -255,8 +307,15 @@ function initStats() {
     // Disbursements (cash paid out of the business)
     disbursementsTotal: 0,
 
-    // Payments actually collected from customers (cash basis)
+    // Cash actually collected: customer payments + walk-in cash sales, minus
+    // walk-in refunds (same definition as the Daily Closing report)
     paymentsCollected: 0,
+
+    // Value of items customers returned
+    refundsTotal: 0,
+
+    // Cash actually paid out to suppliers
+    supplierPaymentsTotal: 0,
 
     // Calculated fields (will be added later)
     totalAllOrders: 0,
@@ -265,6 +324,7 @@ function initStats() {
     totalPendingAmount: 0,
     netRevenue: 0,
     revenueInHand: 0,
+    cashInHand: 0,
     salesMinusPayments: 0
   };
 }
@@ -282,10 +342,15 @@ function calculateDerivedStats(stats) {
   stats.totalPendingAmount = stats.pendingOrdersTotal + (stats.partialOrdersTotal - stats.partialPaidAmount);
   // Net revenue nets sales revenue against money spent on purchases from
   // companies. This is allowed to go negative when purchases outweigh sales.
-  stats.netRevenue = stats.totalAllOrdersValue - stats.purchasesTotal;
+  stats.netRevenue = stats.totalAllOrdersValue - stats.refundsTotal - stats.purchasesTotal;
   // Revenue in hand further deducts disbursements (cash paid out) from net
   // revenue. Can go negative.
   stats.revenueInHand = stats.netRevenue - stats.disbursementsTotal;
+  // Cash basis: cash collected, minus cash paid to suppliers, minus
+  // disbursements. Unpaid purchases don't count until they are paid.
+  stats.cashInHand = stats.paymentsCollected - stats.supplierPaymentsTotal - stats.disbursementsTotal;
   // Sales vs actual cash collected from customers (cash-basis gap). Can go negative.
-  stats.salesMinusPayments = stats.totalAllOrdersValue - stats.paymentsCollected;
+  // Net sales still to be collected = sales - refunds - cash collected.
+  // Equals what customers still owe when the range is "all time".
+  stats.salesMinusPayments = stats.totalAllOrdersValue - stats.refundsTotal - stats.paymentsCollected;
 }

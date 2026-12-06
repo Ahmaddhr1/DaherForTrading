@@ -12,7 +12,6 @@ import {
   ShoppingCart,
   Receipt,
   TrendingUp,
-  TrendingDown,
   Wallet,
   PiggyBank,
   Package,
@@ -62,8 +61,7 @@ const SummaryCards = ({ range = "all", startDate, endDate }) => {
     );
   }
 
-  const netRevenue = profitData.netRevenue || 0;
-  const revenueInHand = profitData.revenueInHand || 0;
+  const cashInHand = profitData.cashInHand || 0;
   const salesMinusPayments = profitData.salesMinusPayments || 0;
 
   const signed = (value) => `${value < 0 ? "-" : ""}$${Math.abs(value).toLocaleString()}`;
@@ -77,20 +75,23 @@ const SummaryCards = ({ range = "all", startDate, endDate }) => {
           <DashboardCard
             icon={Package}
             title={t("Total Orders")}
+            info={t("Number of finalized orders (drafts excluded) placed in the selected date range.")}
             value={(profitData.totalAllOrders || 0).toLocaleString()}
             description={t("Orders in selected range")}
             color="purple"
           />
           <DashboardCard
             icon={ShoppingCart}
-            title={t("Total Revenue")}
+            title={t("Total Sales")}
+            info={t("Sum of the totals of all finalized orders in the range, including tax and after discounts. Refunds are not subtracted here.")}
             value={`$${(profitData.totalAllOrdersValue || 0).toLocaleString()}`}
-            description={t("Sales amount in selected range")}
+            description={t("Sales amount in selected range, before refunds")}
             color="orange"
           />
           <DashboardCard
             icon={Receipt}
             title={t("Total Purchases")}
+            info={t("Sum of all purchases recorded from companies in the range, whether you have paid for them or not.")}
             value={`$${(profitData.purchasesTotal || 0).toLocaleString()}`}
             description={t("Spent restocking from companies")}
             color="orange"
@@ -104,52 +105,58 @@ const SummaryCards = ({ range = "all", startDate, endDate }) => {
         <div className="m-swipe grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           <DashboardCard
             icon={TrendingUp}
-            title={t("Real Profit")}
+            title={t("Realized Profit")}
+            info={t("Profit already earned: for each order, selling price minus its cost at the time of sale, counted for paid orders and for the paid share of partly paid orders. Payments from the Payments tab are applied to the oldest open orders first.")}
             value={`$${(profitData.realProfit || 0).toLocaleString()}`}
-            description={t("Profit earned in selected range")}
+            description={t("Profit on orders already paid")}
             color="green"
           />
           <DashboardCard
             icon={TrendingUp}
             title={t("Expected Profit")}
+            info={t("Profit on orders that are not paid yet (and the unpaid share of partly paid orders). It becomes Realized Profit as customers pay.")}
             value={`$${(profitData.expectedProfit || 0).toLocaleString()}`}
-            description={t("Projected profit in selected range")}
+            description={t("Profit still to come from unpaid orders")}
             color="blue"
           />
           <DashboardCard
             icon={Scale}
             title={t("Unpaid by customers")}
+            info={t("Total Sales minus refunds minus Cash Collected. For all time it equals the Total Debt customers owe you.")}
             value={signed(salesMinusPayments)}
-            description={t("Sales not yet paid: total sales minus payments collected")}
+            description={t("Sales minus refunds minus cash collected")}
             color={salesMinusPayments < 0 ? "red" : "yellow"}
           />
         </div>
       </div>
 
-      {/* Cash Flow */}
+      {/* Cash Flow (cash basis - same figures as the Daily Closing report) */}
       <div>
         <SectionHeading>{t("Cash Flow")}</SectionHeading>
         <div className="m-swipe grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           <DashboardCard
-            icon={netRevenue < 0 ? TrendingDown : TrendingUp}
-            title={t("Net Revenue")}
-            value={signed(netRevenue)}
-            description={t("Revenue minus purchases (can be negative)")}
-            color={netRevenue < 0 ? "red" : "green"}
+            icon={Wallet}
+            title={t("Cash Collected")}
+            info={t("Money actually received: customer payments plus walk-in cash sales, minus cash refunded to walk-in customers. Same as Collected from customers in the Daily Closing.")}
+            value={`$${(profitData.paymentsCollected || 0).toLocaleString()}`}
+            description={t("Customer payments plus walk-in cash, minus walk-in refunds")}
+            color="blue"
+          />
+          <DashboardCard
+            icon={Receipt}
+            title={t("Paid to Suppliers")}
+            info={t("Money actually paid to companies in the range (every supplier payment, including purchases paid upfront). Unpaid purchases are not counted until you pay them.")}
+            value={`$${(profitData.supplierPaymentsTotal || 0).toLocaleString()}`}
+            description={t("Cash paid out for purchases")}
+            color="orange"
           />
           <DashboardCard
             icon={PiggyBank}
-            title={t("Revenue in Hand")}
-            value={signed(revenueInHand)}
-            description={t("Net revenue minus disbursements (can be negative)")}
-            color={revenueInHand < 0 ? "red" : "green"}
-          />
-          <DashboardCard
-            icon={Wallet}
-            title={t("Payments Collected")}
-            value={`$${(profitData.paymentsCollected || 0).toLocaleString()}`}
-            description={t("Cash actually received from customers")}
-            color="blue"
+            title={t("Cash in Hand")}
+            info={t("Cash Collected minus Paid to Suppliers minus Disbursements (expenses). Real cash movement only, so unpaid sales and unpaid purchases are not included.")}
+            value={signed(cashInHand)}
+            description={t("Collected − paid to suppliers − disbursements")}
+            color={cashInHand < 0 ? "red" : "green"}
           />
         </div>
       </div>

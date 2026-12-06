@@ -5,6 +5,7 @@ import axios from "axios";
 import { useT } from "@/core/shared/i18n/LangProvider";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import InfoTip from "./InfoTip";
 import PerformanceChart from "./PerformanceChart";
 import { BarChart } from "@/components/ui/charts/bar-chart";
 import { PieChart } from "@/components/ui/charts/pie-chart";
@@ -36,7 +37,8 @@ export default function OverviewCharts({ range, startDate, endDate }) {
   ];
   const totalOrders = statuses.reduce((a, b) => a + b.value, 0);
   const revenue = s.totalAllOrdersValue || 0;
-  const margin = revenue > 0 ? Math.max(0, Math.min(100, Math.round(((s.realProfit || 0) / revenue) * 100))) : 0;
+  const totalProfit = (s.realProfit || 0) + (s.expectedProfit || 0);
+  const margin = revenue > 0 ? Math.max(0, Math.min(100, Math.round((totalProfit / revenue) * 100))) : 0;
 
   const profitLabel = t("Profit");
   const top = (topQ.data?.topProducts || []).map((p) => ({ name: p.name, [profitLabel]: Math.round(p.totalProfit || 0) }));
@@ -49,7 +51,7 @@ export default function OverviewCharts({ range, startDate, endDate }) {
 
       <Card className="shadow-sm">
         <CardHeader>
-          <CardTitle className="text-lg font-medium">{t("Orders by status")}</CardTitle>
+          <CardTitle className="text-lg font-medium flex items-center gap-2">{t("Orders by status")}<InfoTip text={t("Count of orders in the selected range by payment status: paid, pending (nothing paid) and partly paid.")} /></CardTitle>
           <Sub>{t("Selected range")}</Sub>
         </CardHeader>
         <CardContent>
@@ -69,8 +71,8 @@ export default function OverviewCharts({ range, startDate, endDate }) {
 
       <Card className="shadow-sm">
         <CardHeader>
-          <CardTitle className="text-lg font-medium">{t("Profit margin")}</CardTitle>
-          <Sub>{t("Real profit / revenue")}</Sub>
+          <CardTitle className="text-lg font-medium flex items-center gap-2">{t("Profit margin")}<InfoTip text={t("Total profit (realized + expected) divided by total sales in the selected range. Profit per order is selling price minus its cost at the time of sale.")} /></CardTitle>
+          <Sub>{t("Profit / sales")}</Sub>
         </CardHeader>
         <CardContent>
           {profitQ.isLoading ? sk("h-56") : (
@@ -78,12 +80,12 @@ export default function OverviewCharts({ range, startDate, endDate }) {
               <RadialChart value={margin} label={t("Margin")} color="emerald" />
               <div className="grid grid-cols-2 gap-3 text-center text-sm mt-2">
                 <div>
-                  <div className="text-muted-foreground">{t("Revenue")}</div>
+                  <div className="text-muted-foreground">{t("Total Sales")}</div>
                   <div className="font-semibold">{money(revenue)}</div>
                 </div>
                 <div>
-                  <div className="text-muted-foreground">{t("Real Profit")}</div>
-                  <div className="font-semibold">{money(s.realProfit)}</div>
+                  <div className="text-muted-foreground">{t("Profit")}</div>
+                  <div className="font-semibold">{money(totalProfit)}</div>
                 </div>
               </div>
             </>
@@ -93,7 +95,7 @@ export default function OverviewCharts({ range, startDate, endDate }) {
 
       <Card className="xl:col-span-2 shadow-sm">
         <CardHeader>
-          <CardTitle className="text-lg font-medium">{t("Most profitable products")}</CardTitle>
+          <CardTitle className="text-lg font-medium flex items-center gap-2">{t("Most profitable products")}<InfoTip text={t("Products ranked by profit from their actual order lines in the selected range: price charged minus discount minus cost at the time of sale.")} /></CardTitle>
           <Sub>{t("Top 6 by profit in the selected range")}</Sub>
         </CardHeader>
         <CardContent>

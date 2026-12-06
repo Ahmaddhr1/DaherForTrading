@@ -129,6 +129,14 @@ const orderSchema = new mongoose.Schema(
     amountpaid: {
       type: Number,
     },
+    // Part of amountpaid that came from the customer's account payments
+    // (Payments tab), applied oldest-order-first - see
+    // core/payments/applyPayments.js. Lets that allocation be recomputed
+    // safely without ever applying the same payment twice.
+    paymentAllocated: {
+      type: Number,
+      default: 0,
+    },
     remainingBalance: {
       type: Number,
     },

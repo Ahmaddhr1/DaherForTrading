@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { AreaChart } from "@/components/ui/charts/area-chart";
 import { BarChart } from "@/components/ui/charts/bar-chart";
 import { LineChart } from "@/components/ui/charts/line-chart";
+import InfoTip from "./InfoTip";
 import PeriodControls, { usePeriod } from "./PeriodControls";
 
 const money = (v) => `$${Number(v || 0).toLocaleString()}`;
@@ -72,7 +73,7 @@ export default function PerformanceChart({ className = "" }) {
       <CardHeader className="space-y-3">
         <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
           <div>
-            <CardTitle className="text-lg font-medium">{t("Business performance")}</CardTitle>
+            <CardTitle className="text-lg font-medium flex items-center gap-2">{t("Business performance")}<InfoTip text={t("Grouped by day, month or year. Sales = finalized orders. Purchases = purchases recorded. Profit = selling price minus cost on those sales. Sales − Purchases = sales minus purchases for that period.")} /></CardTitle>
             <p className="text-sm text-muted-foreground mt-1">{t("Sales, purchases and profit by period")}</p>
           </div>
           <PeriodControls period={period} />

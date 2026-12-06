@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import { connectToDB } from "@/core/platform/connectDb";
 import { getUserFromCookie } from "@/core/platform/auth";
+import { applyAllUnallocatedPayments } from "@/core/payments/applyPayments";
 import { logActivity } from "@/core/audit/activityLog";
 import { extraChange } from "@/core/audit/audit";
 import Customer from "@/core/customers/models/Customers";
@@ -134,6 +135,14 @@ export async function POST(req) {
         );
       if (!transactionsUnsupported) throw txError;
       summary = await runRestore(null);
+    }
+
+    // Backups made before payments were applied to orders: bring the order
+    // statuses in line with the customers' account payments (idempotent).
+    try {
+      await applyAllUnallocatedPayments();
+    } catch (e) {
+      console.error("Applying payments after restore failed:", e);
     }
 
     // Written after the restore so it survives a backup that replaces the

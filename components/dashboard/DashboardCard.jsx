@@ -3,8 +3,9 @@
 
 import React from "react";
 import { Card, CardContent } from "@/components/ui/card";
+import InfoTip from "./InfoTip";
 
-const DashboardCard = ({ title, value, description, color, icon: Icon }) => {
+const DashboardCard = ({ title, value, description, color, icon: Icon, info }) => {
   const colorClasses = {
     green: "text-green-600",
     blue: "text-blue-600",
@@ -28,9 +29,12 @@ const DashboardCard = ({ title, value, description, color, icon: Icon }) => {
       <CardContent className="p-4">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide truncate">
-              {title}
-            </p>
+            <div className="flex items-center gap-1.5">
+              <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide truncate">
+                {title}
+              </p>
+              <InfoTip text={info} />
+            </div>
             <div className={`text-2xl font-bold mt-1 ${colorClasses[color] || "text-gray-900 dark:text-gray-100"}`}>
               {value}
             </div>

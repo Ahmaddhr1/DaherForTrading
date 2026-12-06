@@ -7,6 +7,7 @@ import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import axios from "axios";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import InfoTip from "@/components/dashboard/InfoTip";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TrendingUp } from "lucide-react";
 import { localDayStartISO, localDayEndISO } from "@/core/shared/dateUtils";
@@ -69,6 +70,7 @@ export default function RealProfitChart() {
         <CardTitle className="flex items-center gap-2 text-lg font-medium">
           <TrendingUp className="h-5 w-5 text-green-600" />
           {t("Profit")}
+          <InfoTip text={t("Profit per period: for every finalized order, selling price minus its cost at the time of sale, grouped by day, month or year.")} />
         </CardTitle>
         <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2">
           <div className="flex flex-wrap items-center gap-2">

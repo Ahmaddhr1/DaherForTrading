@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ShoppingCart } from "lucide-react";
 import { BarChart } from "@/components/ui/charts/bar-chart";
+import InfoTip from "./InfoTip";
 import PeriodControls, { usePeriod } from "./PeriodControls";
 import { periodLabel } from "./PerformanceChart";
 
@@ -34,6 +35,7 @@ export default function SalesTrendsChart() {
         <CardTitle className="flex items-center gap-2 text-lg font-medium">
           <ShoppingCart className="h-5 w-5 text-blue-600" />
           {t("Orders Volume")}
+          <InfoTip text={t("Number of finalized orders per day, month or year (drafts excluded).")} />
         </CardTitle>
         <PeriodControls period={period} />
       </CardHeader>

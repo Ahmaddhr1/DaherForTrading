@@ -7,6 +7,7 @@ import React, { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import axios from "axios";
 import Link from "next/link";
+import InfoTip from "./InfoTip";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
@@ -56,6 +57,7 @@ const TopCustomers = ({ limit = 10, minDebt = 0 }) => {
         <CardTitle className="flex items-center gap-2 text-lg font-medium">
           <Trophy className="h-5 w-5 text-amber-600" />
           {t("Top")} {limit} {t("Debtors (High to Low)")}
+          <InfoTip text={t("Customers with the highest current balance owed (orders minus payments minus refunds). Shows today's balance, not limited by the date filter.")} />
         </CardTitle>
       </CardHeader>
       <CardContent>

@@ -7,6 +7,7 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import axios from "axios";
+import InfoTip from "./InfoTip";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BarChart } from "@/components/ui/charts/bar-chart";
@@ -114,6 +115,7 @@ export default function TopPartiesChart({
         <CardTitle className="flex items-center gap-2 text-lg font-medium whitespace-nowrap">
           {Icon && <Icon className={`h-5 w-5 ${iconClassName}`} />}
           {title}
+          <InfoTip text={footnote} />
         </CardTitle>
         <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2">
           <div className="flex flex-wrap items-center gap-2">

@@ -6,6 +6,7 @@ import { useT } from "@/core/shared/i18n/LangProvider";
 import React, { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import axios from "axios";
+import InfoTip from "./InfoTip";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
@@ -57,6 +58,7 @@ const TopProducts = ({ limit = 10, sort = "orders", category = "", range = "all"
         <CardTitle className="flex items-center gap-2 text-lg font-medium">
           <Package className="h-5 w-5 text-blue-600" />
           {t("Top")} {limit} {t("Products (")}{sort === "profit" ? t("Most Profitable") : t("Most Ordered")})
+          <InfoTip text={t("Ranked from the real order lines in the selected date range. Most Ordered = number of orders containing the product. Most Profitable = price charged minus discount minus cost at the time of sale.")} />
         </CardTitle>
       </CardHeader>
       <CardContent>

@@ -8,6 +8,7 @@ import { logActivity } from "@/core/audit/activityLog";
 import { auditView, diffViews, snapshotChanges, extraChange, describeChanges } from "@/core/audit/audit";
 import { requirePermission } from "@/core/platform/permissions";
 import { recordCustomerPayment } from "@/core/payments/recordPayment";
+import { applyUnallocatedPayments } from "@/core/payments/applyPayments";
 
 // Create a payment against a customer's outstanding debt.
 export async function POST(req) {
@@ -46,6 +47,8 @@ export async function POST(req) {
 
     // One call: lowers the debt once and records one payment.
     const { payment, newDebt } = await recordCustomerPayment({ customerId, amount: paymentAmount });
+    // Apply it to the customer's oldest open orders so their status follows.
+    await applyUnallocatedPayments(customerId);
 
     await logActivity({
       admin: await getUserFromCookie(),

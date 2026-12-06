@@ -5,6 +5,7 @@ import axios from "axios";
 import { useT } from "@/core/shared/i18n/LangProvider";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import InfoTip from "./InfoTip";
 import PerformanceChart from "./PerformanceChart";
 import { BarChart } from "@/components/ui/charts/bar-chart";
 import { PieChart } from "@/components/ui/charts/pie-chart";
@@ -50,7 +51,7 @@ export default function OverviewCharts({ range, startDate, endDate }) {
 
       <Card className="shadow-sm">
         <CardHeader>
-          <CardTitle className="text-lg font-medium">{t("Orders by status")}</CardTitle>
+          <CardTitle className="text-lg font-medium flex items-center gap-2">{t("Orders by status")}<InfoTip text={t("Count of orders in the selected range by payment status: paid, pending (nothing paid) and partly paid.")} /></CardTitle>
           <Sub>{t("Selected range")}</Sub>
         </CardHeader>
         <CardContent>
@@ -70,7 +71,7 @@ export default function OverviewCharts({ range, startDate, endDate }) {
 
       <Card className="shadow-sm">
         <CardHeader>
-          <CardTitle className="text-lg font-medium">{t("Profit margin")}</CardTitle>
+          <CardTitle className="text-lg font-medium flex items-center gap-2">{t("Profit margin")}<InfoTip text={t("Total profit (realized + expected) divided by total sales in the selected range. Profit per order is selling price minus its cost at the time of sale.")} /></CardTitle>
           <Sub>{t("Profit / sales")}</Sub>
         </CardHeader>
         <CardContent>
@@ -94,7 +95,7 @@ export default function OverviewCharts({ range, startDate, endDate }) {
 
       <Card className="xl:col-span-2 shadow-sm">
         <CardHeader>
-          <CardTitle className="text-lg font-medium">{t("Most profitable products")}</CardTitle>
+          <CardTitle className="text-lg font-medium flex items-center gap-2">{t("Most profitable products")}<InfoTip text={t("Products ranked by profit from their actual order lines in the selected range: price charged minus discount minus cost at the time of sale.")} /></CardTitle>
           <Sub>{t("Top 6 by profit in the selected range")}</Sub>
         </CardHeader>
         <CardContent>

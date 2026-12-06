@@ -3,6 +3,7 @@ import { connectToDB } from "@/core/platform/connectDb";
 import Order from "@/core/orders/models/Orders";
 import Purchase from "@/core/suppliers/models/Purchase";
 import Disbursement from "@/core/expenses/models/Disbursement";
+import SupplierPayment from "@/core/payments/models/SupplierPayment";
 import Return from "@/core/orders/models/Return";
 import Payment from "@/core/payments/models/Payment";
 import { resolveDateRange } from "@/core/shared/dashboardRange";
@@ -37,6 +38,7 @@ export async function GET(req) {
     const allPurchases = await Purchase.find({}).lean();
     const allDisbursements = await Disbursement.find({}).lean();
     const allPayments = await Payment.find({}).lean();
+    const allSupplierPayments = await SupplierPayment.find({}).select("amount createdAt").lean();
     const allReturns = await Return.find({}).select("totalRefundAmount walkIn createdAt").lean();
 
     const { start: selectedStart, end: selectedEnd } = resolveDateRange(
@@ -227,6 +229,18 @@ export async function GET(req) {
       if (isSelected) updateStats(timePeriods.selected, { paymentsCollected: amount });
     });
 
+    // Cash paid to suppliers (every payment made against a purchase, whether
+    // paid upfront or later) - same source as the Daily Closing report.
+    allSupplierPayments.forEach((sp) => {
+      const amount = sp.amount || 0;
+      const d = sp.createdAt;
+      updateStats(timePeriods.allTime, { supplierPaymentsTotal: amount });
+      if (d >= startOfToday) updateStats(timePeriods.today, { supplierPaymentsTotal: amount });
+      if (d >= startOfLastWeek && d <= endOfLastWeek) updateStats(timePeriods.lastWeek, { supplierPaymentsTotal: amount });
+      if (d >= startOfLastMonth && d <= endOfLastMonth) updateStats(timePeriods.lastMonth, { supplierPaymentsTotal: amount });
+      if (d >= selectedStart && d <= selectedEnd) updateStats(timePeriods.selected, { supplierPaymentsTotal: amount });
+    });
+
     // Refunds: every return lowers net sales. A walk-in refund is also cash
     // paid back out, so it lowers cash collected (customer refunds instead
     // reduce the customer's debt, not cash).
@@ -300,6 +314,9 @@ function initStats() {
     // Value of items customers returned
     refundsTotal: 0,
 
+    // Cash actually paid out to suppliers
+    supplierPaymentsTotal: 0,
+
     // Calculated fields (will be added later)
     totalAllOrders: 0,
     totalAllOrdersValue: 0,
@@ -307,6 +324,7 @@ function initStats() {
     totalPendingAmount: 0,
     netRevenue: 0,
     revenueInHand: 0,
+    cashInHand: 0,
     salesMinusPayments: 0
   };
 }
@@ -328,6 +346,9 @@ function calculateDerivedStats(stats) {
   // Revenue in hand further deducts disbursements (cash paid out) from net
   // revenue. Can go negative.
   stats.revenueInHand = stats.netRevenue - stats.disbursementsTotal;
+  // Cash basis: cash collected, minus cash paid to suppliers, minus
+  // disbursements. Unpaid purchases don't count until they are paid.
+  stats.cashInHand = stats.paymentsCollected - stats.supplierPaymentsTotal - stats.disbursementsTotal;
   // Sales vs actual cash collected from customers (cash-basis gap). Can go negative.
   // Net sales still to be collected = sales - refunds - cash collected.
   // Equals what customers still owe when the range is "all time".

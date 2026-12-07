@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { connectToDB } from "@/core/platform/connectDb";
 import Order from "@/core/orders/models/Orders";
 import Purchase from "@/core/suppliers/models/Purchase";
+import Return from "@/core/orders/models/Return";
 
 const DATE_FORMATS = {
   day: "%Y-%m-%d",
@@ -29,7 +30,7 @@ export async function GET(req) {
     const hasDateFilter = Object.keys(dateMatch).length > 0;
     const dateClause = hasDateFilter ? { createdAt: dateMatch } : {};
 
-    const [salesAgg, purchasesAgg] = await Promise.all([
+    const [salesAgg, purchasesAgg, refundsAgg] = await Promise.all([
       Order.aggregate([
         { $match: { status: { $ne: "draft" }, ...dateClause } },
         {
@@ -47,6 +48,16 @@ export async function GET(req) {
           $group: {
             _id: { $dateToString: { format: dateFormat, date: "$createdAt" } },
             purchasesTotal: { $sum: "$total" },
+          },
+        },
+      ]),
+      // Refunds lower sales in the period they were given.
+      Return.aggregate([
+        { $match: dateClause },
+        {
+          $group: {
+            _id: { $dateToString: { format: dateFormat, date: "$createdAt" } },
+            refundsTotal: { $sum: { $ifNull: ["$totalRefundAmount", 0] } },
           },
         },
       ]),
@@ -74,11 +85,25 @@ export async function GET(req) {
       map.set(p._id, existing);
     });
 
+    refundsAgg.forEach((r) => {
+      const existing = map.get(r._id) || {
+        period: r._id,
+        salesTotal: 0,
+        ordersCount: 0,
+        realProfit: 0,
+        purchasesTotal: 0,
+      };
+      existing.refundsTotal = r.refundsTotal;
+      map.set(r._id, existing);
+    });
+
     const merged = Array.from(map.values())
       .sort((a, b) => (a.period > b.period ? 1 : -1))
       .map((item) => ({
         ...item,
-        profit: item.salesTotal - item.purchasesTotal,
+        // Sales are net of refunds, same as the Total Sales card.
+        salesTotal: item.salesTotal - (item.refundsTotal || 0),
+        profit: item.salesTotal - (item.refundsTotal || 0) - item.purchasesTotal,
       }));
 
     const trends = hasDateFilter ? merged : merged.slice(-limit);

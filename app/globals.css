@@ -357,5 +357,5 @@ html[dir="rtl"] .recharts-wrapper * {
     -webkit-overflow-scrolling: touch;
   }
   .m-swipe::-webkit-scrollbar { display: none; }
-  .m-swipe > * { flex: 0 0 78%; min-width: 0; scroll-snap-align: start; }
+  .m-swipe > * { height: auto !important; align-self: stretch; flex: 0 0 78%; min-width: 0; scroll-snap-align: start; }
 }

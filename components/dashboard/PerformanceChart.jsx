@@ -39,9 +39,9 @@ const TYPES = [
 
 // One chart to answer "how much did I sell / buy / profit each month":
 // pick any mix of metrics, the chart type, day/month/year, and a date range.
-export default function PerformanceChart({ className = "" }) {
+export default function PerformanceChart({ className = "", range }) {
   const t = useT();
-  const period = usePeriod();
+  const period = usePeriod(range);
   const [selected, setSelected] = useState(["salesTotal", "purchasesTotal", "realProfit"]);
   const [type, setType] = useState("bar");
 

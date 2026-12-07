@@ -2389,6 +2389,12 @@ const AR = {
   "Next 30 days": "الثلاثون يوماً القادمة",
   "No deliveries scheduled in this period.": "لا توجد توصيلات مجدولة في هذه الفترة.",
   "Custom": "مخصص",
+  "Showing all your data": "عرض كل بياناتك",
+  "compared with": "مقارنة مع",
+  "Previous period": "الفترة السابقة",
+  "same as previous period": "مثل الفترة السابقة",
+  "new vs previous period": "جديد مقارنة بالفترة السابقة",
+  "vs previous period": "مقارنة بالفترة السابقة",
 };
 
 export default AR;

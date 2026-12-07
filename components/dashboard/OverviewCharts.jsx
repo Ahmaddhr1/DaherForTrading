@@ -15,7 +15,7 @@ const money = (v) => `$${Number(v || 0).toLocaleString()}`;
 
 const Sub = ({ children }) => <p className="text-sm text-muted-foreground mt-1">{children}</p>;
 
-export default function OverviewCharts({ range, startDate, endDate }) {
+export default function OverviewCharts({ range, startDate, endDate, g }) {
   const t = useT();
 
   const profitQ = useQuery({
@@ -47,7 +47,7 @@ export default function OverviewCharts({ range, startDate, endDate }) {
 
   return (
     <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 mb-8">
-      <PerformanceChart className="xl:col-span-3" />
+      <PerformanceChart className="xl:col-span-3" range={g} />
 
       <Card className="shadow-sm">
         <CardHeader>

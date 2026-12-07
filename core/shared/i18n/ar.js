@@ -2395,6 +2395,8 @@ const AR = {
   "same as previous period": "مثل الفترة السابقة",
   "new vs previous period": "جديد مقارنة بالفترة السابقة",
   "vs previous period": "مقارنة بالفترة السابقة",
+  "Compared with": "مقارنة مع",
+  "so far": "حتى الآن",
 };
 
 export default AR;

@@ -103,6 +103,9 @@ const chip = "whitespace-nowrap px-3 py-1.5 rounded-full border text-sm transiti
 export default function GlobalRange({ g }) {
   const t = useT();
   const loc = dateLocale() || "en-US";
+  const todayStr = getTodayDateString();
+  const partial = g.range !== "all" && g.to > todayStr && g.from <= todayStr;
+  const shownTo = partial ? todayStr : g.to;
   const show = (s) => parse(s).toLocaleDateString(loc, { day: "numeric", month: "short", year: "numeric" });
   return (
     <div className="mb-4 rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-3 shadow-sm">
@@ -129,19 +132,27 @@ export default function GlobalRange({ g }) {
           <input type="date" value={g.customTo} min={g.customFrom || undefined} onChange={(e) => g.setCustomTo(e.target.value)} className="border rounded-md text-sm px-2 py-1.5 bg-background" />
         </div>
       )}
-      <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
-        {g.range === "all"
-          ? t("Showing all your data")
-          : g.from === g.to
-            ? show(g.from)
-            : `${g.from ? show(g.from) : ""} – ${g.to ? show(g.to) : ""}`}
+      <div className="mt-3 flex flex-col gap-1.5 sm:flex-row sm:flex-wrap sm:gap-x-6 text-sm">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">{t("Showing")}</span>
+          <span className="font-medium text-gray-800 dark:text-gray-100">
+            {g.range === "all"
+              ? t("Showing all your data")
+              : g.from === shownTo
+                ? show(g.from)
+                : `${g.from ? show(g.from) : ""} – ${shownTo ? show(shownTo) : ""}`}
+            {partial && <span className="ms-1 text-xs font-normal text-gray-500">({t("so far")})</span>}
+          </span>
+        </div>
         {g.prev && g.prevFrom && (
-          <>
-            {" · "}
-            {t("compared with")} {g.prevFrom === g.prevTo ? show(g.prevFrom) : `${show(g.prevFrom)} – ${show(g.prevTo)}`}
-          </>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-full bg-gray-100 dark:bg-gray-800 px-2.5 py-0.5 text-xs font-semibold text-gray-600 dark:text-gray-300">{t("Compared with")}</span>
+            <span className="font-medium text-gray-800 dark:text-gray-100">
+              {g.prevFrom === g.prevTo ? show(g.prevFrom) : `${show(g.prevFrom)} – ${show(g.prevTo)}`}
+            </span>
+          </div>
         )}
-      </p>
+      </div>
     </div>
   );
 }

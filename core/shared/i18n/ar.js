@@ -2385,6 +2385,10 @@ const AR = {
   "Number of finalized orders per day, month or year (drafts excluded).": "عدد الطلبات المثبّتة لكل يوم أو شهر أو سنة (بدون المسودات).",
   "Ranked from the real order lines in the selected date range. Most Ordered = number of orders containing the product. Most Profitable = price charged minus discount minus cost at the time of sale.": "مرتبة من بنود الطلبات الفعلية في الفترة. الأكثر طلباً = عدد الطلبات التي تحوي المنتج. الأكثر ربحاً = السعر المحتسب ناقص الخصم ناقص التكلفة وقت البيع.",
   "Customers with the highest current balance owed (orders minus payments). Shows today's balance, not limited by the date filter.": "الزبائن الأعلى رصيداً مستحقاً حالياً (الطلبات ناقص الدفعات). رصيد اليوم ولا يتأثر بفلتر التاريخ.",
+  "Next 7 days": "الأيام السبعة القادمة",
+  "Next 30 days": "الثلاثون يوماً القادمة",
+  "No deliveries scheduled in this period.": "لا توجد توصيلات مجدولة في هذه الفترة.",
+  "Custom": "مخصص",
 };
 
 export default AR;

@@ -6,11 +6,10 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import axios from "axios";
-import { CalendarDays, MapPin, Truck, Phone, AlertTriangle, ChevronLeft, ChevronRight } from "lucide-react";
+import { CalendarDays, MapPin, Truck, Phone, AlertTriangle } from "lucide-react";
 import { useT } from "@/core/shared/i18n/LangProvider";
 import { dateLocale } from "@/core/shared/i18n";
 import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { ListSkeleton } from "@/components/ui/skeleton-patterns";
 import { deliveryInfo } from "@/core/orders/delivery";
 
@@ -22,13 +21,25 @@ const startOfToday = () => new Date(new Date().toDateString());
 
 export default function DeliveriesPage() {
   const t = useT();
-  const [offset, setOffset] = useState(0); // weeks from this week
-  const from = useMemo(() => new Date(startOfToday().getTime() + offset * 7 * 864e5), [offset]);
-  const to = useMemo(() => new Date(from.getTime() + 13 * 864e5), [from]);
+  const [preset, setPreset] = useState("7");
+  const [customFrom, setCustomFrom] = useState(dayKey(new Date()));
+  const [customTo, setCustomTo] = useState(dayKey(new Date(Date.now() + 14 * 864e5)));
+  const from = useMemo(() => (preset === "custom" && customFrom ? new Date(`${customFrom}T00:00:00`) : startOfToday()), [preset, customFrom]);
+  const to = useMemo(() => {
+    if (preset === "custom") return customTo ? new Date(`${customTo}T00:00:00`) : new Date(from.getTime() + 14 * 864e5);
+    const days = preset === "today" ? 0 : Number(preset) - 1;
+    return new Date(from.getTime() + days * 864e5);
+  }, [preset, customTo, from]);
   const { data, isLoading } = useQuery({
-    queryKey: ["deliveries", dayKey(from)],
+    queryKey: ["deliveries", dayKey(from), dayKey(to)],
     queryFn: async () => (await axios.get("/api/orders/deliveries", { params: { from: dayKey(from), to: dayKey(to) } })).data,
   });
+  const PRESETS = [
+    ["today", "Today"],
+    ["7", "Next 7 days"],
+    ["30", "Next 30 days"],
+    ["custom", "Custom"],
+  ];
 
   const today = dayKey(new Date());
   const groups = useMemo(() => {
@@ -61,22 +72,28 @@ export default function DeliveriesPage() {
           </h1>
           <p className="text-sm text-gray-500 dark:text-gray-400">{t("Scheduled deliveries by day. Set the day, time and address on the order's Delivery card.")}</p>
         </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => setOffset((o) => o - 1)} aria-label={t("Previous")}>
-            <ChevronLeft className="rtl-flip h-4 w-4" />
-          </Button>
-          <span className="text-sm">
-            {from.toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })} – {to.toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })}
-          </span>
-          <Button variant="outline" size="sm" onClick={() => setOffset((o) => o + 1)} aria-label={t("Next")}>
-            <ChevronRight className="rtl-flip h-4 w-4" />
-          </Button>
-          {offset !== 0 && (
-            <Button variant="ghost" size="sm" onClick={() => setOffset(0)}>
-              {t("Today")}
-            </Button>
-          )}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="inline-flex flex-wrap rounded-lg border p-0.5 text-sm">
+          {PRESETS.map(([v, l]) => (
+            <button
+              key={v}
+              type="button"
+              onClick={() => setPreset(v)}
+              className={`px-3 py-1 rounded-md transition-colors ${preset === v ? "bg-primary text-white" : "hover:bg-muted"}`}
+            >
+              {t(l)}
+            </button>
+          ))}
         </div>
+        {preset === "custom" && (
+          <div className="flex items-center gap-2 text-sm">
+            <input type="date" value={customFrom} onChange={(e) => setCustomFrom(e.target.value)} className="rounded-md border px-2 py-1 bg-background" />
+            <span>–</span>
+            <input type="date" value={customTo} min={customFrom} onChange={(e) => setCustomTo(e.target.value)} className="rounded-md border px-2 py-1 bg-background" />
+          </div>
+        )}
       </div>
 
       {isLoading ? (
@@ -85,7 +102,7 @@ export default function DeliveriesPage() {
         <Card>
           <CardContent className="py-12 text-center text-gray-500">
             <Truck className="mx-auto mb-3 h-10 w-10 text-gray-300" />
-            {t("No deliveries scheduled in these two weeks.")}
+            {t("No deliveries scheduled in this period.")}
           </CardContent>
         </Card>
       ) : (

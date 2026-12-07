@@ -83,9 +83,9 @@ const SummaryCards = ({ range = "all", startDate, endDate }) => {
           <DashboardCard
             icon={ShoppingCart}
             title={t("Total Sales")}
-            info={t("Sum of the totals of all finalized orders in the range (including tax, after discounts) minus the refunds given in the same range.")}
+            info={t("Sum of the totals of all finalized orders in the range, including tax and after discounts.")}
             value={signed((profitData.totalAllOrdersValue || 0) - (profitData.refundsTotal || 0))}
-            description={t("Orders minus refunds in selected range")}
+            description={t("Orders in selected range")}
             color="orange"
           />
           <DashboardCard
@@ -122,9 +122,9 @@ const SummaryCards = ({ range = "all", startDate, endDate }) => {
           <DashboardCard
             icon={Scale}
             title={t("Unpaid by customers")}
-            info={t("Total Sales (already net of refunds) minus Cash Collected. For all time it equals the Total Debt customers owe you.")}
+            info={t("Total Sales minus Cash Collected. For all time it equals the Total Debt customers owe you.")}
             value={signed(salesMinusPayments)}
-            description={t("Sales minus refunds minus cash collected")}
+            description={t("Sales minus cash collected")}
             color={salesMinusPayments < 0 ? "red" : "yellow"}
           />
         </div>
@@ -137,9 +137,9 @@ const SummaryCards = ({ range = "all", startDate, endDate }) => {
           <DashboardCard
             icon={Wallet}
             title={t("Cash Collected")}
-            info={t("Money actually received: customer payments plus walk-in cash sales, minus cash refunded to walk-in customers. Same as Collected from customers in the Daily Closing.")}
+            info={t("Money actually received: customer payments plus walk-in cash sales. Same as Collected from customers in the Daily Closing.")}
             value={`$${(profitData.paymentsCollected || 0).toLocaleString()}`}
-            description={t("Customer payments plus walk-in cash, minus walk-in refunds")}
+            description={t("Customer payments plus walk-in cash")}
             color="blue"
           />
           <DashboardCard

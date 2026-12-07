@@ -1,5 +1,6 @@
 "use client";
 import React, { useRef, useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { Info } from "lucide-react";
 
 // A small (i) icon that explains how a number is calculated. Shows on hover
@@ -22,9 +23,12 @@ export default function InfoTip({ text, className = "" }) {
   useEffect(() => {
     if (!pos) return;
     const off = () => setPos(null);
+    const away = (e) => { if (!btn.current?.contains(e.target)) setPos(null); };
+    document.addEventListener("pointerdown", away);
     window.addEventListener("scroll", off, true);
     window.addEventListener("resize", off);
     return () => {
+      document.removeEventListener("pointerdown", away);
       window.removeEventListener("scroll", off, true);
       window.removeEventListener("resize", off);
     };
@@ -37,23 +41,24 @@ export default function InfoTip({ text, className = "" }) {
         ref={btn}
         type="button"
         aria-label="How is this calculated?"
-        onMouseEnter={open}
-        onMouseLeave={close}
-        onFocus={open}
+        onPointerEnter={(e) => { if (e.pointerType === "mouse") open(); }}
+        onPointerLeave={(e) => { if (e.pointerType === "mouse") close(); }}
+        onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) open(); }}
         onBlur={close}
         onClick={(e) => { e.stopPropagation(); pos ? close() : open(); }}
         className={`inline-flex shrink-0 items-center justify-center rounded-full text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${className}`}
       >
         <Info className="h-3.5 w-3.5" />
       </button>
-      {pos && (
+      {pos && typeof document !== "undefined" && createPortal(
         <div
           role="tooltip"
           style={{ position: "fixed", left: pos.left, top: pos.top, bottom: pos.bottom, width: pos.width, zIndex: 80 }}
           className="pointer-events-none rounded-lg border border-gray-200 bg-white p-3 text-xs font-normal normal-case leading-relaxed tracking-normal text-gray-700 shadow-xl dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200"
         >
           {text}
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );

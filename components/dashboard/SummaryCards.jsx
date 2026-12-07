@@ -83,9 +83,9 @@ const SummaryCards = ({ range = "all", startDate, endDate }) => {
           <DashboardCard
             icon={ShoppingCart}
             title={t("Total Sales")}
-            info={t("Sum of the totals of all finalized orders in the range, including tax and after discounts. Refunds are not subtracted here.")}
-            value={`$${(profitData.totalAllOrdersValue || 0).toLocaleString()}`}
-            description={t("Sales amount in selected range, before refunds")}
+            info={t("Sum of the totals of all finalized orders in the range (including tax, after discounts) minus the refunds given in the same range.")}
+            value={signed((profitData.totalAllOrdersValue || 0) - (profitData.refundsTotal || 0))}
+            description={t("Orders minus refunds in selected range")}
             color="orange"
           />
           <DashboardCard
@@ -122,7 +122,7 @@ const SummaryCards = ({ range = "all", startDate, endDate }) => {
           <DashboardCard
             icon={Scale}
             title={t("Unpaid by customers")}
-            info={t("Total Sales minus refunds minus Cash Collected. For all time it equals the Total Debt customers owe you.")}
+            info={t("Total Sales (already net of refunds) minus Cash Collected. For all time it equals the Total Debt customers owe you.")}
             value={signed(salesMinusPayments)}
             description={t("Sales minus refunds minus cash collected")}
             color={salesMinusPayments < 0 ? "red" : "yellow"}

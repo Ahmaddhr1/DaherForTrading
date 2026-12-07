@@ -57,7 +57,7 @@ const TopCustomers = ({ limit = 10, minDebt = 0 }) => {
         <CardTitle className="flex items-center gap-2 text-lg font-medium">
           <Trophy className="h-5 w-5 text-amber-600" />
           {t("Top")} {limit} {t("Debtors (High to Low)")}
-          <InfoTip text={t("Customers with the highest current balance owed (orders minus payments minus refunds). Shows today's balance, not limited by the date filter.")} />
+          <InfoTip text={t("Customers with the highest current balance owed (orders minus payments). Shows today's balance, not limited by the date filter.")} />
         </CardTitle>
       </CardHeader>
       <CardContent>

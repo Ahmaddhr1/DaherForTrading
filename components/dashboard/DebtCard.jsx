@@ -41,7 +41,7 @@ const DebtCard = () => {
         <CardTitle className="flex items-center gap-2 text-lg font-medium">
           <CreditCard className="h-5 w-5 text-blue-600" />
           {t("Total Debt")}
-          <InfoTip text={t("Sum of what every customer currently owes: their orders, minus their payments, minus refunds. Always the current balance, not limited by the date filter.")} />
+          <InfoTip text={t("Sum of what every customer currently owes: their orders minus their payments. Always the current balance, not limited by the date filter.")} />
         </CardTitle>
       </CardHeader>
       <CardContent>

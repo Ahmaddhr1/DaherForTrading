@@ -13,17 +13,14 @@ import OrdersBreakdown from "@/components/dashboard/OrdersBreakdown";
 import TopProducts from "@/components/dashboard/TopProducts";
 import TopCustomers from "@/components/dashboard/TopCustomers";
 import DashboardFilters from "@/components/dashboard/DashboardFilters";
+import GlobalRange, { useGlobalRange } from "@/components/dashboard/GlobalRange";
 import SalesTrendsChart from "@/components/dashboard/SalesTrendsChart";
 import RealProfitChart from "@/components/dashboard/RealProfitChart";
 import OverviewCharts from "@/components/dashboard/OverviewCharts";
 import TopPartiesChart from "@/components/dashboard/TopPartiesChart";
 import { Users, Building2 } from "lucide-react";
-import { getTodayDateString, localDayStartISO, localDayEndISO } from "@/core/shared/dateUtils";
 
 const DEFAULT_FILTERS = {
-  range: "all",
-  startDate: getTodayDateString(),
-  endDate: getTodayDateString(),
   topProductsSort: "orders",
   topProductsCategory: "",
   topProductsLimit: 10,
@@ -36,12 +33,11 @@ export default function DashboardPage() {
   const hasExpiry = useModule("expiry");
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
 
-  // Resolved to precise UTC instants here (in the browser) rather than
-  // sent as bare dates, so "custom" range filtering means the admin's own
-  // local calendar day - not whatever timezone the server happens to run
-  // in. See core/shared/dateUtils.js.
-  const rangeStart = localDayStartISO(filters.startDate);
-  const rangeEnd = localDayEndISO(filters.endDate);
+  // One date range for the whole page (exact local-day instants, see GlobalRange).
+  const g = useGlobalRange("all");
+  const rangeStart = g.startISO;
+  const rangeEnd = g.endISO;
+  const range = g.range;
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950 py-6">
@@ -52,18 +48,21 @@ export default function DashboardPage() {
           <p className="text-gray-600 dark:text-gray-400">{t("Overview of your business performance")}</p>
         </div>
 
-        {/* Filters */}
+        <GlobalRange g={g} />
+
+        {/* More filters */}
         <DashboardFilters filters={filters} setFilters={setFilters} />
 
         {/* Summary Cards */}
         <SummaryCards
-          range={filters.range}
+          range={range}
           startDate={rangeStart}
           endDate={rangeEnd}
+          prev={g.prev}
         />
 
         {/* Overview: trend area, order status donut, margin gauge, top products */}
-        <OverviewCharts range={filters.range} startDate={rangeStart} endDate={rangeEnd} />
+        <OverviewCharts range={range} startDate={rangeStart} endDate={rangeEnd} g={g} />
 
         {/* Low Stock Alerts */}
         <LowStockAlerts />
@@ -78,7 +77,7 @@ export default function DashboardPage() {
           </div>
           <div className="lg:col-span-3">
             <OrdersBreakdown
-              range={filters.range}
+              range={range}
               startDate={rangeStart}
               endDate={rangeEnd}
             />
@@ -86,11 +85,11 @@ export default function DashboardPage() {
         </div>
 
         {/* Trends: sales vs purchases vs profit, and order volume, by day/month/year */}
-        <SalesTrendsChart />
+        <SalesTrendsChart range={g} />
 
         {/* Real profit: sum of (selling price - initial cost) per unit sold */}
         <div className="mb-8">
-          <RealProfitChart />
+          <RealProfitChart range={g} />
         </div>
 
         {/* Top 10 customers (what they bought + real profit) and top 10
@@ -100,6 +99,7 @@ export default function DashboardPage() {
             title={t("Top 10 Customers")}
             icon={Users}
             iconClassName="text-blue-600"
+            range={g}
             endpoint="/api/dashboard/top-buyers"
             dataKey="topBuyers"
             purchasedLabel={t("Purchased")}
@@ -116,6 +116,7 @@ export default function DashboardPage() {
             title={t("Top 10 Companies")}
             icon={Building2}
             iconClassName="text-violet-600"
+            range={g}
             endpoint="/api/dashboard/top-suppliers"
             dataKey="topSuppliers"
             purchasedLabel={t("Bought")}
@@ -136,7 +137,7 @@ export default function DashboardPage() {
             limit={filters.topProductsLimit}
             sort={filters.topProductsSort}
             category={filters.topProductsCategory}
-            range={filters.range}
+            range={range}
             startDate={rangeStart}
             endDate={rangeEnd}
           />

@@ -11,43 +11,12 @@ import InfoTip from "./InfoTip";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BarChart } from "@/components/ui/charts/bar-chart";
-import { getTodayDateString, localDayStartISO, localDayEndISO } from "@/core/shared/dateUtils";
 import { PhoneCards } from "@/components/ui/table";
 
 // Shared "Top 10 X" chart used for both customers (what they bought + the
 // real profit it made) and companies (what we bought from them + expected
 // profit on that stock). Has its own date range so it can be explored
 // independently of the dashboard's global filter, like Real Profit.
-
-const RANGE_OPTIONS = [
-  { value: "month", label: "This month" },
-  { value: "30d", label: "Last 30 days" },
-  { value: "year", label: "This year" },
-  { value: "all", label: "All time" },
-  { value: "custom", label: "Custom range" },
-];
-
-const pad = (n) => String(n).padStart(2, "0");
-const toDateString = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-
-function resolveRange(range, customStart, customEnd) {
-  const today = new Date();
-  switch (range) {
-    case "month":
-      return { start: toDateString(new Date(today.getFullYear(), today.getMonth(), 1)), end: getTodayDateString() };
-    case "30d": {
-      const start = new Date(today);
-      start.setDate(start.getDate() - 29);
-      return { start: toDateString(start), end: getTodayDateString() };
-    }
-    case "year":
-      return { start: `${today.getFullYear()}-01-01`, end: getTodayDateString() };
-    case "custom":
-      return { start: customStart, end: customEnd };
-    default:
-      return { start: "", end: "" };
-  }
-}
 
 const money = (value) =>
   `$${Number(value || 0).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
@@ -67,24 +36,20 @@ export default function TopPartiesChart({
   hrefFor,
   footnote,
   emptyText,
+  range = {},
 }) {
   const t = useT();
-  const [range, setRange] = useState("month");
-  const [customStart, setCustomStart] = useState(getTodayDateString());
-  const [customEnd, setCustomEnd] = useState(getTodayDateString());
   const [sortBy, setSortBy] = useState("purchased");
 
-  const { start, end } = resolveRange(range, customStart, customEnd);
-
   const { data, isLoading, error } = useQuery({
-    queryKey: [endpoint, range, start, end, sortBy],
+    queryKey: [endpoint, range.startISO, range.endISO, sortBy],
     queryFn: async () => {
       const res = await axios.get(endpoint, {
         params: {
           limit: 10,
           sortBy,
-          startDate: start ? localDayStartISO(start) : undefined,
-          endDate: end ? localDayEndISO(end) : undefined,
+          startDate: range.startISO,
+          endDate: range.endISO,
         },
       });
       return res.data;
@@ -119,25 +84,11 @@ export default function TopPartiesChart({
         </CardTitle>
         <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <select value={range} onChange={(e) => setRange(e.target.value)} className={selectClass}>
-              {RANGE_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {t(opt.label)}
-                </option>
-              ))}
-            </select>
             <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} className={selectClass}>
               <option value="purchased">{t("Rank by")} {purchasedLabel.toLowerCase()}</option>
               <option value="profit">{t("Rank by")} {profitLabel.toLowerCase()}</option>
             </select>
           </div>
-          {range === "custom" && (
-            <div className="flex flex-wrap items-center gap-2">
-              <input type="date" value={customStart} onChange={(e) => setCustomStart(e.target.value)} className={selectClass} />
-              <span className="text-gray-400 dark:text-gray-500 text-sm">{t("to")}</span>
-              <input type="date" value={customEnd} onChange={(e) => setCustomEnd(e.target.value)} className={selectClass} />
-            </div>
-          )}
         </div>
       </CardHeader>
       <CardContent>

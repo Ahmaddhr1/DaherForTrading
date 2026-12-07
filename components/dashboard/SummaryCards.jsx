@@ -31,12 +31,19 @@ const SectionHeading = ({ children }) => (
   </h3>
 );
 
-const SummaryCards = ({ range = "all", startDate, endDate }) => {
+const SummaryCards = ({ range = "all", startDate, endDate, prev }) => {
   const t = useT();
   const { data, isLoading, error } = useQuery({
     queryKey: ["dashboard-summary", range, startDate, endDate],
     queryFn: () => fetchSummaryData(range, startDate, endDate),
   });
+  // Same numbers for the period just before, to show how things moved.
+  const { data: prevData } = useQuery({
+    queryKey: ["dashboard-summary-prev", prev?.startISO, prev?.endISO],
+    queryFn: () => fetchSummaryData("custom", prev.startISO, prev.endISO),
+    enabled: !!prev,
+  });
+  const prevStats = prev ? prevData?.data?.selected : null;
 
   if (error) {
     return <div className="text-red-500 mb-8">{t("Error loading summary")}</div>;
@@ -64,6 +71,24 @@ const SummaryCards = ({ range = "all", startDate, endDate }) => {
   const cashInHand = profitData.cashInHand || 0;
   const salesMinusPayments = profitData.salesMinusPayments || 0;
 
+  const num = (v) => Number(v) || 0;
+  const netSales = (x) => num(x?.totalAllOrdersValue) - num(x?.refundsTotal);
+  // kind: "up" = higher is better, "down" = lower is better, "neutral" = just show the change
+  const delta = (cur, before, kind = "up") => {
+    if (!prevStats) return null;
+    const diff = cur - before;
+    const title = `${t("Previous period")}: ${signed(before)}`;
+    if (Math.abs(diff) < 0.005) return { text: `= ${t("same as previous period")}`, tone: "neutral", title };
+    if (!before) return { text: `${diff > 0 ? "▲" : "▼"} ${t("new vs previous period")}`, tone: "neutral", title };
+    const pct = (diff / Math.abs(before)) * 100;
+    const better = kind === "neutral" ? null : kind === "up" ? diff > 0 : diff < 0;
+    return {
+      text: `${diff > 0 ? "▲" : "▼"} ${Math.abs(pct).toLocaleString(undefined, { maximumFractionDigits: 1 })}% ${t("vs previous period")}`,
+      tone: better === null ? "neutral" : better ? "good" : "bad",
+      title,
+    };
+  };
+
   const signed = (value) => `${value < 0 ? "-" : ""}$${Math.abs(value).toLocaleString()}`;
 
   return (
@@ -77,6 +102,7 @@ const SummaryCards = ({ range = "all", startDate, endDate }) => {
             title={t("Total Orders")}
             info={t("Number of finalized orders (drafts excluded) placed in the selected date range.")}
             value={(profitData.totalAllOrders || 0).toLocaleString()}
+            delta={delta(num(profitData.totalAllOrders), num(prevStats?.totalAllOrders))}
             description={t("Orders in selected range")}
             color="purple"
           />
@@ -85,6 +111,7 @@ const SummaryCards = ({ range = "all", startDate, endDate }) => {
             title={t("Total Sales")}
             info={t("Sum of the totals of all finalized orders in the range, including tax and after discounts.")}
             value={signed((profitData.totalAllOrdersValue || 0) - (profitData.refundsTotal || 0))}
+            delta={delta(netSales(profitData), netSales(prevStats))}
             description={t("Orders in selected range")}
             color="orange"
           />
@@ -93,6 +120,7 @@ const SummaryCards = ({ range = "all", startDate, endDate }) => {
             title={t("Total Purchases")}
             info={t("Sum of all purchases recorded from companies in the range, whether you have paid for them or not.")}
             value={`$${(profitData.purchasesTotal || 0).toLocaleString()}`}
+            delta={delta(num(profitData.purchasesTotal), num(prevStats?.purchasesTotal), "neutral")}
             description={t("Spent restocking from companies")}
             color="orange"
           />
@@ -108,6 +136,7 @@ const SummaryCards = ({ range = "all", startDate, endDate }) => {
             title={t("Realized Profit")}
             info={t("Profit already earned: for each order, selling price minus its cost at the time of sale, counted for paid orders and for the paid share of partly paid orders. Payments from the Payments tab are applied to the oldest open orders first.")}
             value={`$${(profitData.realProfit || 0).toLocaleString()}`}
+            delta={delta(num(profitData.realProfit), num(prevStats?.realProfit))}
             description={t("Profit on orders already paid")}
             color="green"
           />
@@ -116,6 +145,7 @@ const SummaryCards = ({ range = "all", startDate, endDate }) => {
             title={t("Expected Profit")}
             info={t("Profit on orders that are not paid yet (and the unpaid share of partly paid orders). It becomes Realized Profit as customers pay.")}
             value={`$${(profitData.expectedProfit || 0).toLocaleString()}`}
+            delta={delta(num(profitData.expectedProfit), num(prevStats?.expectedProfit))}
             description={t("Profit still to come from unpaid orders")}
             color="blue"
           />
@@ -124,6 +154,7 @@ const SummaryCards = ({ range = "all", startDate, endDate }) => {
             title={t("Unpaid by customers")}
             info={t("Total Sales minus Cash Collected. For all time it equals the Total Debt customers owe you.")}
             value={signed(salesMinusPayments)}
+            delta={delta(salesMinusPayments, num(prevStats?.salesMinusPayments), "down")}
             description={t("Sales minus cash collected")}
             color={salesMinusPayments < 0 ? "red" : "yellow"}
           />
@@ -139,6 +170,7 @@ const SummaryCards = ({ range = "all", startDate, endDate }) => {
             title={t("Cash Collected")}
             info={t("Money actually received: customer payments plus walk-in cash sales. Same as Collected from customers in the Daily Closing.")}
             value={`$${(profitData.paymentsCollected || 0).toLocaleString()}`}
+            delta={delta(num(profitData.paymentsCollected), num(prevStats?.paymentsCollected))}
             description={t("Customer payments plus walk-in cash")}
             color="blue"
           />
@@ -147,6 +179,7 @@ const SummaryCards = ({ range = "all", startDate, endDate }) => {
             title={t("Paid to Suppliers")}
             info={t("Money actually paid to companies in the range (every supplier payment, including purchases paid upfront). Unpaid purchases are not counted until you pay them.")}
             value={`$${(profitData.supplierPaymentsTotal || 0).toLocaleString()}`}
+            delta={delta(num(profitData.supplierPaymentsTotal), num(prevStats?.supplierPaymentsTotal), "neutral")}
             description={t("Cash paid out for purchases")}
             color="orange"
           />
@@ -155,6 +188,7 @@ const SummaryCards = ({ range = "all", startDate, endDate }) => {
             title={t("Cash in Hand")}
             info={t("Cash Collected minus Paid to Suppliers minus Disbursements (expenses). Real cash movement only, so unpaid sales and unpaid purchases are not included.")}
             value={signed(cashInHand)}
+            delta={delta(cashInHand, num(prevStats?.cashInHand))}
             description={t("Collected − paid to suppliers − disbursements")}
             color={cashInHand < 0 ? "red" : "green"}
           />

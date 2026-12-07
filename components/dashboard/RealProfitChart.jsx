@@ -11,6 +11,7 @@ import InfoTip from "@/components/dashboard/InfoTip";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TrendingUp } from "lucide-react";
 import { localDayStartISO, localDayEndISO } from "@/core/shared/dateUtils";
+import PeriodControls, { usePeriod } from "./PeriodControls";
 import { LineChart } from "@/components/ui/charts/line-chart";
 
 const GRANULARITY_OPTIONS = [
@@ -34,27 +35,14 @@ function formatPeriodLabel(period, granularity) {
 
 const currencyFormatter = (value) => `$${value.toLocaleString()}`;
 
-export default function RealProfitChart() {
+export default function RealProfitChart({ range }) {
   const t = useT();
-  const [granularity, setGranularity] = useState("month");
-  const [limit, setLimit] = useState(12);
-  const [useCustomRange, setUseCustomRange] = useState(false);
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
+  const period = usePeriod(range);
+  const granularity = period.granularity;
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ["dashboard-real-profit", granularity, limit, useCustomRange, startDate, endDate],
-    queryFn: async () => {
-      const res = await axios.get("/api/dashboard/real-profit", {
-        params: {
-          granularity,
-          limit: useCustomRange ? undefined : limit,
-          startDate: useCustomRange ? localDayStartISO(startDate) : undefined,
-          endDate: useCustomRange ? localDayEndISO(endDate) : undefined,
-        },
-      });
-      return res.data;
-    },
+    queryKey: ["dashboard-real-profit", period.params],
+    queryFn: async () => (await axios.get("/api/dashboard/real-profit", { params: period.params })).data,
   });
 
   const trends = (data?.trends || []).map((row) => ({
@@ -72,58 +60,7 @@ export default function RealProfitChart() {
           {t("Profit")}
           <InfoTip text={t("Profit per period: for every finalized order, selling price minus its cost at the time of sale, grouped by day, month or year.")} />
         </CardTitle>
-        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              value={granularity}
-              onChange={(e) => setGranularity(e.target.value)}
-              className="border rounded-md text-sm px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              {GRANULARITY_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>{t(opt.label)}</option>
-              ))}
-            </select>
-            {!useCustomRange && (
-              <select
-                value={limit}
-                onChange={(e) => setLimit(parseInt(e.target.value))}
-                className="border rounded-md text-sm px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                {LIMIT_OPTIONS.map((n) => (
-                  <option key={n} value={n}>{t("Last")} {n}</option>
-                ))}
-              </select>
-            )}
-            <button
-              type="button"
-              onClick={() => setUseCustomRange((v) => !v)}
-              className={`text-sm px-2 py-1.5 rounded-md border transition-colors ${
-                useCustomRange
-                  ? "bg-primary text-primary-foreground border-primary"
-                  : "border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800/60"
-              }`}
-            >
-              {t("Custom Range")}
-            </button>
-          </div>
-          {useCustomRange && (
-            <div className="flex flex-wrap items-center gap-2">
-              <input
-                type="date"
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-                className="border rounded-md text-sm px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-              <span className="text-gray-400 dark:text-gray-500 text-sm">{t("to")}</span>
-              <input
-                type="date"
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                className="border rounded-md text-sm px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-          )}
-        </div>
+        <PeriodControls period={period} />
       </CardHeader>
       <CardContent>
         {isLoading ? (

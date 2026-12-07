@@ -40,7 +40,6 @@ export default function DashboardFilters({ filters, setFilters }) {
   const update = (patch) => setFilters((prev) => ({ ...prev, ...patch }));
 
   const activeFilterCount = [
-    filters.range !== "all" ? filters.range : "",
     filters.topProductsCategory,
     filters.topCustomersMinDebt > 0 ? filters.topCustomersMinDebt : "",
   ].filter(Boolean).length;
@@ -49,55 +48,7 @@ export default function DashboardFilters({ filters, setFilters }) {
     <FiltersPanel activeCount={activeFilterCount}>
       <Card className="shadow-sm border-gray-200 dark:border-gray-800 mb-8">
         <CardContent className="p-4 space-y-4">
-          {/* Date Range */}
-          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3">
-            <div className="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300">
-              <CalendarRange className="h-4 w-4 text-blue-600" />
-              {t("Date Range")}
-            </div>
-            <select
-              value={filters.range}
-              onChange={(e) => {
-                const nextRange = e.target.value;
-                if (nextRange === "custom") {
-                  update({
-                    range: nextRange,
-                    startDate: filters.startDate || getTodayDateString(),
-                    endDate: filters.endDate || getTodayDateString(),
-                  });
-                } else {
-                  update({ range: nextRange });
-                }
-              }}
-              className="w-full sm:w-auto border rounded-md text-sm px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              {RANGE_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {t(option.label)}
-                </option>
-              ))}
-            </select>
-
-            {filters.range === "custom" && (
-              <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-                <input
-                  type="date"
-                  value={filters.startDate}
-                  onChange={(e) => update({ startDate: e.target.value })}
-                  className="w-full sm:w-auto border rounded-md text-sm px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-                <span className="hidden sm:inline text-gray-400 dark:text-gray-500">{t("to")}</span>
-                <input
-                  type="date"
-                  value={filters.endDate}
-                  onChange={(e) => update({ endDate: e.target.value })}
-                  className="w-full sm:w-auto border rounded-md text-sm px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
-            )}
-          </div>
-
-          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-4 sm:gap-6 border-t pt-4">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-4 sm:gap-6">
             {/* Top Products filters */}
             <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 sm:gap-3">
               <div className="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300">

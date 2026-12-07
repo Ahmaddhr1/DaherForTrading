@@ -14,9 +14,9 @@ import InfoTip from "./InfoTip";
 import PeriodControls, { usePeriod } from "./PeriodControls";
 import { periodLabel } from "./PerformanceChart";
 
-export default function SalesTrendsChart() {
+export default function SalesTrendsChart({ range }) {
   const t = useT();
-  const period = usePeriod();
+  const period = usePeriod(range);
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["dashboard-trends", period.params],

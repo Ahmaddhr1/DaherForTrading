@@ -7,6 +7,8 @@ import Product from "@/core/products/models/Products";
 import { NextResponse } from "next/server";
 import { getUserFromCookie } from "@/core/platform/auth";
 import { requirePermission } from "@/core/platform/permissions";
+import { STOCK_EPS } from "@/core/products/pieces";
+import { roundStock, hasPieceLines } from "@/core/orders/pieceLines";
 import { logActivity } from "@/core/audit/activityLog";
 import { auditView, diffViews, snapshotChanges, diffOrderLines, extraChange, describeChanges, orderLabel } from "@/core/audit/audit";
 
@@ -61,7 +63,7 @@ export async function PUT(req, { params }) {
           { status: 404 }
         );
       }
-      if (product.quantity < item.quantity) {
+      if (product.quantity + STOCK_EPS < item.quantity) {
         return NextResponse.json(
           {
             message: `Insufficient stock for "${product.name}". Available: ${product.quantity}, requested: ${item.quantity}`,
@@ -98,6 +100,7 @@ export async function PUT(req, { params }) {
 
     if (productUpdates.length) {
       await Product.bulkWrite(productUpdates);
+      if (hasPieceLines(order.products)) await roundStock(order.products.map((i) => i.productId));
     }
 
     const beforeView = await auditView("Order", order);

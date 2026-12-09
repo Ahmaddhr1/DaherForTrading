@@ -8,6 +8,8 @@ import { auditView, snapshotChanges, diffOrderLines, extraChange, orderLabel } f
 import { priceOrderItems, PricingError } from "@/core/orders/orderPricing";
 import { hasPermission } from "@/core/platform/permissions";
 import { ServiceError } from "@/core/shared/serviceError";
+import { STOCK_EPS } from "@/core/products/pieces";
+import { roundStock, hasPieceLines } from "@/core/orders/pieceLines";
 
 // input: { products, taxRate, asDraft, notes }  -> the created order
 export async function createCustomerOrder({ customerId, input, user }) {
@@ -43,7 +45,7 @@ export async function createCustomerOrder({ customerId, input, user }) {
       const item = priced.enrichedProducts[i];
       if (item.isCustom) continue;
       const product = priced.productLookups[i];
-      if (product.quantity < item.quantity) {
+      if (product.quantity + STOCK_EPS < item.quantity) {
         throw new ServiceError(400, {
           message: `Insufficient stock for "${product.name}". Available: ${product.quantity}, requested: ${item.quantity}`,
         });
@@ -77,6 +79,7 @@ export async function createCustomerOrder({ customerId, input, user }) {
       }));
     if (productUpdates.length) {
       await Product.bulkWrite(productUpdates);
+      if (hasPieceLines(priced.enrichedProducts)) await roundStock(priced.enrichedProducts.map((i) => i.productId));
     }
   }
 

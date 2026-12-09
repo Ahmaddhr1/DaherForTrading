@@ -1,4 +1,5 @@
 "use client";
+import { boxQty } from "@/core/products/pieces";
 import { t } from "@/core/shared/i18n";
 import { useT } from "@/core/shared/i18n/LangProvider";
 
@@ -20,7 +21,7 @@ export default function CartDrawer() {
   const router = useRouter();
   const pathname = usePathname();
   const queryClient = useQueryClient();
-  const { cart, updateQty: onUpdateQty, removeFromCart: onRemove, clearCart: onClear, itemCount, open, openCart, closeCart } = useCart();
+  const { cart, updateQty: onUpdateQty, removeFromCart: onRemove, clearCart: onClear, setUnit, cartTotal, itemCount, open, openCart, closeCart } = useCart();
   const { hasPermission: canCreateOrders } = useHasPermission("canCreateOrders");
   const [checkingOut, setCheckingOut] = useState(false);
   const [checkoutMode, setCheckoutMode] = useState(null); // null | "search" | "type"
@@ -30,7 +31,7 @@ export default function CartDrawer() {
   const [typedName, setTypedName] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const total = cartTotal;
 
   // Debounce the raw typed input before it drives the request.
   useEffect(() => {
@@ -66,7 +67,7 @@ export default function CartDrawer() {
   };
 
   const buildProductsPayload = () =>
-    cart.map((item) => ({ productId: item.productId, price: item.price, quantity: item.quantity }));
+    cart.map((item) => ({ productId: item.productId, price: item.price, quantity: boxQty(item), ...(item.unit === "piece" ? { soldPieces: item.quantity } : {}) }));
 
   const submitWithCustomer = async () => {
     try {
@@ -139,7 +140,16 @@ export default function CartDrawer() {
                 <div key={item.productId} className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
                     <p className="font-medium text-gray-900 dark:text-gray-100 truncate">{item.name}</p>
-                    <p className="text-sm text-gray-500 dark:text-gray-400">${item.price.toFixed(2)} {t("each")}</p>
+                    <p className="text-sm text-gray-500 dark:text-gray-400">{item.unit === "piece" ? `$${(item.price / item.piecesPerBox).toFixed(2)} ${t("per piece")}` : `$${item.price.toFixed(2)} ${t("each")}`}</p>
+                    {item.piecesPerBox > 0 && (
+                      <div className="mt-1 inline-flex rounded-md border p-0.5 text-xs">
+                        {[["box", t("Box")], ["piece", t("Piece")]].map(([u, label]) => (
+                          <button key={u} type="button" onClick={() => setUnit(item.productId, u)} className={`rounded px-2 py-0.5 ${(item.unit || "box") === u ? "bg-primary text-white" : "hover:bg-muted"}`}>
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => onUpdateQty(item.productId, -1)}>

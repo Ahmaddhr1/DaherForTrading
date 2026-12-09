@@ -10,6 +10,8 @@ import { auditView, snapshotChanges, diffOrderLines, orderLabel } from "@/core/a
 import { priceOrderItems, PricingError } from "@/core/orders/orderPricing";
 import { hasPermission } from "@/core/platform/permissions";
 import { ServiceError } from "@/core/shared/serviceError";
+import { STOCK_EPS } from "@/core/products/pieces";
+import { roundStock, hasPieceLines } from "@/core/orders/pieceLines";
 import AppSettings from "@/core/settings/models/AppSettings";
 import { counterDiscountLimit } from "@/core/orders/discountLimit";
 
@@ -48,7 +50,7 @@ export async function createWalkInSale({ input, user }) {
     const item = priced.enrichedProducts[i];
     if (item.isCustom) continue;
     const product = priced.productLookups[i];
-    if (product.quantity < item.quantity) {
+    if (product.quantity + STOCK_EPS < item.quantity) {
       throw new ServiceError(400, {
         message: `Insufficient stock for "${product.name}". Available: ${product.quantity}, requested: ${item.quantity}`,
       });
@@ -76,6 +78,7 @@ export async function createWalkInSale({ input, user }) {
     .filter((item) => !item.isCustom)
     .map((item) => ({ updateOne: { filter: { _id: item.productId }, update: { $inc: { quantity: -item.quantity, nbOfOrders: item.quantity } } } }));
   if (updates.length) await Product.bulkWrite(updates);
+  if (hasPieceLines(priced.enrichedProducts)) await roundStock(priced.enrichedProducts.map((i) => i.productId));
 
   await logActivity({
     admin: user,

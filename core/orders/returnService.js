@@ -9,6 +9,8 @@ import Return from "@/core/orders/models/Return";
 import { logActivity } from "@/core/audit/activityLog";
 import { extraChange, orderLabel } from "@/core/audit/audit";
 import { ServiceError } from "@/core/shared/serviceError";
+import { STOCK_EPS, round2 } from "@/core/products/pieces";
+import { roundStock } from "@/core/orders/pieceLines";
 
 // input: { items: [{ productId | name, quantity }], reason, restocked } -> the Return
 export async function processReturn({ orderId, input, admin }) {
@@ -56,8 +58,8 @@ export async function processReturn({ orderId, input, admin }) {
   const stockUpdates = [];
 
   for (const requested of items) {
-    const quantity = parseInt(requested.quantity, 10);
-    if (!quantity || quantity <= 0) continue;
+    const asked = parseInt(requested.quantity, 10);
+    if (!asked || asked <= 0) continue;
 
     const orderLine = order.products.find((p) =>
       requested.productId
@@ -68,20 +70,26 @@ export async function processReturn({ orderId, input, admin }) {
       throw new ServiceError(400, { error: `"${requested.name}" isn't on this order` });
     }
 
+    // A line sold by the piece is returned in pieces (a fraction of a box).
+    const ppb = orderLine.soldPieces ? Number(orderLine.piecesPerBox) || 0 : 0;
+    const quantity = ppb >= 1 ? asked / ppb : asked;
+
     const key = orderLine.productId ? String(orderLine.productId) : `custom:${orderLine.name}`;
     const alreadyQty = alreadyReturned.get(key) || 0;
     const remaining = orderLine.quantity - alreadyQty;
-    if (quantity > remaining) {
-      throw new ServiceError(400, { error: `Only ${remaining} of "${orderLine.name}" can still be returned` });
+    if (quantity > remaining + STOCK_EPS) {
+      const left = ppb >= 1 ? Math.round(remaining * ppb) : remaining;
+      throw new ServiceError(400, { error: `Only ${left} of "${orderLine.name}" can still be returned` });
     }
 
     returnItems.push({
       productId: orderLine.productId || undefined,
       name: orderLine.name,
       quantity,
+      ...(ppb >= 1 ? { pieces: asked } : {}),
       unitPrice: orderLine.price,
     });
-    totalRefundAmount += orderLine.price * quantity;
+    totalRefundAmount += ppb >= 1 ? round2(orderLine.price * quantity) : orderLine.price * quantity;
 
     if (shouldRestock && orderLine.productId) {
       stockUpdates.push({ productId: orderLine.productId, name: orderLine.name, quantity });
@@ -93,7 +101,9 @@ export async function processReturn({ orderId, input, admin }) {
   }
 
   if (shouldRestock) {
+    const pieceProducts = [];
     for (const update of stockUpdates) {
+      if (returnItems.some((r) => r.pieces && String(r.productId) === String(update.productId))) pieceProducts.push(update.productId);
       const product = await Product.findById(update.productId);
       if (!product) continue;
       const quantityBefore = product.quantity;
@@ -111,6 +121,7 @@ export async function processReturn({ orderId, input, admin }) {
         adminName: admin?.adminname,
       });
     }
+    await roundStock(pieceProducts);
   }
 
   const previousDebt = walkIn ? 0 : customer.debt;

@@ -5,6 +5,7 @@ import { useT } from "@/core/shared/i18n/LangProvider";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { Package, ShoppingCart } from "lucide-react";
 import { getTierPrice } from "@/core/products/priceTiers";
 import { useSettings, pieceLabel } from "@/core/shared/currency";
@@ -74,7 +75,7 @@ export default function ProductGridView({ products, onAddToCart }) {
         const shown = priceFor(product, priceKey);
         return (
           <Card key={product._id} className="shadow-sm border-gray-200 dark:border-gray-800 overflow-hidden py-0 gap-0 h-full">
-            <div className="aspect-square bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
+            <Link href={`/dashboard/products/${product._id}`} aria-label={product.name} className="aspect-square bg-gray-100 dark:bg-gray-800 flex items-center justify-center cursor-pointer hover:opacity-90 transition-opacity">
               {product.img?.[0] ? (
                 <img
                   src={product.img[0]}
@@ -84,10 +85,10 @@ export default function ProductGridView({ products, onAddToCart }) {
               ) : (
                 <Package className="h-10 w-10 text-gray-400 dark:text-gray-500" />
               )}
-            </div>
+            </Link>
             <CardContent className="p-3 flex flex-1 flex-col gap-2">
               <div>
-                <p className="font-medium text-gray-900 dark:text-gray-100 truncate">{product.name}</p>
+                <Link href={`/dashboard/products/${product._id}`} className="block font-medium text-gray-900 dark:text-gray-100 truncate hover:underline">{product.name}</Link>
                 <p className="text-sm text-gray-500 dark:text-gray-400">
                   {outOfStock ? (
                     <span className="text-red-600">{t("Out of stock")}</span>

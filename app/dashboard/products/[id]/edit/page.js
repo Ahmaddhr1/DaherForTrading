@@ -2,7 +2,7 @@
 import { t, dateLocale } from "@/core/shared/i18n";
 import { useT } from "@/core/shared/i18n/LangProvider";
 import ProductBatches from "@/components/ProductBatches";
-import { useSettings } from "@/core/shared/currency";
+import { useSettings, formatLL } from "@/core/shared/currency";
 
 import { useParams, useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
@@ -518,6 +518,9 @@ const EditProductPage = () => {
                           onChange={handleChange}
                           className="focus:border-purple-500 transition-colors"
                         />
+                        {Number(form.shelfPrice) > 0 && Number(appSettings?.dollarRate) > 0 && (
+                          <p className="text-sm font-medium text-gray-700 dark:text-gray-300">≈ {formatLL(form.shelfPrice, appSettings.dollarRate)}</p>
+                        )}
                         <p className="text-xs text-gray-500 dark:text-gray-400">{t("Optional. The price the supplier recommends on the shelf. Shown on the product grid only.")}</p>
                       </div>
 

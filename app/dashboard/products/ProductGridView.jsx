@@ -113,7 +113,7 @@ export default function ProductGridView({ products, onAddToCart }) {
               {product.shelfPrice > 0 && (
                 <p className="-mt-1.5 text-sm text-gray-600 dark:text-gray-400">
                   {t("Shelf price")}: <span className="font-semibold">${Number(product.shelfPrice).toFixed(2)}</span>
-                  {Number(settings?.dollarRate) > 0 && <span className="text-xs text-gray-500"> · {formatLL(product.shelfPrice, settings.dollarRate)}</span>}
+                  {Number(settings?.dollarRate) > 0 && <span className="font-semibold"> · {formatLL(product.shelfPrice, settings.dollarRate)}</span>}
                 </p>
               )}
               <Button

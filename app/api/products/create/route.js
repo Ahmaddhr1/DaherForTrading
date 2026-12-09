@@ -77,8 +77,8 @@ export async function POST(req) {
       );
     }
 
-    // Unit of measure - freeform, defaults to "pcs" if left blank.
-    const parsedUnit = typeof unit === "string" && unit.trim() ? unit.trim() : "pcs";
+    // Unit of measure - freeform, defaults to "box" if left blank.
+    const parsedUnit = typeof unit === "string" && unit.trim() ? unit.trim() : "box";
 
     // Pieces per box (optional, whole number >= 1).
     let parsedPiecesPerBox = null;

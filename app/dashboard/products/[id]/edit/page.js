@@ -906,7 +906,7 @@ const EditProductPage = () => {
         </div>
 
         <div id="stock-adjustments" className="scroll-mt-24">
-          <StockAdjustments productId={id} currentQuantity={product?.quantity} unit={product?.unit} />
+          <StockAdjustments productId={id} currentQuantity={product?.quantity} unit={product?.unit} piecesPerBox={product?.piecesPerBox} />
         </div>
 
         <ProductHistory productId={id} />

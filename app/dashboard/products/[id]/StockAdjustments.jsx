@@ -1,4 +1,5 @@
 "use client";
+import { formatStock } from "@/core/products/pieces";
 import { t } from "@/core/shared/i18n";
 import { useT } from "@/core/shared/i18n/LangProvider";
 
@@ -47,9 +48,9 @@ const TYPE_BADGE_CLASSES = {
 
 const MANUAL_TYPE_OPTIONS = Object.entries(TYPE_LABELS).filter(([value]) => value !== "returned");
 
-const EMPTY_FORM = { type: "damaged", quantityChange: "", reason: "" };
+const EMPTY_FORM = { type: "damaged", quantityChange: "", reason: "", unit: "box" };
 
-export default function StockAdjustments({ productId, currentQuantity, unit }) {
+export default function StockAdjustments({ productId, currentQuantity, unit, piecesPerBox }) {
   const t = useT();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -88,6 +89,7 @@ export default function StockAdjustments({ productId, currentQuantity, unit }) {
     mutation.mutate({
       type: form.type,
       quantityChange: parsedChange,
+      unit: form.unit === "piece" ? "piece" : undefined,
       reason: form.reason,
     });
   };
@@ -147,10 +149,12 @@ export default function StockAdjustments({ productId, currentQuantity, unit }) {
                       }`}
                     >
                       {adj.quantityChange > 0 ? "+" : ""}
-                      {adj.quantityChange}
+                      {adj.pieces ? `${adj.pieces > 0 ? "" : ""}${adj.pieces} ${t("pcs")}` : adj.quantityChange}
                     </TableCell>
                     <TableCell className="text-center text-gray-600 dark:text-gray-400">
-                      {adj.quantityBefore} → {adj.quantityAfter}
+                      {piecesPerBox
+                        ? `${formatStock(adj.quantityBefore, piecesPerBox, t(unit || "pcs"), t("pcs"))} → ${formatStock(adj.quantityAfter, piecesPerBox, t(unit || "pcs"), t("pcs"))}`
+                        : `${adj.quantityBefore} → ${adj.quantityAfter}`}
                     </TableCell>
                     <TableCell className="text-gray-600 dark:text-gray-400 text-sm max-w-[220px] truncate">
                       {adj.reason || "—"}
@@ -199,6 +203,15 @@ export default function StockAdjustments({ productId, currentQuantity, unit }) {
 
           <div className="space-y-2">
             <Label htmlFor="adj-quantity">{t("Quantity Change")}</Label>
+            {Number(piecesPerBox) >= 2 && (
+              <div className="inline-flex rounded-md border p-0.5 text-xs">
+                {[["box", t("Box")], ["piece", t("Piece")]].map(([u, label]) => (
+                  <button key={u} type="button" onClick={() => setForm((prev) => ({ ...prev, unit: u }))} className={`rounded px-2 py-0.5 ${form.unit === u ? "bg-primary text-white" : "hover:bg-muted"}`}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
             <Input
               id="adj-quantity"
               placeholder={t("e.g. -5 or 3")}

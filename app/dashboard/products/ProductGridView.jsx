@@ -73,7 +73,7 @@ export default function ProductGridView({ products, onAddToCart }) {
         const outOfStock = !product.quantity || product.quantity <= 0;
         const shown = priceFor(product, priceKey);
         return (
-          <Card key={product._id} className="shadow-sm border-gray-200 dark:border-gray-800 overflow-hidden py-0 gap-0">
+          <Card key={product._id} className="shadow-sm border-gray-200 dark:border-gray-800 overflow-hidden py-0 gap-0 h-full">
             <div className="aspect-square bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
               {product.img?.[0] ? (
                 <img
@@ -85,7 +85,7 @@ export default function ProductGridView({ products, onAddToCart }) {
                 <Package className="h-10 w-10 text-gray-400 dark:text-gray-500" />
               )}
             </div>
-            <CardContent className="p-3 space-y-2">
+            <CardContent className="p-3 flex flex-1 flex-col gap-2">
               <div>
                 <p className="font-medium text-gray-900 dark:text-gray-100 truncate">{product.name}</p>
                 <p className="text-sm text-gray-500 dark:text-gray-400">
@@ -111,7 +111,7 @@ export default function ProductGridView({ products, onAddToCart }) {
               <Button
                 disabled={outOfStock}
                 onClick={() => onAddToCart(product)}
-                className="w-full flex items-center justify-center gap-1.5"
+                className="mt-auto w-full flex items-center justify-center gap-1.5"
               >
                 <ShoppingCart className="h-4 w-4" />
                 {t("Add to Cart")}

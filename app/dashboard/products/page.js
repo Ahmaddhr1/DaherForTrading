@@ -12,6 +12,7 @@ import { format } from "@/core/shared/i18n/date";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
+import { useSettings, pieceLabel } from "@/core/shared/currency";
 import { TableSkeleton } from "@/components/ui/skeleton-patterns";
 import {
   Table,
@@ -38,6 +39,7 @@ import { openPrintPage } from "@/core/printing/openPrintPage";
 
 export default function ProductsPage() {
   const t = useT();
+  const { data: settings } = useSettings();
   // State for search and pagination
   const [searchInput, setSearchInput] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
@@ -663,6 +665,11 @@ export default function ProductsPage() {
                             <DollarSign className="h-3 w-3" />
                             {product.price.toFixed(2)}
                           </div>
+                          {pieceLabel(product.price, product.piecesPerBox, settings?.dollarRate) && (
+                            <div className="mt-0.5 text-xs font-normal text-gray-500 dark:text-gray-400">
+                              {t("1 piece")} ≈ {pieceLabel(product.price, product.piecesPerBox, settings?.dollarRate)}
+                            </div>
+                          )}
                         </TableCell>
 
                         {/* Cost */}

@@ -66,6 +66,7 @@ const Page = () => {
     initialPrice: "",
     category: "",
     unit: "pcs",
+    piecesPerBox: "",
     lowStockThreshold: "5",
     expiryDate: "",
     barcode: "",
@@ -113,6 +114,7 @@ const Page = () => {
         profit,
         category: form.category,
         unit: form.unit,
+        piecesPerBox: form.piecesPerBox,
         lowStockThreshold: form.lowStockThreshold,
         expiryDate: form.expiryDate || null,
         barcode: form.barcode,
@@ -383,6 +385,25 @@ const Page = () => {
                             <option key={u} value={u} />
                           ))}
                         </datalist>
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="piecesPerBox" className="text-sm font-medium flex items-center gap-2">
+                          <Box className="h-4 w-4" />
+                          {t("Pieces per box")}
+                        </Label>
+                        <Input
+                          id="piecesPerBox"
+                          type="number"
+                          min="1"
+                          step="1"
+                          placeholder={t("e.g. 24")}
+                          name="piecesPerBox"
+                          value={form.piecesPerBox}
+                          onChange={handleChange}
+                          className="focus:border-purple-500 transition-colors"
+                        />
+                        <p className="text-xs text-gray-500 dark:text-gray-400">{t("Optional. The product grid also shows the price of one piece in LL. You still sell the whole box.")}</p>
                       </div>
 
                       <div className="space-y-2">

@@ -2397,6 +2397,12 @@ const AR = {
   "vs previous period": "مقارنة بالفترة السابقة",
   "Compared with": "مقارنة مع",
   "so far": "حتى الآن",
+  "Pieces per box": "عدد القطع في العلبة",
+  "e.g. 24": "مثلاً 24",
+  "Optional. The product grid also shows the price of one piece in LL. You still sell the whole box.": "اختياري. تعرض شبكة المنتجات أيضاً سعر القطعة الواحدة بالليرة. وتبقى تبيع العلبة كاملة.",
+  "1 piece": "القطعة الواحدة",
+  "box of {0}": "علبة من {0}",
+  "Show price": "عرض السعر",
 };
 
 export default AR;

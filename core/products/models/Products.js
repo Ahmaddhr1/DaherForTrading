@@ -27,6 +27,10 @@ const productSchema = new mongoose.Schema(
     // Unit of measure shown next to quantity ("12 kg in stock" instead of
     // just "12") - freeform text, not an enum, since businesses vary.
     unit: { type: String, default: "pcs", trim: true },
+    // Optional: how many single pieces one sold unit (a box) holds - 12, 24...
+    // Only used for DISPLAY (the product grid shows the price of one piece in
+    // LL). Selling, stock and prices all stay per whole unit.
+    piecesPerBox: { type: Number, default: null, min: 1 },
     // Below this quantity (and above 0), the product shows as low-stock on
     // the Products page and the dashboard's LowStockAlerts widget.
     lowStockThreshold: { type: Number, default: 5, min: 0 },

@@ -8,7 +8,6 @@ import { auditView, snapshotChanges, diffOrderLines, extraChange, orderLabel } f
 import { priceOrderItems, PricingError } from "@/core/orders/orderPricing";
 import { hasPermission } from "@/core/platform/permissions";
 import { ServiceError } from "@/core/shared/serviceError";
-import { STOCK_EPS } from "@/core/products/pieces";
 import { roundStock, hasPieceLines } from "@/core/orders/pieceLines";
 
 // input: { products, taxRate, asDraft, notes }  -> the created order
@@ -35,22 +34,6 @@ export async function createCustomerOrder({ customerId, input, user }) {
   } catch (err) {
     if (err instanceof PricingError) throw new ServiceError(err.status, { message: err.message });
     throw err;
-  }
-
-  // A draft doesn't touch stock, so it's exempt from the stock check -
-  // it's only enforced once the draft is finalized into a real order.
-  // Custom lines never touched inventory, so they're skipped here too.
-  if (!asDraft) {
-    for (let i = 0; i < priced.enrichedProducts.length; i++) {
-      const item = priced.enrichedProducts[i];
-      if (item.isCustom) continue;
-      const product = priced.productLookups[i];
-      if (product.quantity + STOCK_EPS < item.quantity) {
-        throw new ServiceError(400, {
-          message: `Insufficient stock for "${product.name}". Available: ${product.quantity}, requested: ${item.quantity}`,
-        });
-      }
-    }
   }
 
   const newOrder = await Order.create({

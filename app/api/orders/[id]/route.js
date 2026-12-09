@@ -12,7 +12,6 @@ import { auditView, diffViews, snapshotChanges, diffOrderLines, extraChange, des
 import { priceOrderItems, PricingError } from "@/core/orders/orderPricing";
 import { requirePermission, hasPermission } from "@/core/platform/permissions";
 import { releaseUnitsForOrder } from "@/modules/serials/service";
-import { STOCK_EPS } from "@/core/products/pieces";
 import { roundStock, hasPieceLines, applyPieceQuantities } from "@/core/orders/pieceLines";
 
 // GET one
@@ -249,7 +248,7 @@ export async function PUT(req, { params }) {
       );
     }
 
-    // Stock check happens against the net delta before pricing runs.
+    // Stock is not enforced - selling past the stock level is allowed.
     for (const item of products) {
       if (item.isCustom) continue;
       const product = await Product.findById(item.productId);
@@ -257,15 +256,6 @@ export async function PUT(req, { params }) {
         return NextResponse.json(
           { message: `Product with ID ${item.productId} not found.` },
           { status: 404 }
-        );
-      }
-      const availableStock = product.quantity + (oldQtyByProduct.get(item.productId) || 0);
-      if (availableStock + STOCK_EPS < newQtyByProduct.get(item.productId)) {
-        return NextResponse.json(
-          {
-            message: `Insufficient stock for "${product.name}". Available: ${availableStock}, requested: ${newQtyByProduct.get(item.productId)}`,
-          },
-          { status: 400 }
         );
       }
     }

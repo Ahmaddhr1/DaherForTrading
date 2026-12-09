@@ -111,7 +111,6 @@ export default function ProductGridView({ products, onAddToCart }) {
                 </p>
               )}
               <Button
-                disabled={outOfStock}
                 onClick={() => onAddToCart(product)}
                 className="mt-auto w-full flex items-center justify-center gap-1.5"
               >

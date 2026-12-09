@@ -31,6 +31,8 @@ const productSchema = new mongoose.Schema(
     // Only used for DISPLAY (the product grid shows the price of one piece in
     // LL). Selling, stock and prices all stay per whole unit.
     piecesPerBox: { type: Number, default: null, min: 1 },
+    // Price on the shelf recommended by the supplier ($). Display only (product grid).
+    shelfPrice: { type: Number, default: null, min: 0 },
     // Below this quantity (and above 0), the product shows as low-stock on
     // the Products page and the dashboard's LowStockAlerts widget.
     lowStockThreshold: { type: Number, default: 5, min: 0 },

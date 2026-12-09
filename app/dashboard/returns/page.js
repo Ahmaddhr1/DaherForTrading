@@ -74,7 +74,7 @@ export default function ReturnsPage() {
                         {ret.customer?.fullName || (ret.walkIn ? t("Walk-in customer") : t("Unknown"))}
                       </TableCell>
                       <TableCell className="text-gray-600 dark:text-gray-400 max-w-xs truncate">
-                        {ret.items.map((i) => `${i.quantity}x ${i.name}`).join(", ")}
+                        {ret.items.map((i) => `${i.pieces ? `${i.pieces} ${t("pcs")}` : `${i.quantity}x`} ${i.name}`).join(", ")}
                       </TableCell>
                       <TableCell className="text-center">
                         {ret.restocked ? t("Yes") : t("No")}

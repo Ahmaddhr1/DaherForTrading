@@ -1,4 +1,5 @@
 "use client";
+import { formatStock } from "@/core/products/pieces";
 import { t } from "@/core/shared/i18n";
 import { useT } from "@/core/shared/i18n/LangProvider";
 
@@ -94,8 +95,8 @@ export default function ProductGridView({ products, onAddToCart }) {
                     <span className="text-red-600">{t("Out of stock")}</span>
                   ) : (
                     t("{0} {1} in stock", {
-                      0: product.quantity,
-                      1: t(product.unit || "pcs")
+                      0: product.piecesPerBox ? formatStock(product.quantity, product.piecesPerBox, t(product.unit || "pcs"), t("pcs")) : product.quantity,
+                      1: product.piecesPerBox ? "" : t(product.unit || "pcs")
                     })
                   )}
                 </p>

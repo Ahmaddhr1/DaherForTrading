@@ -40,7 +40,7 @@ function orderMessage(order, { businessName, t }) {
   const name = order.customer?.fullName || order.customerNameText || "";
   const lines = (order.products || []).map((p) => {
     const line = Number(p.price) * Number(p.quantity) - Number(p.discount || 0);
-    return p.isCustom && /^delivery$/i.test(p.name) ? `${t("Delivery")}: ${money(line)}` : `• ${p.quantity} × ${p.name} - ${money(line)}`;
+    return p.isCustom && /^delivery$/i.test(p.name) ? `${t("Delivery")}: ${money(line)}` : `• ${p.soldPieces ? `${p.soldPieces} ${t("pcs")}` : p.quantity} × ${p.name} - ${money(line)}`;
   });
   return [
     t("Hello {0}, thank you for your order #{1}{2}!", { 0: name, 1: orderNumber(order._id), 2: businessName ? ` ${t("from")} ${businessName}` : "" }).replace(/\s+,/, ","),
@@ -232,7 +232,7 @@ export default function OrderDetailsPage() {
                   <div className="min-w-0">
                     <p className="font-medium text-gray-900 dark:text-gray-100">{p.name}</p>
                     <p className="text-xs text-gray-500 dark:text-gray-400">
-                      {p.quantity} × {money(p.price)}
+                      {p.soldPieces ? `${p.soldPieces} ${t("pcs")} × ${money(p.price / p.piecesPerBox)}` : `${p.quantity} × ${money(p.price)}`}
                       {Number(p.discount) > 0 && <span className="ms-2 text-green-600">-{money(p.discount)}</span>}
                     </p>
                   </div>

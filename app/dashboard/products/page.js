@@ -1,5 +1,6 @@
 // app/dashboard/products/page.jsx
 "use client";
+import { formatStock } from "@/core/products/pieces";
 import { t } from "@/core/shared/i18n";
 import { useT } from "@/core/shared/i18n/LangProvider";
 
@@ -652,7 +653,7 @@ export default function ProductsPage() {
                                 : "bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-400"
                           }`}>
                             <Box className="h-3 w-3 me-1" />
-                            {product?.quantity} {t(product.unit || "pcs")} {t("in stock")}
+                            {product.piecesPerBox ? formatStock(product.quantity, product.piecesPerBox, t(product.unit || "pcs"), t("pcs")) : `${product?.quantity} ${t(product.unit || "pcs")}`} {t("in stock")}
                           </div>
                           {product.held > 0 && (
                             <div className="mt-1 text-[11px] font-semibold text-violet-700 dark:text-violet-300">{t("{0} held online", { 0: product.held })}</div>

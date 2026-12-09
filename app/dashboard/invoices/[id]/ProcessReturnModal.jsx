@@ -56,15 +56,18 @@ export default function ProcessReturnModal({ open, onClose, order }) {
       .map((item) => {
         const key = lineKey(item);
         const already = alreadyReturned.get(key) || 0;
-        const remaining = item.quantity - already;
-        return { ...item, key, remaining };
+        const remainingBoxes = item.quantity - already;
+        // A line sold by the piece is returned in pieces.
+        const ppb = item.soldPieces ? Number(item.piecesPerBox) || 0 : 0;
+        const remaining = ppb >= 1 ? Math.round(remainingBoxes * ppb) : remainingBoxes;
+        return { ...item, key, remaining, ppb, unitPrice: ppb >= 1 ? item.price / ppb : item.price };
       })
-      .filter((item) => item.remaining > 0);
+      .filter((item) => item.remaining > 0.0001);
   }, [order, alreadyReturned]);
 
   const totalRefund = returnableLines.reduce((sum, item) => {
     const qty = parseInt(quantities[item.key], 10) || 0;
-    return sum + qty * item.price;
+    return sum + qty * item.unitPrice;
   }, 0);
 
   const mutation = useMutation({
@@ -122,7 +125,7 @@ export default function ProcessReturnModal({ open, onClose, order }) {
               <div key={item.key} className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">{item.name}</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400">${item.price.toFixed(2)} {t("each ·")} {item.remaining} {t("returnable")}
+                  <p className="text-xs text-gray-500 dark:text-gray-400">${item.unitPrice.toFixed(2)} {item.ppb ? t("per piece ·") : t("each ·")} {item.remaining} {item.ppb ? t("pcs") + " " : ""}{t("returnable")}
                   </p>
                 </div>
                 <Input

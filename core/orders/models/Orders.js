@@ -61,6 +61,11 @@ const orderSchema = new mongoose.Schema(
           type: Boolean,
           default: false,
         },
+        // Sold by the piece: `quantity` is then a fraction of a box
+        // (soldPieces / piecesPerBox); these two keep the real count for
+        // receipts and returns. Absent on whole-box lines.
+        soldPieces: { type: Number, required: false },
+        piecesPerBox: { type: Number, required: false },
         // Marked as a giveaway/promo item - price is forced to 0 regardless
         // of what was submitted (see priceOrderItems in the orders API).
         free: {

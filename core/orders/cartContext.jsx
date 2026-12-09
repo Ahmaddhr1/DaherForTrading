@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState } from "react";
+import { boxQty, round2 } from "@/core/products/pieces";
 
 const CartContext = createContext(null);
 
@@ -19,7 +20,7 @@ export function CartProvider({ children }) {
           item.productId === product._id ? { ...item, quantity: item.quantity + 1 } : item
         );
       }
-      return [...prev, { productId: product._id, name: product.name, price: product.price, quantity: 1 }];
+      return [...prev, { productId: product._id, name: product.name, price: product.price, quantity: 1, unit: "box", piecesPerBox: Number(product.piecesPerBox) >= 2 ? Number(product.piecesPerBox) : null }];
     });
   };
 
@@ -29,6 +30,11 @@ export function CartProvider({ children }) {
         .map((item) => (item.productId === productId ? { ...item, quantity: item.quantity + delta } : item))
         .filter((item) => item.quantity > 0)
     );
+  };
+
+  // Switch a line between whole boxes and single pieces (products with pieces per box).
+  const setUnit = (productId, unit) => {
+    setCart((prev) => prev.map((item) => (item.productId === productId ? { ...item, unit, quantity: 1 } : item)));
   };
 
   const removeFromCart = (productId) => {
@@ -46,6 +52,8 @@ export function CartProvider({ children }) {
         addToCart,
         updateQty,
         removeFromCart,
+        setUnit,
+        cartTotal: round2(cart.reduce((sum, item) => sum + (item.unit === "piece" ? round2(boxQty(item) * item.price) : item.quantity * item.price), 0)),
         clearCart,
         itemCount,
         open,

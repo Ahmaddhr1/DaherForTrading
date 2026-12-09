@@ -23,6 +23,7 @@ export async function POST(req) {
       profit,
       category,
       unit,
+      piecesPerBox,
       lowStockThreshold,
       expiryDate,
       expiryAlertDays,
@@ -78,6 +79,15 @@ export async function POST(req) {
 
     // Unit of measure - freeform, defaults to "pcs" if left blank.
     const parsedUnit = typeof unit === "string" && unit.trim() ? unit.trim() : "pcs";
+
+    // Pieces per box (optional, whole number >= 1).
+    let parsedPiecesPerBox = null;
+    if (piecesPerBox !== undefined && piecesPerBox !== null && piecesPerBox !== "") {
+      parsedPiecesPerBox = parseInt(piecesPerBox, 10);
+      if (isNaN(parsedPiecesPerBox) || parsedPiecesPerBox < 1) {
+        return NextResponse.json({ error: "Pieces per box must be a whole number of 1 or more." }, { status: 400 });
+      }
+    }
 
     // Low stock threshold - defaults to 5, must not be negative.
     let parsedLowStockThreshold = 5;
@@ -148,6 +158,7 @@ export async function POST(req) {
       profit: parsedProfit,
       category,
       unit: parsedUnit,
+      piecesPerBox: parsedPiecesPerBox,
       lowStockThreshold: parsedLowStockThreshold,
       expiryDate: expiryDate ? new Date(expiryDate) : null,
       expiryAlertDays:

@@ -21,3 +21,14 @@ export function formatLL(usdAmount, rate) {
   const safeRate = Number(rate) || 0;
   return `${Math.round(amount * safeRate).toLocaleString()} LL`;
 }
+
+// Price of ONE piece when a product is sold by the box. Display only: returns
+// null unless the product has piecesPerBox set. Shows LL when a rate is set,
+// otherwise the $ amount.
+export function pieceLabel(price, piecesPerBox, rate) {
+  const pieces = Number(piecesPerBox) || 0;
+  const unitPrice = Number(price) || 0;
+  if (pieces < 1 || unitPrice <= 0) return null;
+  const perPiece = unitPrice / pieces;
+  return Number(rate) > 0 ? formatLL(perPiece, rate) : `$${perPiece.toFixed(2)}`;
+}

@@ -18,7 +18,10 @@ const returnSchema = new mongoose.Schema(
         // Order.products - nothing to restock in inventory for those.
         productId: { type: mongoose.Types.ObjectId, ref: "Product", required: false },
         name: { type: String, required: true },
+        // Boxes (a fraction of a box when the line was sold by the piece).
         quantity: { type: Number, required: true },
+        // Set when the line was sold by the piece: how many pieces came back.
+        pieces: { type: Number, required: false },
         // The price the customer was actually charged on the original
         // order line (not the product's current price), so the refund
         // total stays correct even if the price has since changed.

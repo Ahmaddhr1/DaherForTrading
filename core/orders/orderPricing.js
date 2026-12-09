@@ -1,5 +1,7 @@
 import Product from "@/core/products/models/Products";
 import { getTierPrice } from "@/core/products/priceTiers";
+import { resolvePieces } from "@/core/orders/pieceLines";
+import { round2 } from "@/core/products/pieces";
 
 export class PricingError extends Error {
   constructor(message, status) {
@@ -44,6 +46,18 @@ export async function priceOrderItems(products, taxRate, { canOverridePricing, p
       throw new PricingError("A custom item needs a name.", 400);
     }
 
+    // A line sold by the piece counts as a fraction of a box from here on.
+    let qty = Number(item.quantity);
+    let pieceInfo = null;
+    if (!isCustom) {
+      try {
+        pieceInfo = resolvePieces(item, product);
+      } catch (e) {
+        throw new PricingError(e.message, e.status || 400);
+      }
+      if (pieceInfo) qty = pieceInfo.quantity;
+    }
+
     let effectivePrice;
     if (isFree) {
       // Anyone can mark a line free for a promotion - it always wins over
@@ -66,7 +80,7 @@ export async function priceOrderItems(products, taxRate, { canOverridePricing, p
       throw new PricingError(`Invalid price for ${isCustom ? item.name : product.name}`, 400);
     }
 
-    const lineSubtotal = effectivePrice * item.quantity;
+    const lineSubtotal = pieceInfo ? round2(effectivePrice * qty) : effectivePrice * qty;
     const rawDiscount = Number(item.discount) || 0;
     const discount = Math.max(0, Math.min(rawDiscount, lineSubtotal));
 
@@ -76,14 +90,17 @@ export async function priceOrderItems(products, taxRate, { canOverridePricing, p
     // A custom item has no tracked cost basis (it's not in inventory), so
     // its full line revenue counts toward profit.
     const itemProfit = isCustom
-      ? effectivePrice * item.quantity
-      : (effectivePrice - product.initialPrice) * item.quantity;
+      ? effectivePrice * qty
+      : pieceInfo
+        ? round2((effectivePrice - product.initialPrice) * qty)
+        : (effectivePrice - product.initialPrice) * qty;
     totalProfit += itemProfit;
 
     enrichedProducts.push({
       productId: isCustom ? undefined : item.productId,
       name: isCustom ? item.name.trim() : product.name,
-      quantity: item.quantity,
+      quantity: qty,
+      ...(pieceInfo ? { soldPieces: pieceInfo.soldPieces, piecesPerBox: pieceInfo.piecesPerBox } : {}),
       price: effectivePrice,
       discount,
       isCustom,

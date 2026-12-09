@@ -12,6 +12,8 @@ import { auditView, diffViews, snapshotChanges, diffOrderLines, extraChange, des
 import { priceOrderItems, PricingError } from "@/core/orders/orderPricing";
 import { requirePermission, hasPermission } from "@/core/platform/permissions";
 import { releaseUnitsForOrder } from "@/modules/serials/service";
+import { STOCK_EPS } from "@/core/products/pieces";
+import { roundStock, hasPieceLines, applyPieceQuantities } from "@/core/orders/pieceLines";
 
 // GET one
 export async function GET(_, { params }) {
@@ -83,6 +85,7 @@ export async function DELETE(request, { params }) {
           },
         });
       }
+      if (hasPieceLines(order.products)) await roundStock(order.products.map((i) => i.productId));
 
       await Customer.findByIdAndUpdate(order.customer, {
         $inc: { debt: -order.total },
@@ -221,6 +224,13 @@ export async function PUT(req, { params }) {
       );
     }
 
+    // Piece lines count as a fraction of a box (quantity derived server-side).
+    try {
+      await applyPieceQuantities(products);
+    } catch (err) {
+      return NextResponse.json({ message: err.message }, { status: err.status || 400 });
+    }
+
     // Custom lines never touched inventory, so they're excluded from every
     // stock computation below - only real catalog products participate.
     const oldQtyByProduct = new Map();
@@ -250,7 +260,7 @@ export async function PUT(req, { params }) {
         );
       }
       const availableStock = product.quantity + (oldQtyByProduct.get(item.productId) || 0);
-      if (availableStock < newQtyByProduct.get(item.productId)) {
+      if (availableStock + STOCK_EPS < newQtyByProduct.get(item.productId)) {
         return NextResponse.json(
           {
             message: `Insufficient stock for "${product.name}". Available: ${availableStock}, requested: ${newQtyByProduct.get(item.productId)}`,
@@ -290,6 +300,7 @@ export async function PUT(req, { params }) {
       };
     });
     await Product.bulkWrite(productUpdates);
+    if (hasPieceLines(beforeLines) || hasPieceLines(products)) await roundStock([...touchedProductIds]);
 
     const debtDelta = priced.total - order.total;
     const previousTotal = order.total;

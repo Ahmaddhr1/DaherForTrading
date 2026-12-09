@@ -3,6 +3,7 @@
 // customer account. Search or scan products (barcode, or IMEI with the
 // serials add-on), tap sizes/colors for styles, and charge - the sale is
 // saved as paid and counted as cash on the daily closing.
+import { boxQty, round2, formatStock, STOCK_EPS } from "@/core/products/pieces";
 import { useSettings } from "@/core/shared/currency";
 import { useIsOwner } from "@/core/platform/useIsOwner";
 import { counterDiscountLimit } from "@/core/orders/discountLimit";
@@ -92,6 +93,12 @@ export default function QuickSale() {
     return out;
   }, [products, hasVariants]);
 
+  const ppbOf = (l) => (Number(l.product.piecesPerBox) >= 2 ? Number(l.product.piecesPerBox) : 0);
+  // The most of this line that is in stock, counted in its own unit (boxes or pieces).
+  const maxQty = (l) => (l.unit === "piece" && ppbOf(l) ? Math.floor(l.product.quantity * ppbOf(l) + STOCK_EPS) : Math.floor(l.product.quantity + STOCK_EPS));
+  const lineBoxes = (l) => boxQty(l, ppbOf(l));
+  const lineMoney = (l) => (l.unit === "piece" ? round2(lineBoxes(l) * Number(l.price || 0)) : l.quantity * Number(l.price || 0));
+  const setUnit = (id, unit) => setCart((c) => c.map((l) => (l.product._id === id ? { ...l, unit, quantity: 1 } : l)));
   const inCart = (id) => cart.find((l) => l.product._id === id);
   // Units held by online orders (not finalized yet) are still in stock, but
   // promised to someone: say so before they're sold over the counter.
@@ -128,8 +135,8 @@ export default function QuickSale() {
       c.flatMap((l) => {
         if (l.product._id !== id) return [l];
         if (quantity <= 0) return [];
-        const q = Math.min(quantity, l.product.quantity);
-        if (q > l.quantity) warnHeld(l.product, q);
+        const q = Math.min(quantity, maxQty(l));
+        if (q > l.quantity && l.unit !== "piece") warnHeld(l.product, q);
         return [{ ...l, quantity: q, units: l.units.slice(0, q) }];
       })
     );
@@ -173,7 +180,7 @@ export default function QuickSale() {
     }
   };
 
-  const subtotal = cart.reduce((s, l) => s + l.quantity * Number(l.price || 0), 0);
+  const subtotal = cart.reduce((s, l) => s + lineMoney(l), 0);
   const maxOff = isOwner ? Infinity : counterDiscountLimit(settings, subtotal);
   const off = Math.min(subtotal, maxOff, Math.max(0, Number(discount) || 0));
   const total = subtotal - off;
@@ -185,7 +192,7 @@ export default function QuickSale() {
         await axios.post("/api/orders/walk-in", {
           customerName,
           ...(off > 0 ? { discount: off } : {}),
-          products: cart.map((l) => ({ productId: l.product._id, quantity: l.quantity, ...(canOverride ? { price: Number(l.price) } : {}) })),
+          products: cart.map((l) => ({ productId: l.product._id, quantity: lineBoxes(l), ...(l.unit === "piece" ? { soldPieces: l.quantity } : {}), ...(canOverride ? { price: Number(l.price) } : {}) })),
           serials: cart.filter((l) => l.units.length).map((l) => ({ productId: l.product._id, unitIds: l.units.map((u) => u._id) })),
         })
       ).data.order,
@@ -319,13 +326,23 @@ export default function QuickSale() {
                         <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
+                    {ppbOf(l) > 0 && !(hasSerials && l.product.extra?.serials?.track) && (
+                      <div className="inline-flex rounded-md border p-0.5 text-xs">
+                        {[["box", t("Box")], ["piece", t("Piece")]].map(([u, label]) => (
+                          <button key={u} type="button" onClick={() => setUnit(l.product._id, u)} className={`rounded px-2 py-0.5 ${(l.unit || "box") === u ? "bg-primary text-white" : "hover:bg-muted"}`}>
+                            {label}
+                          </button>
+                        ))}
+                        {l.unit === "piece" && <span className="ms-2 self-center px-1 text-[11px] text-gray-500">{t("box of {0}", { 0: ppbOf(l) })}</span>}
+                      </div>
+                    )}
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-1">
                         <Button type="button" variant="outline" size="icon" className="h-7 w-7" onClick={() => setQty(l.product._id, l.quantity - 1)} aria-label={t("Less")}>
                           <Minus className="h-3.5 w-3.5" />
                         </Button>
                         <span className="w-8 text-center text-sm font-semibold">{l.quantity}</span>
-                        <Button type="button" variant="outline" size="icon" className="h-7 w-7" onClick={() => setQty(l.product._id, l.quantity + 1)} disabled={l.quantity >= l.product.quantity} aria-label={t("More")}>
+                        <Button type="button" variant="outline" size="icon" className="h-7 w-7" onClick={() => setQty(l.product._id, l.quantity + 1)} disabled={l.quantity >= maxQty(l)} aria-label={t("More")}>
                           <Plus className="h-3.5 w-3.5" />
                         </Button>
                       </div>
@@ -334,7 +351,7 @@ export default function QuickSale() {
                       ) : (
                         <span className="text-xs text-gray-500 ltr-text">× {money(l.price)}</span>
                       )}
-                      <span className="w-20 text-end text-sm font-semibold ltr-text">{money(l.quantity * Number(l.price || 0))}</span>
+                      <span className="w-20 text-end text-sm font-semibold ltr-text">{money(lineMoney(l))}</span>
                     </div>
                     {hasSerials && l.product.extra?.serials?.track && (
                       <div className="flex flex-wrap items-center gap-1">
@@ -448,7 +465,7 @@ function ProductTile({ product, count, onClick }) {
       <span className="line-clamp-2 text-sm font-medium leading-snug">{product.name}</span>
       <span className="mt-auto flex items-center justify-between gap-1">
         <span className="font-semibold ltr-text">{money(product.price)}</span>
-        <span className={cn("text-[11px]", out ? "text-red-600" : product.quantity <= (product.lowStockThreshold ?? 0) ? "text-amber-600" : "text-gray-500")}>{out ? t("Out of stock") : t("{0} left", { 0: product.quantity })}</span>
+        <span className={cn("text-[11px]", out ? "text-red-600" : product.quantity <= (product.lowStockThreshold ?? 0) ? "text-amber-600" : "text-gray-500")}>{out ? t("Out of stock") : t("{0} left", { 0: product.piecesPerBox ? formatStock(product.quantity, product.piecesPerBox, t(product.unit || "pcs"), t("pcs")) : product.quantity })}</span>
       </span>
       {product.held > 0 && <HeldTag held={product.held} />}
     </button>

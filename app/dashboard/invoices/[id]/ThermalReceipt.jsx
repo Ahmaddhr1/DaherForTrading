@@ -78,7 +78,7 @@ export default function ThermalReceipt({ order }) {
               return (
                 <tr key={item._id || item.productId || item.name} className="align-top">
                   <td className="text-start pe-1 py-0.5 break-words">{item.name}</td>
-                  <td className="text-end py-0.5 ps-1 ltr-text">{item.quantity}</td>
+                  <td className="text-end py-0.5 ps-1 ltr-text">{item.soldPieces ? `${item.soldPieces} ${t("pcs")}` : item.quantity}</td>
                   <td className="text-end py-0.5 ps-1 ltr-text">{Number(item.price).toFixed(2)}</td>
                   <td className="text-end py-0.5 ps-1 ltr-text">{lineDiscount > 0 ? lineDiscount.toFixed(2) : "-"}</td>
                   <td className="text-end py-0.5 ps-1 ltr-text">{lineTotal.toFixed(2)}</td>

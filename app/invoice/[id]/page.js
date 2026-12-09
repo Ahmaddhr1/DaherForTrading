@@ -112,7 +112,7 @@ export default function PublicInvoicePage() {
                     <TableRow key={index}>
                       <TableCell className="font-medium">{item.name}</TableCell>
                       <TableCell className="text-center">
-                        {item.quantity} {t("x $")}{item.price.toFixed(2)}
+                        {item.soldPieces ? `${item.soldPieces} ${t("pcs")} ${t("x $")}${(item.price / item.piecesPerBox).toFixed(2)}` : `${item.quantity} ${t("x $")}${item.price.toFixed(2)}`}
                       </TableCell>
                       <TableCell className="text-center text-amber-700">
                         {item.discount ? `-$${item.discount.toFixed(2)}` : "—"}

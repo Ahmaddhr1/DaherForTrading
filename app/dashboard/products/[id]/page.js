@@ -1,5 +1,6 @@
 "use client";
 
+import { formatStock } from "@/core/products/pieces";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -166,7 +167,7 @@ export default function ProductViewPage() {
               <CardHeader className="pb-2"><CardTitle className="text-lg">{t("Stock")}</CardTitle></CardHeader>
               <CardContent className="space-y-2">
                 <p className={`text-3xl font-bold ${lowStock ? "text-amber-600" : "text-gray-900 dark:text-gray-100"}`}>
-                  {product.quantity} <span className="text-base font-normal text-gray-500">{t(product.unit || "pcs")}</span>
+                  {product.piecesPerBox ? formatStock(product.quantity, product.piecesPerBox, t(product.unit || "pcs"), t("pcs")) : <>{product.quantity} <span className="text-base font-normal text-gray-500">{t(product.unit || "pcs")}</span></>}
                 </p>
                 {lowStock ? (
                   <Badge className="bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300">

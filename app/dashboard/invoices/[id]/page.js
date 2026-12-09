@@ -246,7 +246,7 @@ export default function OrderDetailsPage() {
                     {order.products.map((item, index) => (
                       <TableRow key={item.productId} className={index % 2 === 0 ? "bg-gray-50/30 dark:bg-gray-900/30" : ""}>
                         <TableCell className="font-medium text-gray-900 dark:text-gray-100">{item.name}</TableCell>
-                        <TableCell className="text-center text-gray-600 dark:text-gray-400">{item.quantity}</TableCell>
+                        <TableCell className="text-center text-gray-600 dark:text-gray-400">{item.soldPieces ? `${item.soldPieces} ${t("pcs")}` : item.quantity}</TableCell>
                         <TableCell className="text-center text-gray-600 dark:text-gray-400">
                           ${item.price.toFixed(2)}
                         </TableCell>
@@ -280,7 +280,7 @@ export default function OrderDetailsPage() {
                     >
                       <div className="min-w-0">
                         <p className="text-sm text-gray-900 dark:text-gray-100">
-                          {ret.items.map((i) => `${i.quantity}x ${i.name}`).join(", ")}
+                          {ret.items.map((i) => `${i.pieces ? `${i.pieces} ${t("pcs")}` : `${i.quantity}x`} ${i.name}`).join(", ")}
                         </p>
                         <p className="text-xs text-gray-500 dark:text-gray-400">
                           {format(new Date(ret.createdAt), "MMM d, yyyy h:mm a")}

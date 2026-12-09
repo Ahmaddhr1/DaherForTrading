@@ -1,5 +1,6 @@
 // app/dashboard/customers/[id]/addorder/page.jsx
 "use client";
+import { boxQty, round2, formatStock } from "@/core/products/pieces";
 import { t } from "@/core/shared/i18n";
 import { useT } from "@/core/shared/i18n/LangProvider";
 import BarcodeScanInput from "@/components/BarcodeScanInput";
@@ -33,6 +34,7 @@ const makeProductRow = () => ({
   productId: "",
   customName: "",
   quantity: 1,
+  unit: "box",
   price: "",
   discount: "",
   free: false,
@@ -44,6 +46,7 @@ const makeCustomRow = (forceFree) => ({
   productId: "",
   customName: "",
   quantity: 1,
+  unit: "box",
   price: "",
   discount: "",
   free: forceFree,
@@ -141,7 +144,10 @@ const MakeOrderPage = () => {
       else if (field === "customName") {
         updatedRow.customName = value;
       }
-      else if (field === "quantity") {
+      else if (field === "unit") {
+        updatedRow.unit = value;
+        updatedRow.quantity = 1;
+      } else if (field === "quantity") {
         updatedRow.quantity = parseInt(value) || 1;
       }
       else if (field === "price") {
@@ -203,14 +209,14 @@ const MakeOrderPage = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [orderRows, pendingScan]);
 
-  // Subtotal before any discount
-  const calculateSubtotal = () => {
-    return orderRows.reduce((total, row) => {
-      const price = parseFloat(row.price) || 0;
-      const quantity = row.quantity || 0;
-      return total + (price * quantity);
-    }, 0);
+  // Boxes a row stands for (a piece row counts pieces / pieces-per-box) and its money.
+  const rowBoxes = (row) => boxQty(row, cache.get(row.productId)?.piecesPerBox);
+  const rowMoney = (row) => {
+    const m = (parseFloat(row.price) || 0) * rowBoxes(row);
+    return row.unit === "piece" ? round2(m) : m;
   };
+  // Subtotal before any discount
+  const calculateSubtotal = () => orderRows.reduce((total, row) => total + rowMoney(row), 0);
 
   const calculateDiscountTotal = () => {
     return orderRows.reduce((total, row) => total + (parseFloat(row.discount) || 0), 0);
@@ -247,7 +253,7 @@ const MakeOrderPage = () => {
         );
         return false;
       }
-      const lineSubtotal = (parseFloat(row.price) || 0) * (row.quantity || 0);
+      const lineSubtotal = rowMoney(row);
       if (row.discount && parseFloat(row.discount) > lineSubtotal) {
         toast.error("A line's discount can't be more than its own subtotal");
         return false;
@@ -261,7 +267,8 @@ const MakeOrderPage = () => {
       productId: row.isCustom ? undefined : row.productId,
       name: row.isCustom ? row.customName.trim() : undefined,
       isCustom: row.isCustom,
-      quantity: row.quantity,
+      quantity: rowBoxes(row),
+      ...(row.unit === "piece" ? { soldPieces: row.quantity } : {}),
       price: parseFloat(row.price) || 0,
       discount: parseFloat(row.discount) || 0,
       free: row.free,
@@ -416,7 +423,7 @@ const MakeOrderPage = () => {
                           cache.loadStyle(product); // its other sizes/colors, for the buttons below
                         }}
                         placeholder={t("Select a product")}
-                        renderMeta={(product) => `$${getTierPrice(product, priceTier).toFixed(2)} · ${t("stock")} ${product.quantity}${product.held > 0 ? ` · ${t("{0} held online", { 0: product.held })}` : ""}${product.barcode ? ` · ${product.barcode}` : ""}`}
+                        renderMeta={(product) => `$${getTierPrice(product, priceTier).toFixed(2)} · ${t("stock")} ${product.piecesPerBox ? formatStock(product.quantity, product.piecesPerBox, t(product.unit || "pcs"), t("pcs")) : product.quantity}${product.held > 0 ? ` · ${t("{0} held online", { 0: product.held })}` : ""}${product.barcode ? ` · ${product.barcode}` : ""}`}
                       />
                     )}
                     {hasVariants && !row.isCustom && row.productId && (
@@ -458,6 +465,26 @@ const MakeOrderPage = () => {
                           onChange={(e) => handleRowChange(row.id, "quantity", e.target.value)}
                           required
                         />
+                        {(() => {
+                          const ppb = Number(cache.get(row.productId)?.piecesPerBox) || 0;
+                          if (row.isCustom || ppb < 2) return null;
+                          return (
+                            <div className="flex flex-wrap items-center gap-2">
+                              <div className="inline-flex rounded-md border p-0.5 text-xs">
+                                {[["box", t("Box")], ["piece", t("Piece")]].map(([u, label]) => (
+                                  <button key={u} type="button" onClick={() => handleRowChange(row.id, "unit", u)} className={`rounded px-2 py-0.5 ${(row.unit || "box") === u ? "bg-primary text-white" : "hover:bg-muted"}`}>
+                                    {label}
+                                  </button>
+                                ))}
+                              </div>
+                              {row.unit === "piece" && (
+                                <span className="text-xs text-gray-500 dark:text-gray-400">
+                                  {t("box of {0}", { 0: ppb })} · ${(((parseFloat(row.price) || 0) / ppb)).toFixed(2)} {t("per piece")}
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })()}
                         {(() => {
                           // Units promised to online orders (not finalized yet) are
                           // still counted in stock - warn before selling them here.

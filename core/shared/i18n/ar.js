@@ -2403,6 +2403,10 @@ const AR = {
   "1 piece": "القطعة الواحدة",
   "box of {0}": "علبة من {0}",
   "Show price": "عرض السعر",
+  "Box": "علبة",
+  "Piece": "قطعة",
+  "per piece": "للقطعة",
+  "per piece ·": "للقطعة ·",
 };
 
 export default AR;

@@ -7,7 +7,6 @@ import Product from "@/core/products/models/Products";
 import { NextResponse } from "next/server";
 import { getUserFromCookie } from "@/core/platform/auth";
 import { requirePermission } from "@/core/platform/permissions";
-import { STOCK_EPS } from "@/core/products/pieces";
 import { roundStock, hasPieceLines } from "@/core/orders/pieceLines";
 import { logActivity } from "@/core/audit/activityLog";
 import { auditView, diffViews, snapshotChanges, diffOrderLines, extraChange, describeChanges, orderLabel } from "@/core/audit/audit";
@@ -61,14 +60,6 @@ export async function PUT(req, { params }) {
         return NextResponse.json(
           { message: `Product "${item.name}" no longer exists.` },
           { status: 404 }
-        );
-      }
-      if (product.quantity + STOCK_EPS < item.quantity) {
-        return NextResponse.json(
-          {
-            message: `Insufficient stock for "${product.name}". Available: ${product.quantity}, requested: ${item.quantity}`,
-          },
-          { status: 400 }
         );
       }
       productUpdates.push({

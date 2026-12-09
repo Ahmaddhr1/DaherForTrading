@@ -3,7 +3,7 @@
 // customer account. Search or scan products (barcode, or IMEI with the
 // serials add-on), tap sizes/colors for styles, and charge - the sale is
 // saved as paid and counted as cash on the daily closing.
-import { boxQty, round2, formatStock, STOCK_EPS } from "@/core/products/pieces";
+import { boxQty, round2, formatStock } from "@/core/products/pieces";
 import { useSettings } from "@/core/shared/currency";
 import { useIsOwner } from "@/core/platform/useIsOwner";
 import { counterDiscountLimit } from "@/core/orders/discountLimit";
@@ -95,7 +95,7 @@ export default function QuickSale() {
 
   const ppbOf = (l) => (Number(l.product.piecesPerBox) >= 2 ? Number(l.product.piecesPerBox) : 0);
   // The most of this line that is in stock, counted in its own unit (boxes or pieces).
-  const maxQty = (l) => (l.unit === "piece" && ppbOf(l) ? Math.floor(l.product.quantity * ppbOf(l) + STOCK_EPS) : Math.floor(l.product.quantity + STOCK_EPS));
+  const maxQty = () => Infinity; // selling past the stock level is allowed
   const lineBoxes = (l) => boxQty(l, ppbOf(l));
   const lineMoney = (l) => (l.unit === "piece" ? round2(lineBoxes(l) * Number(l.price || 0)) : l.quantity * Number(l.price || 0));
   const setUnit = (id, unit) => setCart((c) => c.map((l) => (l.product._id === id ? { ...l, unit, quantity: 1 } : l)));
@@ -108,10 +108,6 @@ export default function QuickSale() {
     }
   };
   const add = (product, unit) => {
-    if (product.quantity <= 0) {
-      toast.error(t("\"{0}\" is out of stock", { 0: product.name }));
-      return;
-    }
     warnHeld(product, (inCart(product._id)?.quantity || 0) + 1);
     setCart((c) => {
       const line = c.find((l) => l.product._id === product._id);
@@ -121,10 +117,6 @@ export default function QuickSale() {
           return c;
         }
         const quantity = unit ? Math.max(line.quantity, line.units.length + 1) : line.quantity + 1;
-        if (quantity > product.quantity) {
-          toast.error(t("Only {0} in stock", { 0: product.quantity }));
-          return c;
-        }
         return c.map((l) => (l === line ? { ...l, quantity, units: unit ? [...l.units, unit] : l.units } : l));
       }
       return [{ product, quantity: 1, price: product.price, units: unit ? [unit] : [] }, ...c];
@@ -459,7 +451,7 @@ function ProductTile({ product, count, onClick }) {
   const t = useT();
   const out = product.quantity <= 0;
   return (
-    <button type="button" onClick={onClick} disabled={out} className={cn("relative flex flex-col gap-1.5 rounded-lg border border-gray-200 bg-white p-2 text-start transition hover:border-blue-400 hover:shadow-sm dark:border-gray-800 dark:bg-gray-950", out && "opacity-50")}>
+    <button type="button" onClick={onClick} className="relative flex flex-col gap-1.5 rounded-lg border border-gray-200 bg-white p-2 text-start transition hover:border-blue-400 hover:shadow-sm dark:border-gray-800 dark:bg-gray-950">
       <Badge count={count} />
       <Thumb src={product.img?.[0]} name={product.name} />
       <span className="line-clamp-2 text-sm font-medium leading-snug">{product.name}</span>

@@ -6,6 +6,8 @@ import { getUserFromCookie } from "@/core/platform/auth";
 import { logActivity } from "@/core/audit/activityLog";
 import { extraChange } from "@/core/audit/audit";
 import { requirePermission } from "@/core/platform/permissions";
+import { STOCK_EPS } from "@/core/products/pieces";
+import { roundStock } from "@/core/orders/pieceLines";
 
 const VALID_TYPES = ["damaged", "lost", "expired", "correction", "other"];
 
@@ -19,7 +21,7 @@ export async function POST(req, { params }) {
 
   try {
     const { id } = params;
-    const { type, quantityChange, reason } = await req.json();
+    const { type, quantityChange, reason, unit } = await req.json();
 
     if (!VALID_TYPES.includes(type)) {
       return NextResponse.json(
@@ -28,8 +30,8 @@ export async function POST(req, { params }) {
       );
     }
 
-    const parsedChange = parseInt(quantityChange, 10);
-    if (isNaN(parsedChange) || parsedChange === 0) {
+    const enteredChange = parseInt(quantityChange, 10);
+    if (isNaN(enteredChange) || enteredChange === 0) {
       return NextResponse.json(
         { error: "Quantity change must be a non-zero whole number." },
         { status: 400 }
@@ -41,10 +43,18 @@ export async function POST(req, { params }) {
       return NextResponse.json({ error: "Product not found" }, { status: 404 });
     }
 
+    // Entered in pieces: a fraction of a box (needs pieces per box on the product).
+    const ppb = Number(product.piecesPerBox) || 0;
+    const byPiece = unit === "piece";
+    if (byPiece && ppb < 1) {
+      return NextResponse.json({ error: "This product has no pieces per box set." }, { status: 400 });
+    }
+    const parsedChange = byPiece ? enteredChange / ppb : enteredChange;
+
     const quantityBefore = product.quantity;
     const quantityAfter = quantityBefore + parsedChange;
 
-    if (quantityAfter < 0) {
+    if (quantityAfter < -STOCK_EPS) {
       return NextResponse.json(
         {
           error: `That would bring stock below zero (currently ${quantityBefore}).`,
@@ -55,6 +65,7 @@ export async function POST(req, { params }) {
 
     product.quantity = quantityAfter;
     await product.save();
+    if (byPiece) await roundStock([product._id]);
 
     const admin = await getUserFromCookie();
 
@@ -62,6 +73,7 @@ export async function POST(req, { params }) {
       product: id,
       type,
       quantityChange: parsedChange,
+      ...(byPiece ? { pieces: enteredChange } : {}),
       quantityBefore,
       quantityAfter,
       reason: reason?.trim() || undefined,
@@ -80,7 +92,7 @@ export async function POST(req, { params }) {
         extraChange("adjustment.type", "Adjustment type", null, type),
         extraChange("adjustment.reason", "Reason", null, reason?.trim() || null),
       ],
-      summary: `Adjusted stock of "${product.name}" by ${parsedChange > 0 ? "+" : ""}${parsedChange} (${type}): ${quantityBefore} → ${quantityAfter}`,
+      summary: `Adjusted stock of "${product.name}" by ${enteredChange > 0 ? "+" : ""}${enteredChange}${byPiece ? " pcs" : ""} (${type}): ${quantityBefore} → ${Math.round(quantityAfter * 1e6) / 1e6}`,
       metadata: { type, quantityChange: parsedChange, quantityBefore, quantityAfter, reason },
     });
 

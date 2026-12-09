@@ -158,7 +158,7 @@ export default function ProductViewPage() {
             <ProductModuleDetails product={product} />
             {mods.has("serials") && <SerialsPanel product={product} />}
             {mods.has("expiry") && <ProductBatches productId={id} />}
-            <StockAdjustments productId={id} currentQuantity={product.quantity} unit={product.unit} />
+            <StockAdjustments productId={id} currentQuantity={product.quantity} unit={product.unit} piecesPerBox={product.piecesPerBox} />
             {canSeeProfit && <ProductHistory productId={id} />}
           </div>
 

@@ -11,6 +11,9 @@ const stockAdjustmentSchema = new mongoose.Schema(
     // Signed change applied to the product's quantity, e.g. -5 for damaged
     // stock, +3 for a recount that found extra units.
     quantityChange: { type: Number, required: true },
+    // Set when the change was entered in pieces (quantityChange is then boxes,
+    // a fraction of a box): the signed number of pieces.
+    pieces: { type: Number, required: false },
     quantityBefore: { type: Number, required: true },
     quantityAfter: { type: Number, required: true },
     reason: { type: String, trim: true },

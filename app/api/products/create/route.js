@@ -24,6 +24,7 @@ export async function POST(req) {
       category,
       unit,
       piecesPerBox,
+      shelfPrice,
       lowStockThreshold,
       expiryDate,
       expiryAlertDays,
@@ -86,6 +87,15 @@ export async function POST(req) {
       parsedPiecesPerBox = parseInt(piecesPerBox, 10);
       if (isNaN(parsedPiecesPerBox) || parsedPiecesPerBox < 1) {
         return NextResponse.json({ error: "Pieces per box must be a whole number of 1 or more." }, { status: 400 });
+      }
+    }
+
+    // Supplier-recommended shelf price (optional, >= 0). Display only.
+    let parsedShelfPrice = null;
+    if (shelfPrice !== undefined && shelfPrice !== null && shelfPrice !== "") {
+      parsedShelfPrice = parseFloat(shelfPrice);
+      if (isNaN(parsedShelfPrice) || parsedShelfPrice < 0) {
+        return NextResponse.json({ error: "Shelf price must be a number of 0 or more." }, { status: 400 });
       }
     }
 
@@ -159,6 +169,7 @@ export async function POST(req) {
       category,
       unit: parsedUnit,
       piecesPerBox: parsedPiecesPerBox,
+      shelfPrice: parsedShelfPrice,
       lowStockThreshold: parsedLowStockThreshold,
       expiryDate: expiryDate ? new Date(expiryDate) : null,
       expiryAlertDays:

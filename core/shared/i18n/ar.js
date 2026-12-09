@@ -2416,6 +2416,9 @@ const AR = {
   "meter": "متر",
   "pack": "باكيت",
   "bag": "كيس",
+  "Recommended shelf price": "سعر الرف الموصى به",
+  "Shelf price": "سعر الرف",
+  "Optional. The price the supplier recommends on the shelf. Shown on the product grid only.": "اختياري. السعر الذي يوصي به المورّد للعرض على الرف. يظهر في عرض الشبكة فقط.",
 };
 
 export default AR;

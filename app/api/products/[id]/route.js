@@ -87,6 +87,17 @@ export async function PUT(req, { params }) {
         body.piecesPerBox = n;
       }
     }
+    if (body.shelfPrice !== undefined) {
+      if (body.shelfPrice === "" || body.shelfPrice === null) {
+        body.shelfPrice = null;
+      } else {
+        const n = parseFloat(body.shelfPrice);
+        if (isNaN(n) || n < 0) {
+          return NextResponse.json({ error: "Shelf price must be a number of 0 or more." }, { status: 400 });
+        }
+        body.shelfPrice = n;
+      }
+    }
     if (body.lowStockThreshold !== undefined && body.lowStockThreshold !== null && body.lowStockThreshold !== "") {
       const parsedThreshold = parseInt(body.lowStockThreshold, 10);
       if (isNaN(parsedThreshold) || parsedThreshold < 0) {

@@ -81,6 +81,7 @@ const EditProductPage = () => {
     category: "",
     unit: "box",
     piecesPerBox: "",
+    shelfPrice: "",
     lowStockThreshold: "5",
     expiryDate: "",
     barcode: "",
@@ -111,6 +112,7 @@ const EditProductPage = () => {
         category: product.category || "",
         unit: product.unit || "pcs",
         piecesPerBox: product.piecesPerBox ? String(product.piecesPerBox) : "",
+        shelfPrice: product.shelfPrice != null ? String(product.shelfPrice) : "",
         lowStockThreshold: product.lowStockThreshold?.toString() ?? "5",
         expiryDate: product.expiryDate ? String(product.expiryDate).slice(0, 10) : "",
         barcode: product.barcode || "",
@@ -188,7 +190,7 @@ const EditProductPage = () => {
     const { name, value } = e.target;
     let cleanValue = value;
 
-    if (["price", "initialPrice", "priceWholesale", "priceDistributor", "priceVip"].includes(name))
+    if (["price", "initialPrice", "priceWholesale", "priceDistributor", "priceVip", "shelfPrice"].includes(name))
       cleanValue = value.replace(/[^0-9.]/g, "").replace(/(\..*?)\..*/g, "$1");
 
     setForm((prev) => ({ ...prev, [name]: cleanValue }));
@@ -499,6 +501,24 @@ const EditProductPage = () => {
                           className="focus:border-purple-500 transition-colors"
                         />
                         <p className="text-xs text-gray-500 dark:text-gray-400">{t("Optional. The product grid also shows the price of one piece in LL. You still sell the whole box.")}</p>
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="shelfPrice" className="text-sm font-medium flex items-center gap-2">
+                          <Tag className="h-4 w-4" />
+                          {t("Recommended shelf price")}
+                        </Label>
+                        <Input
+                          id="shelfPrice"
+                          type="text"
+                          inputMode="decimal"
+                          placeholder="0.00"
+                          name="shelfPrice"
+                          value={form.shelfPrice}
+                          onChange={handleChange}
+                          className="focus:border-purple-500 transition-colors"
+                        />
+                        <p className="text-xs text-gray-500 dark:text-gray-400">{t("Optional. The price the supplier recommends on the shelf. Shown on the product grid only.")}</p>
                       </div>
 
                       <div className="space-y-2">

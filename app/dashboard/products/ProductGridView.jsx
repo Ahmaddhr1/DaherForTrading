@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Package, ShoppingCart } from "lucide-react";
 import { getTierPrice } from "@/core/products/priceTiers";
-import { useSettings, pieceLabel } from "@/core/shared/currency";
+import { useSettings, pieceLabel, formatLL } from "@/core/shared/currency";
 
 // Which price the grid shows. Wholesale is the main one. "cost" is what the
 // product costs you; the others are the customer price tiers.
@@ -108,6 +108,12 @@ export default function ProductGridView({ products, onAddToCart }) {
                 <p className="-mt-1.5 text-sm text-gray-600 dark:text-gray-400">
                   <span className="font-semibold">{t("1 piece")} ≈ {pieceLabel(shown, product.piecesPerBox, settings?.dollarRate)}</span>
                   <span className="text-xs text-gray-500"> · {t("box of {0}", { 0: product.piecesPerBox })}</span>
+                </p>
+              )}
+              {product.shelfPrice > 0 && (
+                <p className="-mt-1.5 text-sm text-gray-600 dark:text-gray-400">
+                  {t("Shelf price")}: <span className="font-semibold">${Number(product.shelfPrice).toFixed(2)}</span>
+                  {Number(settings?.dollarRate) > 0 && <span className="text-xs text-gray-500"> · {formatLL(product.shelfPrice, settings.dollarRate)}</span>}
                 </p>
               )}
               <Button

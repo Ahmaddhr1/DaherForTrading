@@ -121,7 +121,7 @@ export async function PUT(req, { params }) {
       }
     }
     if (typeof body.unit === "string" && !body.unit.trim()) {
-      body.unit = "pcs";
+      body.unit = "box";
     }
     if (body.discount !== undefined && body.discount !== null && body.discount !== "") {
       const parsedDiscount = parseFloat(body.discount);

@@ -26,7 +26,7 @@ const productSchema = new mongoose.Schema(
     nbOfOrders: { type: Number, default: 0 },
     // Unit of measure shown next to quantity ("12 kg in stock" instead of
     // just "12") - freeform text, not an enum, since businesses vary.
-    unit: { type: String, default: "pcs", trim: true },
+    unit: { type: String, default: "box", trim: true },
     // Optional: how many single pieces one sold unit (a box) holds - 12, 24...
     // Only used for DISPLAY (the product grid shows the price of one piece in
     // LL). Selling, stock and prices all stay per whole unit.

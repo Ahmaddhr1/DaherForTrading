@@ -2407,6 +2407,15 @@ const AR = {
   "Piece": "قطعة",
   "per piece": "للقطعة",
   "per piece ·": "للقطعة ·",
+  "box": "علبة",
+  "kg": "كغ",
+  "g": "غ",
+  "carton": "كرتونة",
+  "liter": "ليتر",
+  "ml": "مل",
+  "meter": "متر",
+  "pack": "باكيت",
+  "bag": "كيس",
 };
 
 export default AR;

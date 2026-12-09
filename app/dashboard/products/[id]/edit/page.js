@@ -43,7 +43,7 @@ const fetchCompanies = async () => {
   return res.data;
 };
 
-const UNIT_SUGGESTIONS = ["pcs", "kg", "g", "box", "carton", "liter", "ml", "meter", "pack", "bag"];
+const UNIT_SUGGESTIONS = ["box", "pcs", "kg", "g", "carton", "liter", "ml", "meter", "pack", "bag"];
 
 const EditProductPage = () => {
   const t = useT();
@@ -79,7 +79,7 @@ const EditProductPage = () => {
     priceVip: "",
     initialPrice: "",
     category: "",
-    unit: "pcs",
+    unit: "box",
     piecesPerBox: "",
     lowStockThreshold: "5",
     expiryDate: "",
@@ -469,20 +469,17 @@ const EditProductPage = () => {
                           <Ruler className="h-4 w-4" />
                           {t("Unit of Measure")}
                         </Label>
-                        <Input
+                        <select
                           id="unit"
-                          list="unit-suggestions"
-                          placeholder={t("pcs")}
                           name="unit"
                           value={form.unit}
                           onChange={handleChange}
-                          className="focus:border-purple-500 transition-colors"
-                        />
-                        <datalist id="unit-suggestions">
-                          {UNIT_SUGGESTIONS.map((u) => (
-                            <option key={u} value={u} />
+                          className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 transition-colors"
+                        >
+                          {[...new Set([...UNIT_SUGGESTIONS, form.unit].filter(Boolean))].map((u) => (
+                            <option key={u} value={u}>{t(u)}</option>
                           ))}
-                        </datalist>
+                        </select>
                       </div>
 
                       <div className="space-y-2">

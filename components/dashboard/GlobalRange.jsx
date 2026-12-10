@@ -3,7 +3,7 @@
 // visible at the top. `useGlobalRange()` also works out the "previous period"
 // (same length, same point in the cycle) so cards can show a comparison.
 import React, { useMemo, useState } from "react";
-import { CalendarRange } from "lucide-react";
+import { CalendarRange, ChevronDown } from "lucide-react";
 import { useT } from "@/core/shared/i18n/LangProvider";
 import { dateLocale } from "@/core/shared/i18n";
 import { getTodayDateString, localDayStartISO, localDayEndISO } from "@/core/shared/dateUtils";
@@ -102,6 +102,7 @@ const chip = "whitespace-nowrap px-2 sm:px-3 py-1.5 rounded-full border text-sm 
 
 export default function GlobalRange({ g }) {
   const t = useT();
+  const [open, setOpen] = useState(false); // phone only: presets live behind one button
   const loc = dateLocale() || "en-US";
   const todayStr = getTodayDateString();
   const partial = g.range !== "all" && g.to > todayStr && g.from <= todayStr;
@@ -109,16 +110,28 @@ export default function GlobalRange({ g }) {
   const show = (s) => parse(s).toLocaleDateString(loc, { day: "numeric", month: "short", year: "numeric" });
   return (
     <div className="mb-4 rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-3 shadow-sm">
-      <div className="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+      <div className="hidden sm:flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
         <CalendarRange className="h-4 w-4 text-primary" />
         {t("Date Range")}
       </div>
-      <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        className="sm:hidden flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm font-medium bg-background"
+      >
+        <span className="flex items-center gap-2">
+          <CalendarRange className="h-4 w-4 text-primary" />
+          {t("Date Range")}: <span className="text-primary">{t((PRESETS.find(([v]) => v === g.preset) || PRESETS[5])[1])}</span>
+        </span>
+        <ChevronDown className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} />
+      </button>
+      <div className={`${open ? "grid mt-2" : "hidden"} grid-cols-3 gap-2 sm:flex sm:flex-wrap`}>
         {PRESETS.map(([v, l]) => (
           <button
             key={v}
             type="button"
-            onClick={() => g.setPreset(v)}
+            onClick={() => { g.setPreset(v); if (v !== "custom") setOpen(false); }}
             className={`${chip} ${g.preset === v ? "bg-primary text-white border-primary" : "hover:bg-muted"}`}
           >
             {t(l)}

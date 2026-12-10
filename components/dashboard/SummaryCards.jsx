@@ -57,7 +57,7 @@ const SummaryCards = ({ range = "all", startDate, endDate, prev }) => {
         {[1, 2, 3].map((section) => (
           <div key={section}>
             <Skeleton className="h-4 w-32 mb-3" />
-            <div className="grid grid-cols-2 lg:grid-cols-5 lg:grid-rows-2 gap-3 sm:gap-4 [&>*:first-child]:col-span-2 lg:[&>*:first-child]:col-span-3 lg:[&>*:first-child]:row-span-2 lg:[&>*:not(:first-child)]:col-span-2">
+            <div className="grid grid-cols-2 lg:grid-rows-2 gap-3 sm:gap-4 [&>*:first-child]:col-span-2 lg:[&>*:first-child]:col-span-1 lg:[&>*:first-child]:row-span-2">
               {[1, 2, 3].map((item) => (
                 <Skeleton key={item} className="h-28 rounded-lg" />
               ))}
@@ -96,7 +96,7 @@ const SummaryCards = ({ range = "all", startDate, endDate, prev }) => {
       {/* Sales & Orders */}
       <div>
         <SectionHeading>{t("Sales & Orders")}</SectionHeading>
-        <div className="grid grid-cols-2 lg:grid-cols-5 lg:grid-rows-2 gap-3 sm:gap-4 [&>*:first-child]:col-span-2 lg:[&>*:first-child]:col-span-3 lg:[&>*:first-child]:row-span-2 lg:[&>*:not(:first-child)]:col-span-2">
+        <div className="grid grid-cols-2 lg:grid-rows-2 gap-3 sm:gap-4 [&>*:first-child]:col-span-2 lg:[&>*:first-child]:col-span-1 lg:[&>*:first-child]:row-span-2">
           <DashboardCard
             big
             icon={Package}
@@ -128,7 +128,7 @@ const SummaryCards = ({ range = "all", startDate, endDate, prev }) => {
       {/* Profit */}
       <div>
         <SectionHeading>{t("Profit")}</SectionHeading>
-        <div className="grid grid-cols-2 lg:grid-cols-5 lg:grid-rows-2 gap-3 sm:gap-4 [&>*:first-child]:col-span-2 lg:[&>*:first-child]:col-span-3 lg:[&>*:first-child]:row-span-2 lg:[&>*:not(:first-child)]:col-span-2">
+        <div className="grid grid-cols-2 lg:grid-rows-2 gap-3 sm:gap-4 [&>*:first-child]:col-span-2 lg:[&>*:first-child]:col-span-1 lg:[&>*:first-child]:row-span-2">
           <DashboardCard
             big
             icon={TrendingUp}
@@ -160,7 +160,7 @@ const SummaryCards = ({ range = "all", startDate, endDate, prev }) => {
       {/* Cash Flow (cash basis - same figures as the Daily Closing report) */}
       <div>
         <SectionHeading>{t("Cash Flow")}</SectionHeading>
-        <div className="grid grid-cols-2 lg:grid-cols-5 lg:grid-rows-2 gap-3 sm:gap-4 [&>*:first-child]:col-span-2 lg:[&>*:first-child]:col-span-3 lg:[&>*:first-child]:row-span-2 lg:[&>*:not(:first-child)]:col-span-2">
+        <div className="grid grid-cols-2 lg:grid-rows-2 gap-3 sm:gap-4 [&>*:first-child]:col-span-2 lg:[&>*:first-child]:col-span-1 lg:[&>*:first-child]:row-span-2">
           <DashboardCard
             big
             icon={Wallet}

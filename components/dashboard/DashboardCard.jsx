@@ -25,7 +25,7 @@ const DashboardCard = ({ title, value, description, icon: Icon, info, delta, big
             </div>
             <div
               className={`font-bold text-gray-900 dark:text-gray-100 tabular-nums break-words ${
-                big ? "text-4xl sm:text-5xl mt-2" : "text-2xl sm:text-3xl mt-1.5"
+                big ? "text-5xl sm:text-6xl lg:text-7xl mt-3" : "text-2xl sm:text-3xl mt-1.5"
               }`}
             >
               {value}

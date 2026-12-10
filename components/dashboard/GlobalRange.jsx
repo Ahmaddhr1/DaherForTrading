@@ -98,7 +98,7 @@ export function useGlobalRange(initial = "all") {
   };
 }
 
-const chip = "whitespace-nowrap px-3 py-1.5 rounded-full border text-sm transition-colors";
+const chip = "whitespace-nowrap px-2 sm:px-3 py-1.5 rounded-full border text-sm text-center transition-colors";
 
 export default function GlobalRange({ g }) {
   const t = useT();
@@ -113,7 +113,7 @@ export default function GlobalRange({ g }) {
         <CalendarRange className="h-4 w-4 text-primary" />
         {t("Date Range")}
       </div>
-      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" style={{ scrollbarWidth: "none" }}>
+      <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
         {PRESETS.map(([v, l]) => (
           <button
             key={v}

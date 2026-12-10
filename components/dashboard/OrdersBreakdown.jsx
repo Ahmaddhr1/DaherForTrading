@@ -31,7 +31,7 @@ const OrdersBreakdown = ({ range = "all", startDate, endDate }) => {
 
   if (isLoading) {
     return (
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 [&>*:first-child]:col-span-2">
+      <div className="grid grid-cols-2 lg:grid-cols-5 lg:grid-rows-2 gap-3 sm:gap-4 [&>*:first-child]:col-span-2 lg:[&>*:first-child]:col-span-3 lg:[&>*:first-child]:row-span-2 lg:[&>*:not(:first-child)]:col-span-2">
         {[1, 2, 3].map((item) => (
           <Skeleton key={item} className="h-32 rounded-lg" />
         ))}
@@ -40,7 +40,7 @@ const OrdersBreakdown = ({ range = "all", startDate, endDate }) => {
   }
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 [&>*:first-child]:col-span-2">
+    <div className="grid grid-cols-2 lg:grid-cols-5 lg:grid-rows-2 gap-3 sm:gap-4 [&>*:first-child]:col-span-2 lg:[&>*:first-child]:col-span-3 lg:[&>*:first-child]:row-span-2 lg:[&>*:not(:first-child)]:col-span-2">
       <DashboardCard
         big
         title={t("Paid Orders")}

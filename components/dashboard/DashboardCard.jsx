@@ -10,7 +10,7 @@ import InfoTip from "./InfoTip";
 const DashboardCard = ({ title, value, description, icon: Icon, info, delta, big = false }) => {
   return (
     <Card className="shadow-sm border-gray-200 dark:border-gray-800 h-full">
-      <CardContent className={big ? "p-5 sm:p-6" : "p-3.5 sm:p-4"}>
+      <CardContent className={big ? "p-5 sm:p-6 h-full flex flex-col justify-center" : "p-3.5 sm:p-4"}>
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">

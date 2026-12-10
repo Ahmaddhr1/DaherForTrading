@@ -1,5 +1,4 @@
 "use client";
-import { formatStock } from "@/core/products/pieces";
 import { t } from "@/core/shared/i18n";
 import { useT } from "@/core/shared/i18n/LangProvider";
 
@@ -72,7 +71,6 @@ export default function ProductGridView({ products, onAddToCart }) {
     </div>
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
       {products.map((product) => {
-        const outOfStock = !product.quantity || product.quantity <= 0;
         const shown = priceFor(product, priceKey);
         return (
           <Card key={product._id} className="shadow-sm border-gray-200 dark:border-gray-800 overflow-hidden py-0 gap-0 h-full">
@@ -90,16 +88,6 @@ export default function ProductGridView({ products, onAddToCart }) {
             <CardContent className="p-3 flex flex-1 flex-col gap-2">
               <div>
                 <Link href={`/dashboard/products/${product._id}`} className="block font-medium text-gray-900 dark:text-gray-100 truncate hover:underline">{product.name}</Link>
-                <p className="text-sm text-gray-500 dark:text-gray-400">
-                  {outOfStock ? (
-                    <span className="text-red-600">{t("Out of stock")}</span>
-                  ) : (
-                    t("{0} {1} in stock", {
-                      0: product.piecesPerBox ? formatStock(product.quantity, product.piecesPerBox, t(product.unit || "pcs"), t("pcs")) : product.quantity,
-                      1: product.piecesPerBox ? "" : t(product.unit || "pcs")
-                    })
-                  )}
-                </p>
               </div>
               <span className="block font-semibold text-green-600 text-lg">
                 ${shown.toFixed(2)}

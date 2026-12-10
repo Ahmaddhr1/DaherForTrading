@@ -59,8 +59,8 @@ export default function CompanyViewPage() {
       <div className="container mx-auto px-4">
         <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg shrink-0">
-              <Building2 className="h-6 w-6 text-blue-600" />
+            <div className="p-2 bg-primary text-primary-foreground rounded-lg shrink-0">
+              <Building2 className="h-6 w-6 text-primary-foreground" />
             </div>
             <div className="min-w-0">
               <h1 className="text-xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100 truncate">{company.name}</h1>

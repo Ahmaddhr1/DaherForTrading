@@ -110,7 +110,7 @@ export default function GlobalRange({ g }) {
   return (
     <div className="mb-4 rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-3 shadow-sm">
       <div className="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-        <CalendarRange className="h-4 w-4 text-blue-600" />
+        <CalendarRange className="h-4 w-4 text-primary" />
         {t("Date Range")}
       </div>
       <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" style={{ scrollbarWidth: "none" }}>

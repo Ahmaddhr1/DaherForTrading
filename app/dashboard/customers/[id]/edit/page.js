@@ -158,8 +158,8 @@ const EditCustomerPage = () => {
         <div className="mb-8">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg shrink-0">
-                <UserCog className="h-6 w-6 text-blue-600" />
+              <div className="p-2 bg-primary text-primary-foreground rounded-lg shrink-0">
+                <UserCog className="h-6 w-6 text-primary-foreground" />
               </div>
               <div className="min-w-0">
                 <h1 className="text-xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100 truncate">{t("Edit Customer")}</h1>

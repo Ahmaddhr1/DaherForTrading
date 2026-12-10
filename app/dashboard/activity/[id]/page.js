@@ -63,8 +63,8 @@ export default function ActivityEntryPage() {
         {entry && (
           <div className="space-y-6">
             <div className="flex items-start gap-3">
-              <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg shrink-0">
-                <History className="h-6 w-6 text-blue-600" />
+              <div className="p-2 bg-primary text-primary-foreground rounded-lg shrink-0">
+                <History className="h-6 w-6 text-primary-foreground" />
               </div>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2 mb-1">

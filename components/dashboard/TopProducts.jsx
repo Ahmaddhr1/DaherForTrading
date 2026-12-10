@@ -56,7 +56,7 @@ const TopProducts = ({ limit = 10, sort = "orders", category = "", range = "all"
     <Card className="shadow-sm border-gray-200 dark:border-gray-800">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-lg font-medium">
-          <Package className="h-5 w-5 text-blue-600" />
+          <Package className="h-5 w-5 text-primary" />
           {t("Top")} {limit} {t("Products (")}{sort === "profit" ? t("Most Profitable") : t("Most Ordered")})
           <InfoTip text={t("Ranked from the real order lines in the selected date range. Most Ordered = number of orders containing the product. Most Profitable = price charged minus discount minus cost at the time of sale.")} />
         </CardTitle>

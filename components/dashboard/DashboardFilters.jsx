@@ -52,7 +52,7 @@ export default function DashboardFilters({ filters, setFilters }) {
             {/* Top Products filters */}
             <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 sm:gap-3">
               <div className="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300">
-                <Package className="h-4 w-4 text-purple-600" />
+                <Package className="h-4 w-4 text-primary" />
                 {t("Top Products")}
               </div>
               <select

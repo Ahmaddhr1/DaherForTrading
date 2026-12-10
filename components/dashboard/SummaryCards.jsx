@@ -57,7 +57,7 @@ const SummaryCards = ({ range = "all", startDate, endDate, prev }) => {
         {[1, 2, 3].map((section) => (
           <div key={section}>
             <Skeleton className="h-4 w-32 mb-3" />
-            <div className="m-swipe grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 [&>*:first-child]:col-span-2">
               {[1, 2, 3].map((item) => (
                 <Skeleton key={item} className="h-28 rounded-lg" />
               ))}
@@ -96,15 +96,15 @@ const SummaryCards = ({ range = "all", startDate, endDate, prev }) => {
       {/* Sales & Orders */}
       <div>
         <SectionHeading>{t("Sales & Orders")}</SectionHeading>
-        <div className="m-swipe grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 [&>*:first-child]:col-span-2">
           <DashboardCard
+            big
             icon={Package}
             title={t("Total Orders")}
             info={t("Number of finalized orders (drafts excluded) placed in the selected date range.")}
             value={(profitData.totalAllOrders || 0).toLocaleString()}
             delta={delta(num(profitData.totalAllOrders), num(prevStats?.totalAllOrders))}
             description={t("Orders in selected range")}
-            color="purple"
           />
           <DashboardCard
             icon={ShoppingCart}
@@ -113,7 +113,6 @@ const SummaryCards = ({ range = "all", startDate, endDate, prev }) => {
             value={signed((profitData.totalAllOrdersValue || 0) - (profitData.refundsTotal || 0))}
             delta={delta(netSales(profitData), netSales(prevStats))}
             description={t("Orders in selected range")}
-            color="orange"
           />
           <DashboardCard
             icon={Receipt}
@@ -122,7 +121,6 @@ const SummaryCards = ({ range = "all", startDate, endDate, prev }) => {
             value={`$${(profitData.purchasesTotal || 0).toLocaleString()}`}
             delta={delta(num(profitData.purchasesTotal), num(prevStats?.purchasesTotal), "neutral")}
             description={t("Spent restocking from companies")}
-            color="orange"
           />
         </div>
       </div>
@@ -130,15 +128,15 @@ const SummaryCards = ({ range = "all", startDate, endDate, prev }) => {
       {/* Profit */}
       <div>
         <SectionHeading>{t("Profit")}</SectionHeading>
-        <div className="m-swipe grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 [&>*:first-child]:col-span-2">
           <DashboardCard
+            big
             icon={TrendingUp}
             title={t("Realized Profit")}
             info={t("Profit already earned: for each order, selling price minus its cost at the time of sale, counted for paid orders and for the paid share of partly paid orders. Payments from the Payments tab are applied to the oldest open orders first.")}
             value={`$${(profitData.realProfit || 0).toLocaleString()}`}
             delta={delta(num(profitData.realProfit), num(prevStats?.realProfit))}
             description={t("Profit on orders already paid")}
-            color="green"
           />
           <DashboardCard
             icon={TrendingUp}
@@ -147,7 +145,6 @@ const SummaryCards = ({ range = "all", startDate, endDate, prev }) => {
             value={`$${(profitData.expectedProfit || 0).toLocaleString()}`}
             delta={delta(num(profitData.expectedProfit), num(prevStats?.expectedProfit))}
             description={t("Profit still to come from unpaid orders")}
-            color="blue"
           />
           <DashboardCard
             icon={Scale}
@@ -156,7 +153,6 @@ const SummaryCards = ({ range = "all", startDate, endDate, prev }) => {
             value={signed(salesMinusPayments)}
             delta={delta(salesMinusPayments, num(prevStats?.salesMinusPayments), "down")}
             description={t("Sales minus cash collected")}
-            color={salesMinusPayments < 0 ? "red" : "yellow"}
           />
         </div>
       </div>
@@ -164,15 +160,15 @@ const SummaryCards = ({ range = "all", startDate, endDate, prev }) => {
       {/* Cash Flow (cash basis - same figures as the Daily Closing report) */}
       <div>
         <SectionHeading>{t("Cash Flow")}</SectionHeading>
-        <div className="m-swipe grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 [&>*:first-child]:col-span-2">
           <DashboardCard
+            big
             icon={Wallet}
             title={t("Cash Collected")}
             info={t("Money actually received: customer payments plus walk-in cash sales. Same as Collected from customers in the Daily Closing.")}
             value={`$${(profitData.paymentsCollected || 0).toLocaleString()}`}
             delta={delta(num(profitData.paymentsCollected), num(prevStats?.paymentsCollected))}
             description={t("Customer payments plus walk-in cash")}
-            color="blue"
           />
           <DashboardCard
             icon={Receipt}
@@ -181,7 +177,6 @@ const SummaryCards = ({ range = "all", startDate, endDate, prev }) => {
             value={`$${(profitData.supplierPaymentsTotal || 0).toLocaleString()}`}
             delta={delta(num(profitData.supplierPaymentsTotal), num(prevStats?.supplierPaymentsTotal), "neutral")}
             description={t("Cash paid out for purchases")}
-            color="orange"
           />
           <DashboardCard
             icon={PiggyBank}
@@ -190,7 +185,6 @@ const SummaryCards = ({ range = "all", startDate, endDate, prev }) => {
             value={signed(cashInHand)}
             delta={delta(cashInHand, num(prevStats?.cashInHand))}
             description={t("Collected − paid to suppliers − disbursements")}
-            color={cashInHand < 0 ? "red" : "green"}
           />
         </div>
       </div>

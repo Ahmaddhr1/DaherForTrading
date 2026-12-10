@@ -78,7 +78,7 @@ export default function DeliveryPanel({ order }) {
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center justify-between gap-2 text-lg">
           <span className="flex items-center gap-2">
-            <Truck className="h-5 w-5 text-blue-600" />
+            <Truck className="h-5 w-5 text-primary" />
             {t("Delivery")}
           </span>
           {info ? <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${info.style}`}>{t(info.label)}</span> : <span className="text-xs font-normal text-gray-500">{t("No delivery")}</span>}

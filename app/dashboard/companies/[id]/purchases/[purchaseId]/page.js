@@ -159,7 +159,7 @@ export default function PurchaseDetailsPage() {
             <Card className="shadow-sm border-gray-200 dark:border-gray-800">
               <CardHeader className="pb-4">
                 <CardTitle className="flex items-center text-lg">
-                  <Package className="h-5 w-5 me-2 text-blue-600" />
+                  <Package className="h-5 w-5 me-2 text-primary" />
                   {t("Purchase Item")}
                 </CardTitle>
                 <CardDescription>{t("Product included in this purchase")}</CardDescription>
@@ -197,7 +197,7 @@ export default function PurchaseDetailsPage() {
             <Card className="shadow-sm border-gray-200 dark:border-gray-800">
               <CardHeader className="pb-4">
                 <CardTitle className="flex items-center text-lg">
-                  <Building2 className="h-5 w-5 me-2 text-blue-600" />
+                  <Building2 className="h-5 w-5 me-2 text-primary" />
                   {t("Supplier")}
                 </CardTitle>
               </CardHeader>

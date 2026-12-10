@@ -197,7 +197,7 @@ export default function CartDrawer() {
         ) : checkoutMode === "search" ? (
           <div className="space-y-3">
             {selectedCustomer ? (
-              <div className="flex items-center justify-between bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-900/50 rounded-lg p-3">
+              <div className="flex items-center justify-between bg-primary/10 border border-primary/20 rounded-lg p-3">
                 <div>
                   <p className="font-medium text-gray-900 dark:text-gray-100">{selectedCustomer.fullName}</p>
                   <p className="text-sm text-gray-600 dark:text-gray-400">{selectedCustomer.phoneNumber}</p>

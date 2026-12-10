@@ -307,7 +307,7 @@ const EditProductPage = () => {
                   {/* Basic Information Section */}
                   <div className="space-y-4">
                     <div className="flex items-center gap-2 text-sm font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">
-                      <div className="w-1 h-4 bg-blue-600 rounded"></div>
+                      <div className="w-1 h-4 bg-primary rounded"></div>
                       {t("Basic Information")}
                     </div>
                     
@@ -323,7 +323,7 @@ const EditProductPage = () => {
                           name="name"
                           value={form.name}
                           onChange={handleChange}
-                          className="focus:border-blue-500 transition-colors"
+                          className="focus:border-primary transition-colors"
                           required
                         />
                       </div>
@@ -338,7 +338,7 @@ const EditProductPage = () => {
                           name="category"
                           value={form.category}
                           onChange={handleChange}
-                          className="w-full p-2 border border-gray-300 dark:border-gray-700 rounded-md focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
+                          className="w-full p-2 border border-gray-300 dark:border-gray-700 rounded-md focus:border-primary focus:ring-1 focus:ring-primary transition-colors"
                           disabled={categoriesLoading}
                           required
                         >
@@ -360,7 +360,7 @@ const EditProductPage = () => {
                         </Label>
                         <div className="flex items-center justify-between gap-2 rounded-md border border-gray-200 bg-gray-50 px-3 py-2 dark:border-gray-800 dark:bg-gray-900">
                           <span className="text-lg font-semibold">{product?.quantity ?? 0} <span className="text-sm font-normal text-gray-500">{t(product?.unit || "pcs")}</span></span>
-                          <a href="#stock-adjustments" className="text-xs font-medium text-blue-600 hover:underline">{t("Adjust stock")}</a>
+                          <a href="#stock-adjustments" className="text-xs font-medium text-primary hover:underline">{t("Adjust stock")}</a>
                         </div>
                         <p className="text-xs text-gray-500 dark:text-gray-400">{t("Changes with purchases, orders and returns. To correct it, use Adjust stock below - it's recorded.")}</p>
                       </div>
@@ -397,7 +397,7 @@ const EditProductPage = () => {
                             type="file"
                             accept="image/*"
                             onChange={handleImageChange}
-                            className="focus:border-blue-500 transition-colors"
+                            className="focus:border-primary transition-colors"
                           />
                         )}
                       </div>
@@ -760,7 +760,7 @@ const EditProductPage = () => {
                     </>
                   )}
                   {isVariant && (
-                    <div className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-900 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-200">
+                    <div className="rounded-lg border border-primary/20 bg-primary/10 px-3 py-2 text-sm text-gray-800 dark:text-gray-200">
                       {t("This is one size/color of a style. Photos and shared details are edited on the style.")}{" "}
                       <Link href={`/dashboard/styles/${product.extra.variant.group}`} className="font-medium underline">{t("Open style")}</Link>
                     </div>
@@ -894,14 +894,14 @@ const EditProductPage = () => {
 
                   {/* Profit Change Indicator */}
                   {product && (
-                    <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-3 border border-blue-200 dark:border-blue-900/50">
+                    <div className="bg-primary/10 rounded-lg p-3 border border-primary/20">
                       <div className="flex justify-between items-center">
-                        <span className="text-sm font-medium text-blue-800 dark:text-blue-400">{t("Profit Change")}</span>
-                        <Badge variant={profitChange >= 0 ? "default" : "destructive"} className={profitChange >= 0 ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-400' : ''}>
+                        <span className="text-sm font-medium text-gray-800 dark:text-gray-200">{t("Profit Change")}</span>
+                        <Badge variant={profitChange >= 0 ? "default" : "destructive"} className={profitChange >= 0 ? 'bg-primary/10 text-gray-800 dark:text-gray-200' : ''}>
                           {profitChange >= 0 ? '+' : ''}{profitChange.toFixed(2)}$
                         </Badge>
                       </div>
-                      <p className="text-xs text-blue-700 mt-1">
+                      <p className="text-xs text-primary mt-1">
                         {profitChange >= 0 ? t("Increase") : t("Decrease")} {t("from previous profit")}
                       </p>
                     </div>

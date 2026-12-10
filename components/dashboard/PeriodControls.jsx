@@ -28,7 +28,7 @@ export function usePeriod(range = {}) {
   return { granularity, setGranularity, limit, setLimit, hasRange, params };
 }
 
-const field = "border rounded-md text-sm px-2 py-1.5 bg-background focus:outline-none focus:ring-2 focus:ring-blue-500";
+const field = "border rounded-md text-sm px-2 py-1.5 bg-background focus:outline-none focus:ring-2 focus:ring-primary";
 
 export default function PeriodControls({ period }) {
   const t = useT();

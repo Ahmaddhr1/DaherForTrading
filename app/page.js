@@ -203,7 +203,7 @@ export default function LoginPage() {
           <Card className="shadow-sm border-gray-200 dark:border-gray-800">
             <CardHeader>
               <CardTitle className="text-lg flex items-center gap-2">
-                <Mail className="h-5 w-5 text-blue-600" />
+                <Mail className="h-5 w-5 text-primary" />
                 {t("Check your email")}
               </CardTitle>
               <CardDescription>
@@ -260,7 +260,7 @@ export default function LoginPage() {
                     type="button"
                     onClick={() => resendMutation.mutate()}
                     disabled={resendCooldown > 0 || resendMutation.isPending}
-                    className="text-blue-600 hover:text-blue-700 disabled:text-gray-400 dark:disabled:text-gray-600 disabled:cursor-not-allowed"
+                    className="text-primary hover:text-primary/80 disabled:text-gray-400 dark:disabled:text-gray-600 disabled:cursor-not-allowed"
                   >
                     {resendCooldown > 0 ? t("Resend code ({0}s)", {
                       0: resendCooldown

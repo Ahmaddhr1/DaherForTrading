@@ -217,7 +217,7 @@ const Page = () => {
               <CardContent>
                 <form onSubmit={handleSubmit} className="space-y-6">
                   {mods.has("variants") && (
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-900 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-200">
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/20 bg-primary/10 px-3 py-2 text-sm text-gray-800 dark:text-gray-200">
                       <span>{t("Comes in several sizes or colors? Create a style and every combination is made for you.")}</span>
                       <Link href="/dashboard/styles/new" className="font-medium underline">{t("New style")}</Link>
                     </div>
@@ -225,7 +225,7 @@ const Page = () => {
                   {/* Basic Information Section */}
                   <div className="space-y-4">
                     <div className="flex items-center gap-2 text-sm font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">
-                      <div className="w-1 h-4 bg-blue-600 rounded"></div>
+                      <div className="w-1 h-4 bg-primary rounded"></div>
                       {t("Basic Information")}
                     </div>
                     
@@ -241,7 +241,7 @@ const Page = () => {
                           name="name"
                           value={form.name}
                           onChange={handleChange}
-                          className="focus:border-blue-500 transition-colors"
+                          className="focus:border-primary transition-colors"
                           required
                         />
                       </div>
@@ -256,7 +256,7 @@ const Page = () => {
                           name="category"
                           value={form.category}
                           onChange={handleChange}
-                          className="w-full p-2 border border-gray-300 dark:border-gray-700 rounded-md focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
+                          className="w-full p-2 border border-gray-300 dark:border-gray-700 rounded-md focus:border-primary focus:ring-1 focus:ring-primary transition-colors"
                           disabled={categoriesLoading || categoriesError}
                           required
                         >
@@ -313,7 +313,7 @@ const Page = () => {
                             type="file"
                             accept="image/*"
                             onChange={handleImageChange}
-                            className="focus:border-blue-500 transition-colors"
+                            className="focus:border-primary transition-colors"
                           />
                         )}
                       </div>

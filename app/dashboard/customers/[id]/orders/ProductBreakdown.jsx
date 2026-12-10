@@ -51,7 +51,7 @@ export default function ProductBreakdown({ customerId }) {
     <Card className="shadow-sm border-gray-200 mb-6">
       <CardHeader className="pb-4">
         <CardTitle className="text-lg flex items-center gap-2">
-          <Package className="h-5 w-5 text-blue-600" />
+          <Package className="h-5 w-5 text-primary" />
           {t("Products Purchased")}
         </CardTitle>
       </CardHeader>
@@ -64,7 +64,7 @@ export default function ProductBreakdown({ customerId }) {
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="w-full sm:w-auto border rounded-md text-sm px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full sm:w-auto border rounded-md text-sm px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary"
             />
           </div>
           <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2">
@@ -73,7 +73,7 @@ export default function ProductBreakdown({ customerId }) {
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              className="w-full sm:w-auto border rounded-md text-sm px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full sm:w-auto border rounded-md text-sm px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary"
             />
           </div>
           <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2">

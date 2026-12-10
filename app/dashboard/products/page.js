@@ -395,9 +395,9 @@ export default function ProductsPage() {
 
         {/* Bulk Actions Toolbar - list view only, shown once something is selected */}
         {viewMode === "list" && selectedIds.length > 0 && (
-          <Card className="mb-4 shadow-sm border-blue-200 dark:border-blue-900/50 bg-blue-50 dark:bg-blue-900/20">
+          <Card className="mb-4 shadow-sm border-primary/20 bg-primary/10">
             <CardContent className="p-3 flex flex-wrap items-center gap-2">
-              <span className="text-sm font-medium text-blue-900 dark:text-blue-300">
+              <span className="text-sm font-medium text-gray-800 dark:text-gray-200">
                 {selectedIds.length} {t("selected")}
               </span>
               <div className="flex flex-wrap gap-2 ms-auto">

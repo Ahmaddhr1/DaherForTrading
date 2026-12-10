@@ -41,7 +41,7 @@ const TYPE_BADGE_CLASSES = {
   damaged: "bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-400",
   lost: "bg-orange-100 dark:bg-orange-900/30 text-orange-800 dark:text-orange-400",
   expired: "bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-400",
-  correction: "bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-400",
+  correction: "bg-primary/10 text-gray-800 dark:text-gray-200",
   other: "bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200",
   returned: "bg-emerald-100 dark:bg-emerald-900/30 text-emerald-800 dark:text-emerald-400",
 };

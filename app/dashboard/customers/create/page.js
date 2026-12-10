@@ -113,7 +113,7 @@ const AddCustomerPage = () => {
                   {/* Personal Information Section */}
                   <div className="space-y-4">
                     <div className="flex items-center gap-2 text-sm font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">
-                      <div className="w-1 h-4 bg-blue-600 rounded"></div>
+                      <div className="w-1 h-4 bg-primary rounded"></div>
                       {t("Personal Details")}
                     </div>
                     
@@ -130,7 +130,7 @@ const AddCustomerPage = () => {
                           name="fullName"
                           value={form.fullName}
                           onChange={handleChange}
-                          className="focus:border-blue-500 transition-colors"
+                          className="focus:border-primary transition-colors"
                           required
                         />
                       </div>
@@ -148,7 +148,7 @@ const AddCustomerPage = () => {
                           name="phoneNumber"
                           value={form.phoneNumber}
                           onChange={handleChange}
-                          className="focus:border-blue-500 transition-colors"
+                          className="focus:border-primary transition-colors"
                           required
                         />
                       </div>

@@ -93,7 +93,7 @@ export default function StockHistoryIndexPage() {
             {products.map((product) => (
               <Card
                 key={product._id}
-                className="shadow-sm border-gray-200 dark:border-gray-800 hover:border-blue-300 hover:shadow-md transition-all cursor-pointer"
+                className="shadow-sm border-gray-200 dark:border-gray-800 hover:border-primary/40 hover:shadow-md transition-all cursor-pointer"
                 onClick={() => router.push(`/dashboard/products/${product._id}/history`)}
               >
                 <CardContent className="p-3 flex items-center gap-3">

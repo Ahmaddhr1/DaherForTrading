@@ -31,7 +31,7 @@ import { ChangePreview } from "@/components/audit/ChangesTable";
 const KIND_DOT = {
   create: "bg-green-500",
   delete: "bg-red-500",
-  change: "bg-blue-500",
+  change: "bg-primary",
 };
 
 const ENTITY_TYPES = AUDIT_ENTITY_TYPES;
@@ -291,7 +291,7 @@ export default function ActivityPage() {
                           <Link
                             href={`/dashboard/activity/${entry._id}`}
                             onClick={(e) => e.stopPropagation()}
-                            className="text-sm text-blue-600 hover:underline"
+                            className="text-sm text-primary hover:underline"
                           >
                             {entry.changeCount > 0
                               ? t("View {0} {1}", {

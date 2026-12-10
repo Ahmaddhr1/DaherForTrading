@@ -48,7 +48,7 @@ export default function CategoryFilterModal({ open, onClose, categories, value, 
             type="button"
             onClick={() => handleSelect("")}
             className={`w-full flex items-center justify-between px-3 py-2 text-start hover:bg-gray-50 dark:hover:bg-gray-800/60 ${
-              !value ? "font-medium text-blue-700" : "text-gray-900 dark:text-gray-100"
+              !value ? "font-medium text-primary" : "text-gray-900 dark:text-gray-100"
             }`}
           >
             {t("All Categories")}
@@ -63,7 +63,7 @@ export default function CategoryFilterModal({ open, onClose, categories, value, 
                 type="button"
                 onClick={() => handleSelect(cat._id)}
                 className={`w-full flex items-center justify-between px-3 py-2 text-start hover:bg-gray-50 dark:hover:bg-gray-800/60 ${
-                  value === cat._id ? "font-medium text-blue-700" : "text-gray-900 dark:text-gray-100"
+                  value === cat._id ? "font-medium text-primary" : "text-gray-900 dark:text-gray-100"
                 }`}
               >
                 {cat.name}

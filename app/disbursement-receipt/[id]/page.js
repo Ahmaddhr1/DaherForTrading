@@ -58,7 +58,7 @@ export default function PublicDisbursementReceiptPage() {
           <CardHeader>
             <div className="flex items-center justify-between">
               <CardTitle className="flex items-center gap-2 text-xl">
-                <Receipt className="h-5 w-5 text-blue-600" />
+                <Receipt className="h-5 w-5 text-primary" />
                 {t("Disbursement Receipt")}
               </CardTitle>
               <Badge className="bg-green-100 text-green-800">{t("Paid")}</Badge>

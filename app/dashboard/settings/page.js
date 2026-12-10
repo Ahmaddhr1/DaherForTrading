@@ -304,7 +304,7 @@ export default function SettingsPage() {
         <Card className="shadow-sm border-gray-200 dark:border-gray-800 mb-6">
           <CardHeader>
             <CardTitle className="text-lg flex items-center gap-2">
-              <Languages className="h-5 w-5 text-blue-600" />
+              <Languages className="h-5 w-5 text-primary" />
               {t("Language")}
             </CardTitle>
             <CardDescription>{t("Choose the dashboard language. Arabic switches the layout to right-to-left.")}</CardDescription>
@@ -318,7 +318,7 @@ export default function SettingsPage() {
         <Card className="shadow-sm border-gray-200 dark:border-gray-800 mb-6">
           <CardHeader>
             <CardTitle className="text-lg flex items-center gap-2">
-              <Moon className="h-5 w-5 text-indigo-600" />
+              <Moon className="h-5 w-5 text-primary" />
               {t("Appearance")}
             </CardTitle>
             <CardDescription>{t("Switch between light and dark mode")}</CardDescription>
@@ -491,7 +491,7 @@ export default function SettingsPage() {
         <Card className="shadow-sm border-gray-200 dark:border-gray-800 mb-6">
           <CardHeader>
             <CardTitle className="text-lg flex items-center gap-2">
-              <Lock className="h-5 w-5 text-blue-600" />
+              <Lock className="h-5 w-5 text-primary" />
               {t("Change Password")}
             </CardTitle>
             <CardDescription>{t("Update the password used to log in to this dashboard")}</CardDescription>
@@ -605,7 +605,7 @@ export default function SettingsPage() {
           <Card className="shadow-sm border-gray-200 dark:border-gray-800 mb-6">
             <CardHeader>
               <CardTitle className="text-lg flex items-center gap-2">
-                <Mail className="h-5 w-5 text-blue-600" />
+                <Mail className="h-5 w-5 text-primary" />
                 {t("Automated Backups")}
               </CardTitle>
               <CardDescription>

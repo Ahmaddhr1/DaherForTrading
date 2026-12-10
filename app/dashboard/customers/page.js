@@ -251,7 +251,7 @@ export default function CustomersPage() {
                 <select
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value)}
-                  className="w-full sm:w-auto border rounded-md text-sm px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full sm:w-auto border rounded-md text-sm px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary"
                 >
                   {SORT_OPTIONS.map((option) => (
                     <option key={option.value} value={option.value}>
@@ -266,7 +266,7 @@ export default function CustomersPage() {
                 <select
                   value={pageSize}
                   onChange={(e) => setPageSize(parseInt(e.target.value))}
-                  className="w-full sm:w-auto border rounded-md text-sm px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full sm:w-auto border rounded-md text-sm px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary"
                 >
                   {PAGE_SIZE_OPTIONS.map((size) => (
                     <option key={size} value={size}>
@@ -284,7 +284,7 @@ export default function CustomersPage() {
           <p className="text-gray-600 dark:text-gray-400">
             {t("Showing")} {customers.length} {t("of")} {totalCount} {t("customers")}
             {debtFilter !== "all" && (
-              <span className="ms-2 text-blue-600">
+              <span className="ms-2 text-primary">
                 {t("• Filtered by:")} {debtFilter === "hasDebt" ? t("Has Debt") : t("No Debt")}
               </span>
             )}

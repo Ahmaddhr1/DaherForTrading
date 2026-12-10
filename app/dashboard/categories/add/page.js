@@ -108,7 +108,7 @@ export default function AddCategoryPage() {
                       placeholder={t("e.g., Electronics, Clothing, Food")}
                       value={formData.name}
                       onChange={handleInputChange}
-                      className="focus:border-blue-500 transition-colors"
+                      className="focus:border-primary transition-colors"
                       required
                     />
                   </div>
@@ -148,7 +148,7 @@ export default function AddCategoryPage() {
         <div className="mt-8 text-center">
           <p className="text-sm text-gray-500 dark:text-gray-400">
             {t("Need to manage existing categories?")}{" "}
-            <Link href="/dashboard/categories" className="text-blue-600 hover:text-blue-700 underline">
+            <Link href="/dashboard/categories" className="text-primary hover:text-primary/80 underline">
               {t("View all categories")}
             </Link>
           </p>

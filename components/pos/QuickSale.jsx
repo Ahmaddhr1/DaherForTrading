@@ -348,7 +348,7 @@ export default function QuickSale() {
                     {hasSerials && l.product.extra?.serials?.track && (
                       <div className="flex flex-wrap items-center gap-1">
                         {l.units.map((u) => (
-                          <span key={u._id} className="inline-flex items-center gap-1 rounded bg-blue-50 px-1.5 py-0.5 font-mono text-[11px] text-blue-800 dark:bg-blue-950 dark:text-blue-300">
+                          <span key={u._id} className="inline-flex items-center gap-1 rounded bg-primary/10 px-1.5 py-0.5 font-mono text-[11px] text-gray-800 dark:text-gray-200">
                             {u.serial}
                             <button type="button" onClick={() => setCart((c) => c.map((x) => (x === l ? { ...x, units: x.units.filter((y) => y._id !== u._id) } : x)))} aria-label={t("Remove")}>
                               <X className="h-3 w-3" />
@@ -439,7 +439,7 @@ function Thumb({ src, name }) {
 
 function Badge({ count }) {
   if (!count) return null;
-  return <span className="absolute end-1.5 top-1.5 rounded-full bg-blue-600 px-2 py-0.5 text-xs font-bold text-white shadow">{count}</span>;
+  return <span className="absolute end-1.5 top-1.5 rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-white shadow">{count}</span>;
 }
 
 function HeldTag({ held }) {
@@ -451,7 +451,7 @@ function ProductTile({ product, count, onClick }) {
   const t = useT();
   const out = product.quantity <= 0;
   return (
-    <button type="button" onClick={onClick} className="relative flex flex-col gap-1.5 rounded-lg border border-gray-200 bg-white p-2 text-start transition hover:border-blue-400 hover:shadow-sm dark:border-gray-800 dark:bg-gray-950">
+    <button type="button" onClick={onClick} className="relative flex flex-col gap-1.5 rounded-lg border border-gray-200 bg-white p-2 text-start transition hover:border-primary/40 hover:shadow-sm dark:border-gray-800 dark:bg-gray-950">
       <Badge count={count} />
       <Thumb src={product.img?.[0]} name={product.name} />
       <span className="line-clamp-2 text-sm font-medium leading-snug">{product.name}</span>
@@ -472,7 +472,7 @@ function StyleTile({ card, count, onClick }) {
   const min = Math.min(...prices), max = Math.max(...prices);
   const cover = card.variants.find((v) => v.img?.[0])?.img?.[0];
   return (
-    <button type="button" onClick={onClick} disabled={!stock} className={cn("relative flex flex-col gap-1.5 rounded-lg border border-gray-200 bg-white p-2 text-start transition hover:border-blue-400 hover:shadow-sm dark:border-gray-800 dark:bg-gray-950", !stock && "opacity-50")}>
+    <button type="button" onClick={onClick} disabled={!stock} className={cn("relative flex flex-col gap-1.5 rounded-lg border border-gray-200 bg-white p-2 text-start transition hover:border-primary/40 hover:shadow-sm dark:border-gray-800 dark:bg-gray-950", !stock && "opacity-50")}>
       <Badge count={count} />
       <Thumb src={cover} name={card.name} />
       <span className="line-clamp-2 text-sm font-medium leading-snug">{card.name}</span>
@@ -511,7 +511,7 @@ function VariantPicker({ variants, inCartQty, onPick, onClose }) {
                     key={val}
                     type="button"
                     onClick={() => setChosen((c) => c.map((x, j) => (j === i ? val : x)))}
-                    className={cn("inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm", on ? "border-blue-600 bg-blue-600 text-white" : "border-gray-300 dark:border-gray-700", !on && !s && "opacity-45 line-through")}
+                    className={cn("inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm", on ? "border-primary bg-primary text-white" : "border-gray-300 dark:border-gray-700", !on && !s && "opacity-45 line-through")}
                   >
                     <Swatch hex={byKey(o.list)?.values.find((x) => x.value === val)?.hex} className="h-3.5 w-3.5" />
                     {t(val)}

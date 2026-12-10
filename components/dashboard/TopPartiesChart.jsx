@@ -72,7 +72,7 @@ export default function TopPartiesChart({
   );
 
   const selectClass =
-    "border rounded-md text-sm px-2 py-1.5 bg-transparent focus:outline-none focus:ring-2 focus:ring-blue-500";
+    "border rounded-md text-sm px-2 py-1.5 bg-transparent focus:outline-none focus:ring-2 focus:ring-primary";
 
   return (
     <Card className="shadow-sm border-gray-200 dark:border-gray-800">

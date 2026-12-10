@@ -21,7 +21,7 @@ export function useRange(defaultMonths = 6) {
   return { months, setMonths, custom, setCustom, startDate, setStartDate, endDate, setEndDate, params };
 }
 
-const field = "border rounded-md text-sm px-2 py-1.5 bg-background focus:outline-none focus:ring-2 focus:ring-blue-500";
+const field = "border rounded-md text-sm px-2 py-1.5 bg-background focus:outline-none focus:ring-2 focus:ring-primary";
 
 export default function RangeFilter({ range, presets = [3, 6, 12], showPresets = true }) {
   const t = useT();

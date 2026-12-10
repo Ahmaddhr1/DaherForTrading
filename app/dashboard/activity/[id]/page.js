@@ -17,7 +17,7 @@ import { useLang } from "@/core/shared/i18n/LangProvider";
 const KIND_BADGE = {
   create: "bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300",
   delete: "bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300",
-  change: "bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300",
+  change: "bg-primary/10 text-gray-800 dark:text-gray-200",
 };
 
 export default function ActivityEntryPage() {
@@ -86,7 +86,7 @@ export default function ActivityEntryPage() {
                     {new Date(entry.createdAt).toLocaleString(dateLocale())}
                   </span>
                   {href && (
-                    <Link href={href} title={`${t("Open")} ${t(entry.entityType)}`} className="icon-only-mobile inline-flex items-center gap-1.5 text-blue-600 hover:underline">
+                    <Link href={href} title={`${t("Open")} ${t(entry.entityType)}`} className="icon-only-mobile inline-flex items-center gap-1.5 text-primary hover:underline">
                       <ExternalLink className="h-4 w-4" />
                       {t("Open")} {t(entry.entityType)}
                     </Link>
@@ -152,7 +152,7 @@ export default function ActivityEntryPage() {
                             {item.summary}
                           </span>
                           {item.changeCount > 0 && (
-                            <span className="text-xs text-blue-600 whitespace-nowrap">
+                            <span className="text-xs text-primary whitespace-nowrap">
                               {item.changeCount} {item.changeCount === 1 ? t("change") : t("changes")}
                             </span>
                           )}

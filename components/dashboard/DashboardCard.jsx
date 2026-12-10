@@ -23,12 +23,17 @@ const DashboardCard = ({ title, value, description, icon: Icon, info, delta, big
               </p>
               <InfoTip text={info} />
             </div>
+            <div className={big ? "" : "lg:flex lg:items-end lg:gap-3"}>
             <div
               className={`font-bold text-gray-900 dark:text-gray-100 tabular-nums break-words ${
                 big ? "text-5xl sm:text-6xl lg:text-7xl mt-3" : "text-2xl sm:text-3xl mt-1.5"
               }`}
             >
               {value}
+            </div>
+            {!big && description && (
+              <p className="hidden lg:block text-xs text-gray-500 dark:text-gray-400 pb-1">{description}</p>
+            )}
             </div>
             {delta && (
               <p
@@ -41,7 +46,7 @@ const DashboardCard = ({ title, value, description, icon: Icon, info, delta, big
               </p>
             )}
             {description && (
-              <p className={`text-gray-500 dark:text-gray-400 mt-1 ${big ? "text-sm" : "text-xs"}`}>{description}</p>
+              <p className={`text-gray-500 dark:text-gray-400 mt-1 ${big ? "text-sm" : "text-xs lg:hidden"}`}>{description}</p>
             )}
           </div>
           {Icon && (

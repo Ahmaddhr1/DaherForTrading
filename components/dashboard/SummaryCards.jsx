@@ -99,19 +99,19 @@ const SummaryCards = ({ range = "all", startDate, endDate, prev }) => {
         <div className="grid grid-cols-2 lg:grid-rows-2 gap-3 sm:gap-4 [&>*:first-child]:col-span-2 lg:[&>*:first-child]:col-span-1 lg:[&>*:first-child]:row-span-2">
           <DashboardCard
             big
-            icon={Package}
-            title={t("Total Orders")}
-            info={t("Number of finalized orders (drafts excluded) placed in the selected date range.")}
-            value={(profitData.totalAllOrders || 0).toLocaleString()}
-            delta={delta(num(profitData.totalAllOrders), num(prevStats?.totalAllOrders))}
-            description={t("Orders in selected range")}
-          />
-          <DashboardCard
             icon={ShoppingCart}
             title={t("Total Sales")}
             info={t("Sum of the totals of all finalized orders in the range, including tax and after discounts.")}
             value={signed((profitData.totalAllOrdersValue || 0) - (profitData.refundsTotal || 0))}
             delta={delta(netSales(profitData), netSales(prevStats))}
+            description={t("Orders in selected range")}
+          />
+          <DashboardCard
+            icon={Package}
+            title={t("Total Orders")}
+            info={t("Number of finalized orders (drafts excluded) placed in the selected date range.")}
+            value={(profitData.totalAllOrders || 0).toLocaleString()}
+            delta={delta(num(profitData.totalAllOrders), num(prevStats?.totalAllOrders))}
             description={t("Orders in selected range")}
           />
           <DashboardCard

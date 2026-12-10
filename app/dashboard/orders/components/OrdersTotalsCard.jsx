@@ -46,7 +46,7 @@ export function OrdersTotalsCard({ totalAmount = 0, totalProfit = 0, collectedAm
               <Wallet className="h-3.5 w-3.5" />
               {t("Paid + Partially Paid")}
             </span>
-            <span className="text-lg font-bold text-blue-600">
+            <span className="text-lg font-bold text-primary">
               ${collectedAmount.toLocaleString()}
             </span>
           </div>

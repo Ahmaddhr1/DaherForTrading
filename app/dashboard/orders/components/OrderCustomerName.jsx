@@ -25,7 +25,7 @@ export default function OrderCustomerName({ order, className = "" }) {
     return (
       <span className={className}>
         {order.customerNameText || t("Walk-in customer")}{" "}
-        <span className="text-xs font-normal text-blue-600 whitespace-nowrap">{t("(walk-in)")}</span>
+        <span className="text-xs font-normal text-primary whitespace-nowrap">{t("(walk-in)")}</span>
       </span>
     );
   }

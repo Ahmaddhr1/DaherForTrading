@@ -46,7 +46,7 @@ export default function InfoTip({ text, className = "" }) {
         onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) open(); }}
         onBlur={close}
         onClick={(e) => { e.stopPropagation(); pos ? close() : open(); }}
-        className={`inline-flex shrink-0 items-center justify-center rounded-full text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${className}`}
+        className={`inline-flex shrink-0 items-center justify-center rounded-full text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${className}`}
       >
         <Info className="h-3.5 w-3.5" />
       </button>

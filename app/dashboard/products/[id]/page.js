@@ -139,7 +139,7 @@ export default function ProductViewPage() {
                 <Field icon={Tag} label={t("Category")}>{categoryName || "—"}</Field>
                 <Field icon={Ruler} label={t("Unit of Measure")}>{t(product.unit || "pcs")}</Field>
                 <Field icon={Truck} label={t("Default Supplier")}>
-                  {supplierName ? <Link href={`/dashboard/companies/${supplierId}`} className="text-blue-600 hover:underline">{supplierName}</Link> : "—"}
+                  {supplierName ? <Link href={`/dashboard/companies/${supplierId}`} className="text-primary hover:underline">{supplierName}</Link> : "—"}
                 </Field>
                 <Field icon={Percent} label={t("Default Discount (%)")}>{Number(product.discount || 0)}%</Field>
                 {mods.has("expiry") && (

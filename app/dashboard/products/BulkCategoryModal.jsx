@@ -61,7 +61,7 @@ export default function BulkCategoryModal({ open, onClose, productIds, categorie
             id="bulk-category"
             value={categoryId}
             onChange={(e) => setCategoryId(e.target.value)}
-            className="w-full border rounded-md text-sm px-2 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full border rounded-md text-sm px-2 py-2 focus:outline-none focus:ring-2 focus:ring-primary"
           >
             <option value="">{t("No category")}</option>
             {categories.map((cat) => (

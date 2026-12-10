@@ -174,7 +174,7 @@ const CategoriesPage = () => {
                     {/* Same card design as customers/companies: coloured
                         left edge, number on top, count on the right, action
                         in a footer. */}
-                    <Card className="border-s-4 border-s-blue-500 shadow-sm hover:shadow-md transition-shadow cursor-pointer h-full">
+                    <Card className="border-s-4 border-s-primary shadow-sm hover:shadow-md transition-shadow cursor-pointer h-full">
                       <CardContent className="p-4 flex flex-col h-full">
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-mono text-xs font-semibold tracking-wide text-gray-500 dark:text-gray-400">
@@ -183,7 +183,7 @@ const CategoriesPage = () => {
                           <span
                             className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                               count > 0
-                                ? "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300"
+                                ? "bg-primary/10 text-gray-800 dark:text-gray-200"
                                 : "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400"
                             }`}
                           >
@@ -193,7 +193,7 @@ const CategoriesPage = () => {
 
                         <div className="mt-2 flex items-start justify-between gap-3">
                           <div className="flex items-start gap-3 min-w-0">
-                            <div className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300">
+                            <div className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center bg-primary/10 text-primary">
                               <Folder className="h-5 w-5" />
                             </div>
                             <div className="min-w-0">
@@ -214,7 +214,7 @@ const CategoriesPage = () => {
                         </div>
 
                         <div className="mt-auto pt-3">
-                          <div className="pt-3 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between gap-2 text-sm font-medium text-blue-600 dark:text-blue-400">
+                          <div className="pt-3 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between gap-2 text-sm font-medium text-primary">
                             <span>{t("View Category")}</span>
                             <ArrowRight className="rtl-flip h-4 w-4 transition-transform group-hover:translate-x-1" />
                           </div>

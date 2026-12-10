@@ -75,7 +75,7 @@ export default function PublicInvoicePage() {
           <CardHeader>
             <div className="flex items-center justify-between">
               <CardTitle className="flex items-center gap-2 text-xl">
-                <Receipt className="h-5 w-5 text-blue-600" />
+                <Receipt className="h-5 w-5 text-primary" />
                 {t("Invoice")}
               </CardTitle>
               <Badge className={status.color}>{t(status.label)}</Badge>

@@ -116,7 +116,7 @@ export default function OverdueDebtPage() {
                       <TableCell>
                         <Link
                           href={`/dashboard/customers/${customer._id}`}
-                          className="font-medium text-blue-600 hover:underline"
+                          className="font-medium text-primary hover:underline"
                         >
                           {customer.fullName}
                         </Link>

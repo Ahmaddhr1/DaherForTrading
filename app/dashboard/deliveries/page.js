@@ -108,7 +108,7 @@ export default function DeliveriesPage() {
       ) : (
         groups.map(([k, orders]) => (
           <section key={k} className="space-y-2">
-            <h2 className={`flex items-center gap-2 text-sm font-semibold ${k === "overdue" ? "text-red-600" : k === today ? "text-blue-600" : ""}`}>
+            <h2 className={`flex items-center gap-2 text-sm font-semibold ${k === "overdue" ? "text-red-600" : k === today ? "text-primary" : ""}`}>
               {k === "overdue" && <AlertTriangle className="h-4 w-4" />}
               {dayTitle(k)} <span className="font-normal text-gray-500">({orders.length})</span>
             </h2>

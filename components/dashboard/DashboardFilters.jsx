@@ -58,7 +58,7 @@ export default function DashboardFilters({ filters, setFilters }) {
               <select
                 value={filters.topProductsSort}
                 onChange={(e) => update({ topProductsSort: e.target.value })}
-                className="w-full sm:w-auto border rounded-md text-sm px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full sm:w-auto border rounded-md text-sm px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary"
               >
                 {PRODUCT_SORT_OPTIONS.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -69,7 +69,7 @@ export default function DashboardFilters({ filters, setFilters }) {
               <select
                 value={filters.topProductsCategory}
                 onChange={(e) => update({ topProductsCategory: e.target.value })}
-                className="w-full sm:w-auto border rounded-md text-sm px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full sm:w-auto border rounded-md text-sm px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary"
               >
                 <option value="">{t("All Categories")}</option>
                 {categories.map((cat) => (
@@ -81,7 +81,7 @@ export default function DashboardFilters({ filters, setFilters }) {
               <select
                 value={filters.topProductsLimit}
                 onChange={(e) => update({ topProductsLimit: parseInt(e.target.value) })}
-                className="w-full sm:w-auto border rounded-md text-sm px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full sm:w-auto border rounded-md text-sm px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary"
               >
                 {LIMIT_OPTIONS.map((n) => (
                   <option key={n} value={n}>
@@ -100,7 +100,7 @@ export default function DashboardFilters({ filters, setFilters }) {
               <select
                 value={filters.topCustomersLimit}
                 onChange={(e) => update({ topCustomersLimit: parseInt(e.target.value) })}
-                className="w-full sm:w-auto border rounded-md text-sm px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full sm:w-auto border rounded-md text-sm px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary"
               >
                 {LIMIT_OPTIONS.map((n) => (
                   <option key={n} value={n}>
@@ -116,7 +116,7 @@ export default function DashboardFilters({ filters, setFilters }) {
                   min="0"
                   value={filters.topCustomersMinDebt}
                   onChange={(e) => update({ topCustomersMinDebt: e.target.value })}
-                  className="w-full sm:w-24 border rounded-md text-sm px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full sm:w-24 border rounded-md text-sm px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary"
                 />
               </div>
             </div>

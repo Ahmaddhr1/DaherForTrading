@@ -300,7 +300,7 @@ function RecurringForm({ form, setForm }) {
           id="rd-category"
           value={form.category}
           onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}
-          className="w-full border rounded-md text-sm px-2 py-2 bg-transparent focus:outline-none focus:ring-2 focus:ring-blue-500"
+          className="w-full border rounded-md text-sm px-2 py-2 bg-transparent focus:outline-none focus:ring-2 focus:ring-primary"
         >
           {CATEGORY_OPTIONS.map((c) => (
             <option key={c} value={c}>{t(c)}</option>

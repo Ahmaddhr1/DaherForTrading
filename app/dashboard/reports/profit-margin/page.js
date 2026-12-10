@@ -124,7 +124,7 @@ export default function ProfitMarginPage() {
             <select
               value={categoryKey}
               onChange={(e) => setCategoryKey(e.target.value)}
-              className="border rounded-md text-sm px-3 py-2 bg-background focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="border rounded-md text-sm px-3 py-2 bg-background focus:outline-none focus:ring-2 focus:ring-primary"
             >
               <option value="">{t("All categories")}</option>
               {(Array.isArray(categoryList) ? categoryList : categoryList.categories || []).map((c) => (

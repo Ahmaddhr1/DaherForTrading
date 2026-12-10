@@ -141,7 +141,7 @@ export default function CompanyPurchasesPage() {
                       setStartDate(e.target.value);
                       setPage(1);
                     }}
-                    className="w-full sm:w-auto border rounded-md text-sm px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full sm:w-auto border rounded-md text-sm px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
                 <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2">
@@ -153,7 +153,7 @@ export default function CompanyPurchasesPage() {
                       setEndDate(e.target.value);
                       setPage(1);
                     }}
-                    className="w-full sm:w-auto border rounded-md text-sm px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full sm:w-auto border rounded-md text-sm px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
                 {(startDate || endDate) && (

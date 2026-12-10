@@ -123,7 +123,7 @@ export function Combobox({
             if (!open) setOpen(true);
           }}
           onKeyDown={handleKeyDown}
-          className="w-full p-2 pe-16 border rounded-md focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:bg-gray-100 dark:disabled:bg-gray-800 disabled:text-gray-500 dark:disabled:text-gray-500"
+          className="w-full p-2 pe-16 border rounded-md focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:bg-gray-100 dark:disabled:bg-gray-800 disabled:text-gray-500 dark:disabled:text-gray-500"
           autoComplete="off"
         />
         <div className="absolute end-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
@@ -167,8 +167,8 @@ export function Combobox({
                   }}
                   onMouseEnter={() => setHighlightedIndex(index)}
                   className={`px-3 py-2 text-sm cursor-pointer ${
-                    isHighlighted ? "bg-blue-50 dark:bg-blue-900/20" : ""
-                  } ${isSelected ? "font-medium text-blue-700" : "text-gray-900 dark:text-gray-100"}`}
+                    isHighlighted ? "bg-primary/10" : ""
+                  } ${isSelected ? "font-medium text-primary" : "text-gray-900 dark:text-gray-100"}`}
                 >
                   {renderOption ? renderOption(opt) : getOptionLabel(opt)}
                 </div>

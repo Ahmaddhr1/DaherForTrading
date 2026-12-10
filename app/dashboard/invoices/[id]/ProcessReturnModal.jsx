@@ -154,7 +154,7 @@ export default function ProcessReturnModal({ open, onClose, order }) {
                           key={u._id}
                           type="button"
                           onClick={() => setUnitIds((ids) => (on ? ids.filter((x) => x !== u._id) : [...ids, u._id]))}
-                          className={`rounded-md border px-2 py-1 font-mono text-xs ltr-text ${on ? "border-blue-600 bg-blue-600 text-white" : "border-gray-300 dark:border-gray-700"}`}
+                          className={`rounded-md border px-2 py-1 font-mono text-xs ltr-text ${on ? "border-primary bg-primary text-white" : "border-gray-300 dark:border-gray-700"}`}
                         >
                           {u.serial}
                         </button>

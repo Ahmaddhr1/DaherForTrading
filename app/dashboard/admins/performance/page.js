@@ -40,8 +40,8 @@ export default function EmployeePerformancePage() {
       <div className="container mx-auto px-4">
         <div className="mb-6">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-indigo-100 dark:bg-indigo-900/30 rounded-lg">
-              <BarChart3 className="h-6 w-6 text-indigo-600" />
+            <div className="p-2 bg-primary/10 rounded-lg">
+              <BarChart3 className="h-6 w-6 text-primary" />
             </div>
             <div>
               <h1 className="text-xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100">

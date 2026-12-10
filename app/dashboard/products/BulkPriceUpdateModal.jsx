@@ -106,7 +106,7 @@ export default function BulkPriceUpdateModal({ open, onClose, productIds, onDone
             id="bulk-field"
             value={field}
             onChange={(e) => setField(e.target.value)}
-            className="w-full border rounded-md text-sm px-2 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full border rounded-md text-sm px-2 py-2 focus:outline-none focus:ring-2 focus:ring-primary"
           >
             {FIELD_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -122,7 +122,7 @@ export default function BulkPriceUpdateModal({ open, onClose, productIds, onDone
             id="bulk-mode"
             value={mode}
             onChange={(e) => setMode(e.target.value)}
-            className="w-full border rounded-md text-sm px-2 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full border rounded-md text-sm px-2 py-2 focus:outline-none focus:ring-2 focus:ring-primary"
           >
             {MODE_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>

@@ -39,7 +39,7 @@ export default function ProductHistory({ productId }) {
     <Card className="shadow-sm border-gray-200 dark:border-gray-800 mt-6">
       <CardHeader className="pb-4 flex-row items-center justify-between space-y-0">
         <CardTitle className="text-lg flex items-center gap-2">
-          <History className="h-5 w-5 text-blue-600" />
+          <History className="h-5 w-5 text-primary" />
           {t("Sales vs Purchases History")}
         </CardTitle>
         <Button asChild variant="outline" size="sm" className="flex items-center gap-1.5">
@@ -57,7 +57,7 @@ export default function ProductHistory({ productId }) {
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="w-full sm:w-auto border rounded-md text-sm px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full sm:w-auto border rounded-md text-sm px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary"
             />
           </div>
           <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2">
@@ -66,7 +66,7 @@ export default function ProductHistory({ productId }) {
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              className="w-full sm:w-auto border rounded-md text-sm px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full sm:w-auto border rounded-md text-sm px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary"
             />
           </div>
           {(startDate || endDate) && (

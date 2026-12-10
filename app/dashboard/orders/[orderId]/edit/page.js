@@ -591,8 +591,8 @@ export default function EditOrderPage() {
                 />
               </div>
 
-              <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-4 border border-blue-200 dark:border-blue-900/50 space-y-2">
-                <div className="flex justify-between items-center text-sm text-blue-900/80 dark:text-blue-200/80">
+              <div className="bg-primary/10 rounded-lg p-4 border border-primary/20 space-y-2">
+                <div className="flex justify-between items-center text-sm text-gray-800 dark:text-gray-200">
                   <span>{t("Subtotal")}</span>
                   <span>${calculateSubtotal().toFixed(2)}</span>
                 </div>
@@ -603,17 +603,17 @@ export default function EditOrderPage() {
                   </div>
                 )}
                 {calculateTaxAmount() > 0 && (
-                  <div className="flex justify-between items-center text-sm text-blue-900/80 dark:text-blue-200/80">
+                  <div className="flex justify-between items-center text-sm text-gray-800 dark:text-gray-200">
                     <span>{t("Tax (")}{parseFloat(taxRate) || 0}%)</span>
                     <span>+${calculateTaxAmount().toFixed(2)}</span>
                   </div>
                 )}
-                <div className="flex justify-between items-center pt-2 border-t border-blue-200 dark:border-blue-900/50">
-                  <span className="text-lg font-semibold text-blue-900 dark:text-blue-300">{t("Total Amount:")}</span>
-                  <span className="text-2xl font-bold text-blue-900 dark:text-blue-300">${calculateTotal().toFixed(2)}</span>
+                <div className="flex justify-between items-center pt-2 border-t border-primary/20">
+                  <span className="text-lg font-semibold text-gray-800 dark:text-gray-200">{t("Total Amount:")}</span>
+                  <span className="text-2xl font-bold text-gray-800 dark:text-gray-200">${calculateTotal().toFixed(2)}</span>
                 </div>
                 {settings?.dollarRate > 0 && (
-                  <div className="flex justify-between items-center text-sm text-blue-900/70 dark:text-blue-200/70">
+                  <div className="flex justify-between items-center text-sm text-gray-800 dark:text-gray-200">
                     <span>≈</span>
                     <span>{formatLL(calculateTotal(), settings.dollarRate)}</span>
                   </div>

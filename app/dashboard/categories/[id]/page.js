@@ -242,7 +242,7 @@ const EditCategoryPage = () => {
                       placeholder={t("Enter category name")}
                       value={formData.name}
                       onChange={handleInputChange}
-                      className="focus:border-blue-500 transition-colors"
+                      className="focus:border-primary transition-colors"
                       disabled={!canEditCategories}
                       required
                     />
@@ -283,7 +283,7 @@ const EditCategoryPage = () => {
                 <CardTitle className="text-xl flex items-center gap-2">
                   <Package className="h-5 w-5" />
                   {t("Products in this Category")}
-                  <span className="bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-400 text-sm px-2 py-1 rounded-full">
+                  <span className="bg-primary/10 text-gray-800 dark:text-gray-200 text-sm px-2 py-1 rounded-full">
                     {productCount}
                   </span>
                 </CardTitle>

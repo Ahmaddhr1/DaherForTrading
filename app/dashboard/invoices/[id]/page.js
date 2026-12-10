@@ -226,7 +226,7 @@ export default function OrderDetailsPage() {
             <Card className="shadow-sm border-gray-200 dark:border-gray-800">
               <CardHeader className="pb-4">
                 <CardTitle className="flex items-center text-lg">
-                  <Package className="h-5 w-5 me-2 text-blue-600" />
+                  <Package className="h-5 w-5 me-2 text-primary" />
                   {t("Order Items")}
                 </CardTitle>
                 <CardDescription>{t("Products included in this order")}</CardDescription>
@@ -304,7 +304,7 @@ export default function OrderDetailsPage() {
             <Card className="shadow-sm border-gray-200 dark:border-gray-800">
               <CardHeader className="pb-4">
                 <CardTitle className="flex items-center text-lg">
-                  <User className="h-5 w-5 me-2 text-blue-600" />
+                  <User className="h-5 w-5 me-2 text-primary" />
                   {t("Customer Information")}
                 </CardTitle>
               </CardHeader>
@@ -328,7 +328,7 @@ export default function OrderDetailsPage() {
             <Card className="shadow-sm border-gray-200 dark:border-gray-800">
               <CardHeader className="pb-4">
                 <CardTitle className="flex items-center text-lg">
-                  <CreditCard className="h-5 w-5 me-2 text-blue-600" />
+                  <CreditCard className="h-5 w-5 me-2 text-primary" />
                   {t("Payment Summary")}
                 </CardTitle>
               </CardHeader>

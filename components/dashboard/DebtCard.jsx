@@ -39,7 +39,7 @@ const DebtCard = () => {
     <Card className="shadow-sm border-gray-200 dark:border-gray-800 h-full">
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2 text-lg font-medium">
-          <CreditCard className="h-5 w-5 text-blue-600" />
+          <CreditCard className="h-5 w-5 text-primary" />
           {t("Total Debt")}
           <InfoTip text={t("Sum of what every customer currently owes: their orders minus their payments. Always the current balance, not limited by the date filter.")} />
         </CardTitle>
@@ -49,7 +49,7 @@ const DebtCard = () => {
           <Skeleton className="h-8 w-32" />
         ) : (
           <>
-            <div className="text-2xl font-bold text-red-600">
+            <div className="text-2xl font-bold text-gray-900 dark:text-gray-100">
               ${totalDebt.toLocaleString()}
             </div>
             <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{t("Amount owed by customers")}</p>

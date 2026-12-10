@@ -33,7 +33,7 @@ export default function SalesTrendsChart({ range }) {
     <Card className="shadow-sm border-gray-200 dark:border-gray-800 mb-8">
       <CardHeader className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
         <CardTitle className="flex items-center gap-2 text-lg font-medium">
-          <ShoppingCart className="h-5 w-5 text-blue-600" />
+          <ShoppingCart className="h-5 w-5 text-primary" />
           {t("Orders Volume")}
           <InfoTip text={t("Number of finalized orders per day, month or year (drafts excluded).")} />
         </CardTitle>

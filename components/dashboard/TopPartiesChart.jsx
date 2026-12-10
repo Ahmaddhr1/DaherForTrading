@@ -26,7 +26,7 @@ const shorten = (name, max = 20) => (name.length > max ? `${name.slice(0, max - 
 export default function TopPartiesChart({
   title,
   icon: Icon,
-  iconClassName = "text-blue-600",
+  iconClassName = "text-primary",
   endpoint,
   dataKey,
   purchasedLabel,
@@ -103,7 +103,7 @@ export default function TopPartiesChart({
             <div className="mb-3 flex flex-wrap gap-x-6 gap-y-1 text-sm text-gray-600 dark:text-gray-400">
               <span>
                 {t("Top")} {rows.length} {purchasedLabel.toLowerCase()}:{" "}
-                <span className="font-bold text-blue-600">{money(totals.purchased)}</span>
+                <span className="font-bold text-gray-900 dark:text-gray-100">{money(totals.purchased)}</span>
               </span>
               <span>
                 {profitLabel}:{" "}
@@ -152,7 +152,7 @@ export default function TopPartiesChart({
                           )}
                         </td>
                         <td className="py-2 pe-2 text-end text-gray-600 dark:text-gray-400">{row[countKey]}</td>
-                        <td className="py-2 pe-2 text-end font-semibold text-blue-600">{money(row.purchased)}</td>
+                        <td className="py-2 pe-2 text-end font-semibold text-gray-900 dark:text-gray-100">{money(row.purchased)}</td>
                         <td className={`py-2 text-end font-semibold ${row.profit >= 0 ? "text-green-600" : "text-red-600"}`}>
                           {money(row.profit)}
                         </td>

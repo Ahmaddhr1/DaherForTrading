@@ -98,7 +98,7 @@ export default function DashboardPage() {
           <TopPartiesChart
             title={t("Top 10 Customers")}
             icon={Users}
-            iconClassName="text-blue-600"
+            iconClassName="text-primary"
             range={g}
             endpoint="/api/dashboard/top-buyers"
             dataKey="topBuyers"
@@ -115,7 +115,7 @@ export default function DashboardPage() {
           <TopPartiesChart
             title={t("Top 10 Companies")}
             icon={Building2}
-            iconClassName="text-violet-600"
+            iconClassName="text-primary"
             range={g}
             endpoint="/api/dashboard/top-suppliers"
             dataKey="topSuppliers"

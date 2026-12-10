@@ -211,8 +211,8 @@ const NewPurchasePage = () => {
       <div className="container mx-auto px-4">
         <div className="mb-8">
           <div className="flex items-center gap-3 mb-2">
-            <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
-              <ShoppingBag className="h-6 w-6 text-blue-600" />
+            <div className="p-2 bg-primary text-primary-foreground rounded-lg">
+              <ShoppingBag className="h-6 w-6 text-primary-foreground" />
             </div>
             <div>
               <h1 className="text-xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100">{t("New Purchase")}</h1>

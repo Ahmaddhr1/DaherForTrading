@@ -25,7 +25,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Search, Package, Plus, Edit, Eye, Trash2, ChevronLeft, ChevronRight, Loader2, DollarSign, Box, TrendingUp, Wallet, AlertTriangle, LayoutList, LayoutGrid, FileDown, Filter, Tag, X, ScanBarcode } from "lucide-react";
-import ProductGridView from "./ProductGridView";
+import ProductGridView, { GRID_PRICES } from "./ProductGridView";
 import SwapCategoryChips from "./SwapCategoryChips";
 import GeneratePdfModal from "./GeneratePdfModal";
 import CategoryFilterModal from "./CategoryFilterModal";
@@ -48,6 +48,25 @@ export default function ProductsPage() {
   // Several categories can be checked at once on desktop - an empty array
   // means "all categories" (no filter applied).
   const [categoryFilters, setCategoryFilters] = useState([]);
+  // Grid view: which price the cards show, and whether categories are multi-select.
+  const [gridPrice, setGridPrice] = useState("wholesale");
+  const [multiCat, setMultiCat] = useState(true);
+  useEffect(() => {
+    try {
+      const sp = localStorage.getItem("productGridPrice");
+      if (GRID_PRICES.some((x) => x.key === sp)) setGridPrice(sp);
+      if (localStorage.getItem("productGridMultiCat") === "0") setMultiCat(false);
+    } catch {}
+  }, []);
+  const chooseGridPrice = (k) => {
+    setGridPrice(k);
+    try { localStorage.setItem("productGridPrice", k); } catch {}
+  };
+  const chooseMultiCat = (on) => {
+    setMultiCat(on);
+    if (!on) setCategoryFilters((prev) => prev.slice(0, 1));
+    try { localStorage.setItem("productGridMultiCat", on ? "1" : "0"); } catch {}
+  };
   const [categoryModalOpen, setCategoryModalOpen] = useState(false);
   // Clothing departments and brands filter the list like categories do.
   const hasApparel = useModule("apparel");
@@ -99,7 +118,9 @@ export default function ProductsPage() {
 
   const toggleCategory = (id) => {
     setCategoryFilters((prev) =>
-      prev.includes(id) ? prev.filter((c) => c !== id) : [...prev, id]
+      prev.includes(id)
+        ? prev.filter((c) => c !== id)
+        : multiCat && viewMode === "grid" ? [...prev, id] : [id]
     );
   };
 
@@ -389,8 +410,36 @@ export default function ProductsPage() {
           </div>
         </div>
 
-        {/* Grid view: categories as one horizontal, scrollable line of chips
-            (several can be on at once, drag one onto another to swap them). */}
+        {/* Grid view: price picker + single/multi category switch, then the
+            category chips below them. */}
+        {viewMode === "grid" && (
+          <div className="mb-3 flex items-center gap-3">
+            <label className="flex min-w-0 flex-1 items-center gap-2 text-sm">
+              <span className="shrink-0 text-gray-500 dark:text-gray-400">{t("Show price")}</span>
+              <select
+                value={gridPrice}
+                onChange={(e) => chooseGridPrice(e.target.value)}
+                className="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-2 text-sm"
+              >
+                {GRID_PRICES.map(({ key, label }) => (
+                  <option key={key} value={key}>{t(label)}</option>
+                ))}
+              </select>
+            </label>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={multiCat}
+              onClick={() => chooseMultiCat(!multiCat)}
+              className="flex shrink-0 items-center gap-2 text-sm"
+            >
+              <span className={`relative inline-block h-5 w-9 rounded-full transition-colors ${multiCat ? "bg-primary" : "bg-gray-300 dark:bg-gray-600"}`}>
+                <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all ${multiCat ? "start-[18px]" : "start-0.5"}`} />
+              </span>
+              <span className="text-gray-700 dark:text-gray-300">{t("Multiple categories")}</span>
+            </button>
+          </div>
+        )}
         {viewMode === "grid" && (
           <SwapCategoryChips
             categories={categories}
@@ -567,7 +616,7 @@ export default function ProductsPage() {
 
             {/* Products Grid */}
             {!isLoading && !error && viewMode === "grid" && (
-              <ProductGridView products={products} onAddToCart={handleAddToCart} />
+              <ProductGridView products={products} onAddToCart={handleAddToCart} priceKey={gridPrice} />
             )}
 
             {/* Products Table */}

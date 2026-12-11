@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/table";
 import { Search, Package, Plus, Edit, Eye, Trash2, ChevronLeft, ChevronRight, Loader2, DollarSign, Box, TrendingUp, Wallet, AlertTriangle, LayoutList, LayoutGrid, FileDown, Filter, Tag, X, ScanBarcode } from "lucide-react";
 import ProductGridView from "./ProductGridView";
+import SwapCategoryChips from "./SwapCategoryChips";
 import GeneratePdfModal from "./GeneratePdfModal";
 import CategoryFilterModal from "./CategoryFilterModal";
 import BulkPriceUpdateModal from "./BulkPriceUpdateModal";
@@ -389,35 +390,14 @@ export default function ProductsPage() {
         </div>
 
         {/* Grid view: categories as one horizontal, scrollable line of chips
-            (several can be on at once; "All" clears the filter). */}
+            (several can be on at once, drag one onto another to swap them). */}
         {viewMode === "grid" && (
-          <div className="mb-4 -mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-2 [scrollbar-width:thin]">
-            <button
-              type="button"
-              onClick={() => setCategoryFilters([])}
-              className={`shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm transition-colors ${
-                categoryFilters.length === 0
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-gray-300 text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800/60"
-              }`}
-            >
-              {t("All Categories")}
-            </button>
-            {categories.map((cat) => (
-              <button
-                key={cat._id}
-                type="button"
-                onClick={() => toggleCategory(cat._id)}
-                className={`shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm transition-colors ${
-                  categoryFilters.includes(cat._id)
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-gray-300 text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800/60"
-                }`}
-              >
-                {cat.name}
-              </button>
-            ))}
-          </div>
+          <SwapCategoryChips
+            categories={categories}
+            selected={categoryFilters}
+            onToggle={toggleCategory}
+            onClear={() => setCategoryFilters([])}
+          />
         )}
 
         {/* Results Count */}

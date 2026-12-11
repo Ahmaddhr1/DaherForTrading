@@ -343,6 +343,7 @@ export default function ProductsPage() {
 
         {/* Mobile: button opening a searchable list modal - desktop has the
             persistent checkbox sidebar instead (below). */}
+        {viewMode === "list" && (
         <Button
           variant="outline"
           onClick={() => setCategoryModalOpen(true)}
@@ -351,6 +352,7 @@ export default function ProductsPage() {
           <Filter className="h-4 w-4 shrink-0" />
           <span className="truncate">{selectedCategoryLabel}</span>
         </Button>
+        )}
 
         {/* Search + view toggle - above both the category sidebar and the table */}
         <div className="mb-6 flex flex-col sm:flex-row sm:items-center gap-3">
@@ -385,6 +387,38 @@ export default function ProductsPage() {
             </Button>
           </div>
         </div>
+
+        {/* Grid view: categories as one horizontal, scrollable line of chips
+            (several can be on at once; "All" clears the filter). */}
+        {viewMode === "grid" && (
+          <div className="mb-4 -mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-2 [scrollbar-width:thin]">
+            <button
+              type="button"
+              onClick={() => setCategoryFilters([])}
+              className={`shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm transition-colors ${
+                categoryFilters.length === 0
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-gray-300 text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800/60"
+              }`}
+            >
+              {t("All Categories")}
+            </button>
+            {categories.map((cat) => (
+              <button
+                key={cat._id}
+                type="button"
+                onClick={() => toggleCategory(cat._id)}
+                className={`shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm transition-colors ${
+                  categoryFilters.includes(cat._id)
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-gray-300 text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800/60"
+                }`}
+              >
+                {cat.name}
+              </button>
+            ))}
+          </div>
+        )}
 
         {/* Results Count */}
         <div className="mb-4">
@@ -493,7 +527,7 @@ export default function ProductsPage() {
               categories can be checked at once - no selection means "all
               categories". */}
           <div
-            className="hidden lg:flex lg:flex-col w-56 shrink-0 min-h-0 border rounded-md bg-white dark:bg-gray-900 overflow-hidden"
+            className={`${viewMode === "list" ? "hidden lg:flex" : "hidden"} lg:flex-col w-56 shrink-0 min-h-0 border rounded-md bg-white dark:bg-gray-900 overflow-hidden`}
             style={sidebarMaxHeight ? { maxHeight: `${sidebarMaxHeight}px` } : undefined}
           >
             <div className="flex items-center justify-between px-3 py-2 border-b shrink-0">

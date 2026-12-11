@@ -2403,6 +2403,8 @@ const AR = {
   "1 piece": "القطعة الواحدة",
   "box of {0}": "علبة من {0}",
   "Show price": "عرض السعر",
+  "Reset order": "إعادة الترتيب",
+  "Drag a card onto another one to swap them": "اسحب بطاقة وأفلتها فوق أخرى لتبديل مكانيهما",
   "Box": "علبة",
   "Piece": "قطعة",
   "per piece": "للقطعة",

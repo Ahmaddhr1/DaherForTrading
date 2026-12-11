@@ -74,12 +74,12 @@ export default function ProductGridView({ products, onAddToCart }) {
         const shown = priceFor(product, priceKey);
         return (
           <Card key={product._id} className="shadow-sm border-gray-200 dark:border-gray-800 overflow-hidden py-0 gap-0 h-full">
-            <Link href={`/dashboard/products/${product._id}`} aria-label={product.name} className="aspect-square bg-gray-100 dark:bg-gray-800 flex items-center justify-center cursor-pointer hover:opacity-90 transition-opacity">
+            <Link href={`/dashboard/products/${product._id}`} aria-label={product.name} className="relative w-full aspect-square shrink-0 overflow-hidden bg-gray-100 dark:bg-gray-800 flex items-center justify-center cursor-pointer hover:opacity-90 transition-opacity">
               {product.img?.[0] ? (
                 <img
                   src={product.img[0]}
                   alt={product.name}
-                  className="w-full h-full object-cover"
+                  className="absolute inset-0 h-full w-full object-cover"
                 />
               ) : (
                 <Package className="h-10 w-10 text-gray-400 dark:text-gray-500" />

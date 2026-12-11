@@ -13,7 +13,7 @@ import { useSettings, pieceLabel, formatLL } from "@/core/shared/currency";
 
 // Which price the grid shows. Wholesale is the main one. "cost" is what the
 // product costs you; the others are the customer price tiers.
-const GRID_PRICES = [
+export const GRID_PRICES = [
   { key: "cost", label: "Cost" },
   { key: "retail", label: "Retail" },
   { key: "wholesale", label: "Wholesale" },
@@ -48,16 +48,9 @@ function SwapCell({ id, children }) {
   );
 }
 
-export default function ProductGridView({ products, onAddToCart }) {
+export default function ProductGridView({ products, onAddToCart, priceKey = "wholesale" }) {
   const t = useT();
   const { data: settings } = useSettings();
-  const [priceKey, setPriceKey] = useState("wholesale");
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem("productGridPrice");
-      if (GRID_PRICES.some((x) => x.key === saved)) setPriceKey(saved);
-    } catch {}
-  }, []);
   // Custom card order: product id -> position, kept in this browser.
   const [ranks, setRanks] = useState({});
   const [activeId, setActiveId] = useState(null);
@@ -93,10 +86,6 @@ export default function ProductGridView({ products, onAddToCart }) {
   };
   const hasCustom = products.some((p) => ranks[p._id] !== undefined);
   const activeProduct = activeId ? products.find((p) => p._id === activeId) : null;
-  const choose = (k) => {
-    setPriceKey(k);
-    try { localStorage.setItem("productGridPrice", k); } catch {}
-  };
   if (products.length === 0) {
     return (
       <div className="text-center py-12 text-gray-500 dark:text-gray-400">
@@ -108,27 +97,14 @@ export default function ProductGridView({ products, onAddToCart }) {
 
   return (
     <>
-    <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
-      <span className="text-gray-500 dark:text-gray-400">{t("Show price")}:</span>
-      <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" style={{ scrollbarWidth: "none" }}>
-        {GRID_PRICES.map(({ key, label }) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => choose(key)}
-            className={`whitespace-nowrap rounded-full border px-3 py-1 transition-colors ${priceKey === key ? "bg-primary text-white border-primary" : "hover:bg-muted"}`}
-          >
-            {t(label)}
-          </button>
-        ))}
-      </div>
-      {hasCustom && (
-        <button type="button" onClick={resetOrder} className="ms-auto inline-flex items-center gap-1 rounded-full border px-3 py-1 text-gray-600 hover:bg-muted dark:text-gray-300">
+    {hasCustom && (
+      <div className="mb-4 flex justify-end text-sm">
+        <button type="button" onClick={resetOrder} className="inline-flex items-center gap-1 rounded-full border px-3 py-1 text-gray-600 hover:bg-muted dark:text-gray-300">
           <RotateCcw className="h-3.5 w-3.5" />
           {t("Reset order")}
         </button>
-      )}
-    </div>
+      </div>
+    )}
     <p className="mb-3 hidden text-xs text-gray-400 sm:block dark:text-gray-500">{t("Drag a card onto another one to swap them")}</p>
     <DndContext sensors={sensors} onDragStart={(e) => setActiveId(e.active.id)} onDragCancel={() => setActiveId(null)} onDragEnd={(e) => { setActiveId(null); swap(e.active.id, e.over?.id); }}>
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">

@@ -255,7 +255,7 @@ const AR = {
   "Choose the dashboard language. Arabic switches the layout to right-to-left.": "اختر لغة لوحة التحكم. العربية تجعل الواجهة من اليمين إلى اليسار.",
   "Choose the printer in the next window.": "اختر الطابعة في النافذة التالية.",
   "Choose which fields to include - products are grouped by category": "اختر الحقول المطلوبة - تُجمع المنتجات حسب الفئة",
-  "Choose prices, categories and products - grouped by category": "اختر الأسعار والفئات والمنتجات - تُجمع حسب الفئة",
+  "Choose prices and categories - grouped by category": "اختر الأسعار والفئات - تُجمع حسب الفئة",
   "Columns": "الأعمدة",
   "Specific products": "منتجات محددة",
   "Search...": "بحث...",

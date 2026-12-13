@@ -24,7 +24,6 @@ export default function GeneratePdfModal({ open, onClose }) {
   const [loading, setLoading] = useState(false);
   const [allProducts, setAllProducts] = useState([]);
   const [cats, setCats] = useState(() => new Set());
-  const [picked, setPicked] = useState(() => new Set());
 
   useEffect(() => {
     if (!open) return;
@@ -38,7 +37,6 @@ export default function GeneratePdfModal({ open, onClose }) {
         setAllProducts(list);
         // Everything is included by default; untick what you don't want.
         setCats(new Set(list.map(catId)));
-        setPicked(new Set());
       })
       .catch((err) => toast.error(err.response?.data?.message || "Failed to load products"))
       .finally(() => { if (alive) setLoading(false); });
@@ -51,12 +49,8 @@ export default function GeneratePdfModal({ open, onClose }) {
     return [...m.entries()].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
   }, [allProducts]);
 
-  // Products in the chosen categories plus the specifically picked ones.
-  // Everything is chosen by default.
-  const included = useMemo(
-    () => allProducts.filter((p) => cats.has(catId(p)) || picked.has(p._id)),
-    [allProducts, cats, picked]
-  );
+  // Products in the chosen categories (all of them by default).
+  const included = useMemo(() => allProducts.filter((p) => cats.has(catId(p))), [allProducts, cats]);
 
   const toggleField = (key) => setSelectedFields((prev) => ({ ...prev, [key]: !prev[key] }));
   const toggleIn = (setter, id) =>
@@ -96,7 +90,7 @@ export default function GeneratePdfModal({ open, onClose }) {
       open={open}
       onClose={onClose}
       title={t("Generate Product Catalog PDF")}
-      description={t("Choose prices, categories and products - grouped by category")}
+      description={t("Choose prices and categories - grouped by category")}
     >
       <div className="space-y-4">
         <div>
@@ -135,31 +129,6 @@ export default function GeneratePdfModal({ open, onClose }) {
                     : cats.size === 1
                       ? categories.find((c) => cats.has(c.id))?.name
                       : `${cats.size} ${t("categories selected")}`
-              }
-            />
-          )}
-        </div>
-
-        <div>
-          <p className={`${sectionTitle} mb-1`}>{t("Specific products")}</p>
-          {!loading && (
-            <MultiSelect
-              options={allProducts.map((p) => ({
-                id: p._id,
-                label: p.name,
-                hint: p.category?.name || t("Uncategorized"),
-                checked: picked.has(p._id) || cats.has(catId(p)),
-                disabled: cats.has(catId(p)),
-              }))}
-              selected={picked}
-              onToggle={(id) => toggleIn(setPicked, id)}
-              onClear={() => setPicked(new Set())}
-              summary={
-                included.length === allProducts.length
-                  ? t("All products")
-                  : picked.size > 0
-                    ? `${picked.size} ${t("extra products picked")}`
-                    : t("Pick extra products")
               }
             />
           )}

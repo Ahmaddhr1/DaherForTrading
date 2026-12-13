@@ -6,6 +6,7 @@ import autoTable from "jspdf-autotable";
 // off a populated product document.
 export const CATALOG_FIELDS = [
   { key: "stock", label: "Stock", get: (p) => `${p.quantity ?? 0} ${p.unit || "pcs"}` },
+  { key: "priceCost", label: "Cost Price", defaultOn: false, get: (p) => `$${Number(p.initialPrice ?? 0).toFixed(2)}` },
   { key: "priceRetail", label: "Retail Price", get: (p) => `$${Number(p.price ?? 0).toFixed(2)}` },
   { key: "priceWholesale", label: "Wholesale Price", get: (p) => `$${Number(p.priceWholesale ?? p.price ?? 0).toFixed(2)}` },
   { key: "priceDistributor", label: "Distributor Price", get: (p) => `$${Number(p.priceDistributor ?? p.price ?? 0).toFixed(2)}` },

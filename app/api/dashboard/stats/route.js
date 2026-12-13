@@ -38,24 +38,9 @@ export async function GET(req) {
 
     const nonDraft = { status: { $ne: "draft" } };
 
-    // Get monthly data (last 6 months)
-    const monthlyData = await Order.aggregate([
-      { $match: nonDraft },
-      {
-        $group: {
-          _id: {
-            year: { $year: "$createdAt" },
-            month: { $month: "$createdAt" }
-          },
-          count: { $sum: 1 }
-        }
-      },
-      { $sort: { "_id.year": -1, "_id.month": -1 } },
-      { $limit: 6 }
-    ]);
-
     // Fetch all counts in parallel
     const [
+      monthlyData,
       allProducts,
       allOrders,
       allCategories,
@@ -73,6 +58,22 @@ export async function GET(req) {
       selectedCustomers,
       selectedProducts,
     ] = await Promise.all([
+      // Monthly data (last 6 months)
+      Order.aggregate([
+      { $match: nonDraft },
+      {
+        $group: {
+          _id: {
+            year: { $year: "$createdAt" },
+            month: { $month: "$createdAt" }
+          },
+          count: { $sum: 1 }
+        }
+      },
+      { $sort: { "_id.year": -1, "_id.month": -1 } },
+      { $limit: 6 }
+    ]),
+
       // All-time counts
       Product.countDocuments(),
       Order.countDocuments(nonDraft),

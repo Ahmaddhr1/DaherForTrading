@@ -33,13 +33,16 @@ export async function GET(req) {
     const endOfLastMonth = new Date(now.getFullYear(), now.getMonth(), 0);
     endOfLastMonth.setHours(23, 59, 59, 999);
 
-    // Get all orders, purchases, disbursements and payments once
-    const allOrders = await Order.find({}).lean();
-    const allPurchases = await Purchase.find({}).lean();
-    const allDisbursements = await Disbursement.find({}).lean();
-    const allPayments = await Payment.find({}).lean();
-    const allSupplierPayments = await SupplierPayment.find({}).select("amount createdAt").lean();
-    const allReturns = await Return.find({}).select("totalRefundAmount walkIn createdAt").lean();
+    // Everything is read once, in parallel, and only the fields the maths
+    // below uses (orders carry their whole item list, which is not needed).
+    const [allOrders, allPurchases, allDisbursements, allPayments, allSupplierPayments, allReturns] = await Promise.all([
+      Order.find({}).select("status profit amountpaid total createdAt walkIn walkInPaidAt").lean(),
+      Purchase.find({}).select("total createdAt").lean(),
+      Disbursement.find({}).select("amount createdAt").lean(),
+      Payment.find({}).select("amount createdAt").lean(),
+      SupplierPayment.find({}).select("amount createdAt").lean(),
+      Return.find({}).select("totalRefundAmount walkIn createdAt").lean(),
+    ]);
 
     const { start: selectedStart, end: selectedEnd } = resolveDateRange(
       range,

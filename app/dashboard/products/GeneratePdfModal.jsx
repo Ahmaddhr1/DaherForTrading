@@ -12,7 +12,7 @@ import { Loader2, FileDown, Search } from "lucide-react";
 import { CATALOG_FIELDS, generateProductsCatalogPdf } from "@/core/printing/productsCatalogPdf";
 import { sharePdfOrDownload } from "@/core/printing/thermalPdf";
 
-const DEFAULT_SELECTION = Object.fromEntries(CATALOG_FIELDS.map((f) => [f.key, f.defaultOn !== false]));
+const DEFAULT_SELECTION = Object.fromEntries(CATALOG_FIELDS.map((f) => [f.key, true]));
 const NO_CATEGORY = "none";
 const catId = (p) => p.category?._id || NO_CATEGORY;
 const chipCls = (on) =>
@@ -37,7 +37,14 @@ export default function GeneratePdfModal({ open, onClose }) {
     setLoading(true);
     axios
       .get("/api/products/all")
-      .then(({ data }) => { if (alive) setAllProducts(data.products || []); })
+      .then(({ data }) => {
+        if (!alive) return;
+        const list = data.products || [];
+        setAllProducts(list);
+        // Everything is included by default; untick what you don't want.
+        setCats(new Set(list.map(catId)));
+        setPicked(new Set());
+      })
       .catch((err) => toast.error(err.response?.data?.message || "Failed to load products"))
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
@@ -49,12 +56,12 @@ export default function GeneratePdfModal({ open, onClose }) {
     return [...m.entries()].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
   }, [allProducts]);
 
-  // Nothing chosen = every product. Otherwise: products in the chosen
-  // categories plus the specifically picked products.
-  const included = useMemo(() => {
-    if (cats.size === 0 && picked.size === 0) return allProducts;
-    return allProducts.filter((p) => cats.has(catId(p)) || picked.has(p._id));
-  }, [allProducts, cats, picked]);
+  // Products in the chosen categories plus the specifically picked ones.
+  // Everything is chosen by default.
+  const included = useMemo(
+    () => allProducts.filter((p) => cats.has(catId(p)) || picked.has(p._id)),
+    [allProducts, cats, picked]
+  );
 
   const shown = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -122,9 +129,10 @@ export default function GeneratePdfModal({ open, onClose }) {
         <div>
           <div className="mb-1 flex items-center justify-between">
             <p className={sectionTitle}>{t("Categories")}</p>
-            {cats.size > 0 && (
-              <button type="button" onClick={() => setCats(new Set())} className="text-xs text-primary">{t("Clear")}</button>
-            )}
+            <div className="flex gap-3 text-xs text-primary">
+              <button type="button" onClick={() => setCats(new Set(categories.map((c) => c.id)))}>{t("All")}</button>
+              <button type="button" onClick={() => setCats(new Set())}>{t("Clear")}</button>
+            </div>
           </div>
           {loading ? (
             <Loader2 className="h-4 w-4 animate-spin text-gray-400" />
@@ -170,7 +178,6 @@ export default function GeneratePdfModal({ open, onClose }) {
 
         <p className="text-sm text-gray-600 dark:text-gray-400">
           {t("Products in the PDF")}: <b>{included.length}</b> / {allProducts.length}
-          {cats.size === 0 && picked.size === 0 && <span> ({t("All")})</span>}
         </p>
 
         <Button className="flex w-full items-center gap-2" onClick={handleGenerate} disabled={generating || loading}>

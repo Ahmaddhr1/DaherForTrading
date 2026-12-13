@@ -45,6 +45,11 @@ export default function ProductsPage() {
   // State for search and pagination
   const [searchInput, setSearchInput] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
+  // Suggestions under the search box: the best few matches while typing.
+  const [suggestions, setSuggestions] = useState([]);
+  const [suggestOpen, setSuggestOpen] = useState(false);
+  const suggestBox = useRef(null);
+  const suggestSeq = useRef(0);
   // Several categories can be checked at once on desktop - an empty array
   // means "all categories" (no filter applied).
   const [categoryFilters, setCategoryFilters] = useState([]);
@@ -161,6 +166,39 @@ export default function ProductsPage() {
     const timer = setTimeout(() => setSearchTerm(searchInput), 400);
     return () => clearTimeout(timer);
   }, [searchInput]);
+
+  useEffect(() => {
+    const q = searchInput.trim();
+    const mine = ++suggestSeq.current;
+    if (!q) { setSuggestions([]); return; }
+    const timer = setTimeout(async () => {
+      try {
+        const { data } = await axios.get("/api/products/search", { params: { q, limit: 6 } });
+        if (mine === suggestSeq.current) setSuggestions(data.products || []);
+      } catch {
+        if (mine === suggestSeq.current) setSuggestions([]);
+      }
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
+  useEffect(() => {
+    if (!suggestOpen) return;
+    const close = (e) => suggestBox.current && !suggestBox.current.contains(e.target) && setSuggestOpen(false);
+    document.addEventListener("mousedown", close);
+    document.addEventListener("touchstart", close);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("touchstart", close);
+    };
+  }, [suggestOpen]);
+
+  const pickSuggestion = (name) => {
+    setSearchInput(name);
+    setSearchTerm(name);
+    setSuggestOpen(false);
+    if (typeof document !== "undefined") document.activeElement?.blur?.();
+  };
 
   useEffect(() => {
     setCurrentPage(1); // Go back to page 1 when searching
@@ -378,15 +416,37 @@ export default function ProductsPage() {
 
         {/* Search + view toggle - above both the category sidebar and the table */}
         <div className="mb-6 flex flex-col sm:flex-row sm:items-center gap-3">
-          <div className="relative w-full sm:max-w-md sm:flex-1">
+          <div ref={suggestBox} className="relative w-full sm:max-w-md sm:flex-1">
             <Search className="absolute start-3 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-gray-500 h-4 w-4" />
             <Input
               type="text"
               placeholder={t("Search products by name...")}
               value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
+              onChange={(e) => { setSearchInput(e.target.value); setSuggestOpen(true); }}
+              onFocus={() => setSuggestOpen(true)}
+              onKeyDown={(e) => { if (e.key === "Enter" || e.key === "Escape") setSuggestOpen(false); }}
               className="ps-10"
             />
+            {suggestOpen && searchInput.trim() && suggestions.length > 0 && (
+              <div className="absolute inset-x-0 top-full z-30 mt-1 overflow-hidden rounded-md border bg-white shadow-lg dark:bg-gray-900">
+                {suggestions.map((p) => (
+                  <button
+                    key={p._id}
+                    type="button"
+                    onClick={() => pickSuggestion(p.name)}
+                    className="flex w-full items-center gap-2 border-b px-3 py-2 text-start last:border-b-0 hover:bg-gray-50 dark:hover:bg-gray-800/60"
+                  >
+                    {p.img?.[0] ? (
+                      <img src={p.img[0]} alt="" className="h-8 w-8 shrink-0 rounded object-cover" />
+                    ) : (
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-gray-100 dark:bg-gray-800"><Package className="h-4 w-4 text-gray-400" /></span>
+                    )}
+                    <span className="min-w-0 flex-1 truncate text-sm text-gray-900 dark:text-gray-100">{p.name}</span>
+                    <span className="shrink-0 text-xs text-gray-400">${Number(p.price ?? 0).toFixed(2)}</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
           <div className="flex items-center gap-1 border rounded-md p-1 w-full sm:w-auto sm:shrink-0">
             <Button

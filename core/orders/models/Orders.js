@@ -27,6 +27,9 @@ const orderSchema = new mongoose.Schema(
       type: String,
       trim: true,
     },
+    // Set by drafts saved while the device was offline: a unique id made on the
+    // device, so syncing the same draft twice (a retry) never makes two orders.
+    clientId: { type: String, trim: true, maxlength: 64 },
     products: [
       {
         // Absent for a custom/ad-hoc line item (isCustom: true) - those
@@ -151,6 +154,8 @@ const orderSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+orderSchema.index({ clientId: 1 }, { unique: true, partialFilterExpression: { clientId: { $type: "string" } } });
 
 const Order = mongoose.models.Order || mongoose.model("Order", orderSchema);
 export default Order;

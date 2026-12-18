@@ -1,5 +1,6 @@
 "use client";
 import { t } from "@/core/shared/i18n";
+import { clearOfflineData } from "@/core/offline/snapshot";
 import { useT } from "@/core/shared/i18n/LangProvider";
 
 import { useState } from "react";
@@ -162,6 +163,7 @@ export function MobileBottomBar() {
   const handleLogout = async () => {
     try {
       await fetch("/api/admin/logout", { method: "POST" });
+      await clearOfflineData();
       router.push("/");
     } catch (error) {
       console.error("Logout failed:", error);

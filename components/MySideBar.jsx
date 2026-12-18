@@ -1,5 +1,6 @@
 "use client";
 import { t } from "@/core/shared/i18n";
+import { clearOfflineData } from "@/core/offline/snapshot";
 import { useT } from "@/core/shared/i18n/LangProvider";
 
 import { useEffect, useState } from "react";
@@ -79,6 +80,7 @@ export function MySideBar() {
   const handleLogout = async() => {
     try {
       await fetch("/api/admin/logout", { method: "POST" });
+      await clearOfflineData();
 
       router.push("/");
     } catch (error) {

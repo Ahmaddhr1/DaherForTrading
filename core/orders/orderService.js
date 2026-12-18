@@ -18,6 +18,14 @@ export async function createCustomerOrder({ customerId, input, user }) {
     throw new ServiceError(400, { message: "No products provided" });
   }
 
+  // A draft saved offline is sent with a device-made id; if it already
+  // arrived (a retry), hand back the order that exists instead of a second one.
+  const clientId = typeof input.clientId === "string" ? input.clientId.trim().slice(0, 64) : "";
+  if (clientId) {
+    const existing = await Order.findOne({ clientId });
+    if (existing) return existing;
+  }
+
   const customer = await Customer.findById(customerId);
   if (!customer) {
     throw new ServiceError(404, { message: "Customer not found" });
@@ -36,8 +44,11 @@ export async function createCustomerOrder({ customerId, input, user }) {
     throw err;
   }
 
-  const newOrder = await Order.create({
+  let newOrder;
+  try {
+    newOrder = await Order.create({
     customer: customerId,
+    ...(clientId ? { clientId } : {}),
     products: priced.enrichedProducts,
     total: priced.total,
     discountTotal: priced.discountTotal,
@@ -47,7 +58,15 @@ export async function createCustomerOrder({ customerId, input, user }) {
     status: asDraft ? "draft" : "pending",
     remainingBalance: asDraft ? undefined : priced.total,
     profit: priced.profit,
-  });
+    });
+  } catch (err) {
+    // Two syncs of the same offline draft raced - keep the first one.
+    if (err?.code === 11000 && clientId) {
+      const existing = await Order.findOne({ clientId });
+      if (existing) return existing;
+    }
+    throw err;
+  }
 
   // A draft never reserves stock or counts toward debt until finalized.
   // Custom lines are excluded - there's no stock to deduct for them.

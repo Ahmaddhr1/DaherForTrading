@@ -17,13 +17,22 @@ export async function POST(req) {
   if (forbidden) return forbidden;
 
   try {
-    const { products, taxRate, customerNameText, notes } = await req.json();
+    const { products, taxRate, customerNameText, notes, clientId: rawClientId } = await req.json();
+    // Device-made id of a draft saved offline (see core/orders/orderService.js).
+    const clientId = typeof rawClientId === "string" ? rawClientId.trim().slice(0, 64) : "";
 
     if (!products?.length) {
       return NextResponse.json({ message: "No products provided" }, { status: 400 });
     }
     if (!customerNameText?.trim()) {
       return NextResponse.json({ message: "A customer name is required" }, { status: 400 });
+    }
+
+    if (clientId) {
+      const existing = await Order.findOne({ clientId });
+      if (existing) {
+        return NextResponse.json({ message: "Draft saved successfully", order: existing }, { status: 200 });
+      }
     }
 
     const user = await getUserFromCookie();
@@ -44,7 +53,10 @@ export async function POST(req) {
       throw err;
     }
 
-    const newOrder = await Order.create({
+    let newOrder;
+    try {
+      newOrder = await Order.create({
+      ...(clientId ? { clientId } : {}),
       customerNameText: customerNameText.trim(),
       products: priced.enrichedProducts,
       total: priced.total,
@@ -54,7 +66,14 @@ export async function POST(req) {
       notes: typeof notes === "string" ? notes.trim().slice(0, 1000) : "",
       status: "draft",
       profit: priced.profit,
-    });
+      });
+    } catch (err) {
+      if (err?.code === 11000 && clientId) {
+        const existing = await Order.findOne({ clientId });
+        if (existing) return NextResponse.json({ message: "Draft saved successfully", order: existing }, { status: 200 });
+      }
+      throw err;
+    }
 
     await logActivity({
       admin: user,

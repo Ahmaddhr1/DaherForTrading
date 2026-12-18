@@ -2435,6 +2435,21 @@ const AR = {
   "Recommended shelf price": "سعر الرف الموصى به",
   "Shelf price": "سعر الرف",
   "Optional. The price the supplier recommends on the shelf. Shown on the product grid only.": "اختياري. السعر الذي يوصي به المورّد للعرض على الرف. يظهر في عرض الشبكة فقط.",
+  "1 offline draft was sent": "تم إرسال مسودة واحدة محفوظة دون اتصال",
+  "{0} offline drafts were sent": "تم إرسال {0} مسودات محفوظة دون اتصال",
+  "Some offline drafts could not be sent - open the offline panel to see why": "تعذّر إرسال بعض المسودات - افتح لوحة وضع عدم الاتصال لمعرفة السبب",
+  "Log in again to send your offline drafts": "سجّل الدخول مجدداً لإرسال مسوداتك المحفوظة",
+  "Saved offline - it will be sent when you're back online": "تم الحفظ دون اتصال - سيتم الإرسال عند عودة الاتصال",
+  "Online": "متصل",
+  "Saved on this device: {0} products, {1} customers.": "المحفوظ على هذا الجهاز: {0} منتج، {1} زبون.",
+  "Nothing saved on this device yet. Stay online for a moment.": "لا شيء محفوظ على هذا الجهاز بعد. ابقَ متصلاً لحظات.",
+  "No drafts waiting to be sent.": "لا توجد مسودات بانتظار الإرسال.",
+  "Discard": "تجاهل",
+  "Try again": "حاول مجدداً",
+  "Send now": "أرسل الآن",
+  "Save product photos for offline": "احفظ صور المنتجات للعمل دون اتصال",
+  "Offline status": "حالة الاتصال",
+  "{0} waiting": "{0} بالانتظار",
 };
 
 export default AR;

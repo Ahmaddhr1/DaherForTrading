@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { boxQty, round2 } from "@/core/products/pieces";
 
 const CartContext = createContext(null);
@@ -11,6 +11,21 @@ const CartContext = createContext(null);
 export function CartProvider({ children }) {
   const [cart, setCart] = useState([]); // { productId, name, price, quantity }
   const [open, setOpen] = useState(false);
+
+  // Keep the cart on this device so a reload (or closing the app while
+  // offline) doesn't empty it.
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("invento_cart") || "[]");
+      if (Array.isArray(saved) && saved.length) setCart(saved);
+    } catch {}
+    setLoaded(true);
+  }, []);
+  useEffect(() => {
+    if (!loaded) return;
+    try { localStorage.setItem("invento_cart", JSON.stringify(cart)); } catch {}
+  }, [cart, loaded]);
 
   const addToCart = (product) => {
     setCart((prev) => {

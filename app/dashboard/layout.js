@@ -4,6 +4,7 @@ import { PageBackBar } from "@/components/PageBackBar";
 import { CartProvider } from "@/core/orders/cartContext";
 import CartDrawer from "@/app/dashboard/products/CartDrawer";
 import OnlineOrderAlerts from "@/modules/store/ui/OnlineOrderAlerts";
+import OfflineSupport from "@/core/offline/OfflineSupport";
 import { PlanBanner } from "@/modules/ui/PlanBanner";
 
 export default function RootLayout({ children }) {
@@ -21,6 +22,7 @@ export default function RootLayout({ children }) {
         <MobileBottomBar />
         <CartDrawer />
         <OnlineOrderAlerts />
+        <OfflineSupport />
       </div>
     </CartProvider>
   );

@@ -79,6 +79,7 @@ export function MySideBar() {
   const handleLogout = async() => {
     try {
       await fetch("/api/admin/logout", { method: "POST" });
+      try { localStorage.removeItem("invento_cart"); } catch {}
 
       router.push("/");
     } catch (error) {

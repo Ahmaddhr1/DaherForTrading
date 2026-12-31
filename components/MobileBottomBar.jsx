@@ -162,6 +162,7 @@ export function MobileBottomBar() {
   const handleLogout = async () => {
     try {
       await fetch("/api/admin/logout", { method: "POST" });
+      try { localStorage.removeItem("invento_cart"); } catch {}
       router.push("/");
     } catch (error) {
       console.error("Logout failed:", error);

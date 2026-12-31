@@ -88,7 +88,7 @@ export default function BarcodeLabelsPage() {
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950 py-6 pb-40 lg:pb-6">
-      <div className="container mx-auto px-4 max-w-3xl">
+      <div className="container mx-auto px-4">
         <Link href="/dashboard/products" className="mb-3 inline-flex items-center gap-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100">
           <ArrowLeft className="rtl-flip h-4 w-4" />
           {t("Products")}
@@ -159,7 +159,7 @@ export default function BarcodeLabelsPage() {
 
       {/* Action bar: above the phone's bottom navigation, normal bar on desktop */}
       <div className="fixed inset-x-0 bottom-[72px] lg:bottom-0 lg:start-64 z-30 border-t border-gray-200 dark:border-gray-800 bg-white/95 dark:bg-gray-900/95 backdrop-blur px-4 py-3">
-        <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-2">
+        <div className="container mx-auto flex px-4 flex-wrap items-center gap-2">
           <span className="me-auto text-sm text-gray-700 dark:text-gray-300">
             {selectedIds.length} {t("selected")}
             {missing > 0 && <span className="ms-1 text-amber-700 dark:text-amber-400">· {missing} {t("without barcode")}</span>}

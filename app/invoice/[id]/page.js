@@ -66,6 +66,8 @@ export default function PublicInvoicePage() {
   }
 
   const status = statusConfig[order.status] || statusConfig.pending;
+  // Phones drop the Discount column when no line has one.
+  const hasDiscount = order.products.some((p) => p.discount > 0);
 
   return (
     <div className="force-light min-h-screen bg-gray-50 py-8 px-4">
@@ -103,18 +105,18 @@ export default function PublicInvoicePage() {
                   <TableRow>
                     <TableHead>{t("Product")}</TableHead>
                     <TableHead className="text-center">{t("Qty")}</TableHead>
-                    <TableHead className="text-center">{t("Discount")}</TableHead>
+                    <TableHead className={`text-center ${hasDiscount ? "" : "max-sm:hidden"}`}>{t("Discount")}</TableHead>
                     <TableHead className="text-end">{t("Total")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {order.products.map((item, index) => (
                     <TableRow key={index}>
-                      <TableCell className="font-medium">{item.name}</TableCell>
+                      <TableCell className="min-w-20 [overflow-wrap:anywhere] font-medium">{item.name}</TableCell>
                       <TableCell className="text-center">
                         {item.soldPieces ? `${item.soldPieces} ${t("pcs")} ${t("x $")}${(item.price / item.piecesPerBox).toFixed(2)}` : `${item.quantity} ${t("x $")}${item.price.toFixed(2)}`}
                       </TableCell>
-                      <TableCell className="text-center text-amber-700">
+                      <TableCell className={`text-center text-amber-700 ${hasDiscount ? "" : "max-sm:hidden"}`}>
                         {item.discount ? `-$${item.discount.toFixed(2)}` : "—"}
                       </TableCell>
                       <TableCell className="text-end">

@@ -35,13 +35,13 @@ export function ProductModuleFields({ value = {}, onChange, only, exclude = [] }
             <div className="h-4 w-1 rounded bg-teal-600" />
             {t(section.title)}
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {section.fields.map((field) => {
               const id = `x-${section.module}-${field.key}`;
               const v = value[section.module]?.[field.key];
               const wide = ["textarea", "specs", "table", "multiselect", "tags", "dimensions", "products", "files"].includes(field.type);
               return (
-                <div key={field.key} className={`space-y-2 ${wide ? "sm:col-span-2" : ""}`}>
+                <div key={field.key} className={`min-w-0 space-y-2 ${wide ? "sm:col-span-2" : ""}`}>
                   {field.type !== "boolean" && (
                     <Label htmlFor={id} className="text-sm font-medium">
                       {t(field.label)}

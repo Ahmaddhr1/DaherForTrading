@@ -2,6 +2,7 @@
 // One order, in full: who it's for (with WhatsApp / call), every item,
 // the totals, and what can be done next - finish a draft, record a
 // payment, open the invoice.
+import PageShell from "@/components/PageShell";
 import { useT } from "@/core/shared/i18n/LangProvider";
 import { useParams, useRouter } from "next/navigation";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -131,11 +132,13 @@ export default function OrderDetailsPage() {
 
   if (isLoading) {
     return (
-      <div className="max-w-2xl mx-auto p-4 sm:p-6 space-y-4">
-        <Skeleton className="h-8 w-56" />
-        <Skeleton className="h-28 w-full" />
-        <Skeleton className="h-64 w-full" />
-      </div>
+      <PageShell>
+        <div className="space-y-4">
+          <Skeleton className="h-8 w-56" />
+          <Skeleton className="h-28 w-full" />
+          <Skeleton className="h-64 w-full" />
+        </div>
+      </PageShell>
     );
   }
   if (error || !order) return <p className="text-center text-red-500 mt-10">{t("Error loading order")}</p>;
@@ -154,7 +157,8 @@ export default function OrderDetailsPage() {
   const isValidAmount = paymentAmount > 0 && paymentAmount <= remainingBalance;
 
   return (
-    <div className="max-w-2xl mx-auto p-4 sm:p-6 space-y-4">
+    <PageShell>
+    <div className="space-y-4">
       {/* Header */}
       <div className="flex items-start justify-between gap-3">
         <div>
@@ -173,8 +177,56 @@ export default function OrderDetailsPage() {
         <OrderStatusBadge status={order.status} />
       </div>
 
+      {/* Computers: items and delivery beside the customer/actions column. Phones: one
+          column in reading order (customer, items, next steps, delivery). */}
+      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-3 lg:items-start lg:gap-6">
+      <div className="contents lg:col-span-2 lg:block lg:space-y-6">
+      {/* Items */}
+      <Card className="order-2">
+        <CardHeader className="pb-2">
+          <CardTitle className="text-base">{t("Items")} <span className="text-sm font-normal text-gray-500">({order.products?.length || 0})</span></CardTitle>
+        </CardHeader>
+        <CardContent className="p-4 pt-0">
+          <ul className="divide-y divide-gray-100 dark:divide-gray-800">
+            {(order.products || []).map((p, i) => {
+              const line = Number(p.price) * Number(p.quantity) - Number(p.discount || 0);
+              return (
+                <li key={p._id || i} className="flex items-start justify-between gap-3 py-2.5">
+                  <div className="min-w-0">
+                    <p className="font-medium text-gray-900 dark:text-gray-100">{p.name}</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">
+                      {p.soldPieces ? `${p.soldPieces} ${t("pcs")} × ${money(p.price / p.piecesPerBox)}` : `${p.quantity} × ${money(p.price)}`}
+                      {Number(p.discount) > 0 && <span className="ms-2 text-green-600">-{money(p.discount)}</span>}
+                    </p>
+                  </div>
+                  <span className="font-semibold tabular-nums whitespace-nowrap">{money(line)}</span>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="mt-2 space-y-1 border-t pt-3 text-sm dark:border-gray-800">
+            {(order.discountTotal > 0 || order.taxAmount > 0) && (
+              <div className="flex justify-between text-gray-500"><span>{t("Subtotal")}</span><span className="tabular-nums">{money(subtotal)}</span></div>
+            )}
+            {order.discountTotal > 0 && <div className="flex justify-between text-green-600"><span>{t("Discount")}</span><span className="tabular-nums">-{money(order.discountTotal)}</span></div>}
+            {order.taxAmount > 0 && <div className="flex justify-between text-gray-500"><span>{t("Tax")} ({order.taxRate}%)</span><span className="tabular-nums">{money(order.taxAmount)}</span></div>}
+            <div className="flex justify-between text-base font-bold"><span>{t("Total")}</span><span className="tabular-nums">{money(order.total)}</span></div>
+            {!isDraft && (
+              <>
+                <div className="flex justify-between text-gray-500"><span>{t("Paid")}</span><span className="tabular-nums">{money(order.amountpaid)}</span></div>
+                <div className={`flex justify-between font-semibold ${remainingBalance > 0 ? "text-red-600" : "text-green-600"}`}><span>{t("Remaining")}</span><span className="tabular-nums">{money(remainingBalance)}</span></div>
+              </>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Delivery: schedule it (even while it's a draft being confirmed) */}
+      <div className="order-4 empty:hidden"><DeliveryPanel order={order} /></div>
+      </div>
+      <div className="contents lg:block lg:space-y-6">
       {/* Customer */}
-      <Card>
+      <Card className="order-1">
         <CardContent className="p-4 space-y-3">
           <div className="font-semibold text-gray-900 dark:text-gray-100">
             <OrderCustomerName order={{ ...order, contactPhone: undefined }} />
@@ -218,48 +270,8 @@ export default function OrderDetailsPage() {
         </CardContent>
       </Card>
 
-      {/* Items */}
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-base">{t("Items")} <span className="text-sm font-normal text-gray-500">({order.products?.length || 0})</span></CardTitle>
-        </CardHeader>
-        <CardContent className="p-4 pt-0">
-          <ul className="divide-y divide-gray-100 dark:divide-gray-800">
-            {(order.products || []).map((p, i) => {
-              const line = Number(p.price) * Number(p.quantity) - Number(p.discount || 0);
-              return (
-                <li key={p._id || i} className="flex items-start justify-between gap-3 py-2.5">
-                  <div className="min-w-0">
-                    <p className="font-medium text-gray-900 dark:text-gray-100">{p.name}</p>
-                    <p className="text-xs text-gray-500 dark:text-gray-400">
-                      {p.soldPieces ? `${p.soldPieces} ${t("pcs")} × ${money(p.price / p.piecesPerBox)}` : `${p.quantity} × ${money(p.price)}`}
-                      {Number(p.discount) > 0 && <span className="ms-2 text-green-600">-{money(p.discount)}</span>}
-                    </p>
-                  </div>
-                  <span className="font-semibold tabular-nums whitespace-nowrap">{money(line)}</span>
-                </li>
-              );
-            })}
-          </ul>
-          <div className="mt-2 space-y-1 border-t pt-3 text-sm dark:border-gray-800">
-            {(order.discountTotal > 0 || order.taxAmount > 0) && (
-              <div className="flex justify-between text-gray-500"><span>{t("Subtotal")}</span><span className="tabular-nums">{money(subtotal)}</span></div>
-            )}
-            {order.discountTotal > 0 && <div className="flex justify-between text-green-600"><span>{t("Discount")}</span><span className="tabular-nums">-{money(order.discountTotal)}</span></div>}
-            {order.taxAmount > 0 && <div className="flex justify-between text-gray-500"><span>{t("Tax")} ({order.taxRate}%)</span><span className="tabular-nums">{money(order.taxAmount)}</span></div>}
-            <div className="flex justify-between text-base font-bold"><span>{t("Total")}</span><span className="tabular-nums">{money(order.total)}</span></div>
-            {!isDraft && (
-              <>
-                <div className="flex justify-between text-gray-500"><span>{t("Paid")}</span><span className="tabular-nums">{money(order.amountpaid)}</span></div>
-                <div className={`flex justify-between font-semibold ${remainingBalance > 0 ? "text-red-600" : "text-green-600"}`}><span>{t("Remaining")}</span><span className="tabular-nums">{money(remainingBalance)}</span></div>
-              </>
-            )}
-          </div>
-        </CardContent>
-      </Card>
-
       {/* Next steps */}
-      <Card>
+      <Card className="order-3">
         <CardContent className="p-4 space-y-3">
           {isDraft && (
             <>
@@ -336,8 +348,8 @@ export default function OrderDetailsPage() {
         </CardContent>
       </Card>
 
-      {/* Delivery: schedule it (even while it's a draft being confirmed) */}
-      <DeliveryPanel order={order} />
+      </div>
+      </div>
 
       {/* Finalizing a draft that has no customer yet */}
       <Modal open={chooseOpen} onClose={() => setChooseOpen(false)} title={t("Who is this order for?")} description={t("A finalized order needs a customer - or it can be a paid walk-in sale.")}>
@@ -413,6 +425,7 @@ export default function OrderDetailsPage() {
         loading={payment.isPending || finalize.isPending}
       />
     </div>
+    </PageShell>
   );
 }
 

@@ -69,6 +69,11 @@ function useCards(ref, plain) {
   }, [ref, plain]);
 }
 
+// Documents stay tables on phones, so let their text wrap and tighten the
+// spacing to fit the screen instead of scrolling sideways.
+const PLAIN_PHONE =
+  "max-sm:text-xs max-sm:[&_th]:whitespace-normal max-sm:[&_td]:whitespace-normal max-sm:[&_th]:px-1.5 max-sm:[&_td]:px-1.5 max-sm:[&_td]:[overflow-wrap:break-word]";
+
 function Table({
   className,
   plain = false,
@@ -80,7 +85,7 @@ function Table({
     (<div data-slot="table-container" data-cards={plain ? undefined : ""} ref={ref} className="relative w-full overflow-x-auto">
       <table
         data-slot="table"
-        className={cn("w-full caption-bottom text-sm", className)}
+        className={cn("w-full caption-bottom text-sm", plain && PLAIN_PHONE, className)}
         {...props} />
     </div>)
   );

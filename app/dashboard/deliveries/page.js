@@ -2,6 +2,7 @@
 // Delivery schedule: scheduled deliveries by day (overdue first), with the
 // time window, address, driver and status - for furniture, appliances or any
 // order delivered on an agreed day.
+import PageShell from "@/components/PageShell";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
@@ -64,7 +65,8 @@ export default function DeliveriesPage() {
   };
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <PageShell>
+    <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-2 text-xl sm:text-2xl font-bold">
@@ -155,5 +157,6 @@ export default function DeliveriesPage() {
         ))
       )}
     </div>
+    </PageShell>
   );
 }

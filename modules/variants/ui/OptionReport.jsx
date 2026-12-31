@@ -38,7 +38,7 @@ export default function OptionReport() {
   const totals = rows.reduce((a, r) => ({ sold: a.sold + r.sold, stock: a.stock + r.stock, revenue: a.revenue + r.revenue }), { sold: 0, stock: 0, revenue: 0 });
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="space-y-6">
       <div>
         <h1 className="flex items-center gap-2 text-xl sm:text-2xl font-bold">
           <BarChart3 className="h-6 w-6" /> {t("Sizes report")}

@@ -230,7 +230,7 @@ export default function QuickSale() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl space-y-4 pb-24 lg:pb-0">
+    <div className="space-y-4 pb-24 lg:pb-0">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <h1 className="flex items-center gap-2 text-xl sm:text-2xl font-bold">

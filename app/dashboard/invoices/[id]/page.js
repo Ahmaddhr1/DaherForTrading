@@ -129,6 +129,8 @@ export default function OrderDetailsPage() {
   };
 
   const status = statusConfig[order.status] || statusConfig.unpaid;
+  // Phones drop the Discount column when no line has one.
+  const hasDiscount = order.products.some((p) => p.discount > 0);
 
   const handleShareWhatsApp = () => {
     const phoneDigits = whatsappNumber(order.customer?.phoneNumber);
@@ -151,7 +153,7 @@ export default function OrderDetailsPage() {
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-2">
             <div>
               <h1 className="text-xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100">{t("Order Details")}</h1>
-              <p className="text-gray-600 dark:text-gray-400 mt-1">{t("Order #")}{order._id}</p>
+              <p className="text-gray-600 dark:text-gray-400 mt-1 break-all">{t("Order #")}{order._id}</p>
 
             </div>
             <Badge className={`px-3 py-1 text-sm font-medium ${status.color} self-start sm:self-auto`}>
@@ -238,19 +240,19 @@ export default function OrderDetailsPage() {
                       <TableHead className="font-semibold text-gray-700 dark:text-gray-300">{t("Product")}</TableHead>
                       <TableHead className="text-center font-semibold text-gray-700 dark:text-gray-300">{t("Quantity")}</TableHead>
                       <TableHead className="text-center font-semibold text-gray-700 dark:text-gray-300">{t("Unit Price")}</TableHead>
-                      <TableHead className="text-center font-semibold text-gray-700 dark:text-gray-300">{t("Discount")}</TableHead>
+                      <TableHead className={`text-center font-semibold text-gray-700 dark:text-gray-300 ${hasDiscount ? "" : "max-sm:hidden"}`}>{t("Discount")}</TableHead>
                       <TableHead className="text-end font-semibold text-gray-700 dark:text-gray-300">{t("Total")}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {order.products.map((item, index) => (
                       <TableRow key={item.productId} className={index % 2 === 0 ? "bg-gray-50/30 dark:bg-gray-900/30" : ""}>
-                        <TableCell className="font-medium text-gray-900 dark:text-gray-100">{item.name}</TableCell>
+                        <TableCell className="min-w-20 [overflow-wrap:anywhere] font-medium text-gray-900 dark:text-gray-100">{item.name}</TableCell>
                         <TableCell className="text-center text-gray-600 dark:text-gray-400">{item.soldPieces ? `${item.soldPieces} ${t("pcs")}` : item.quantity}</TableCell>
                         <TableCell className="text-center text-gray-600 dark:text-gray-400">
                           ${item.price.toFixed(2)}
                         </TableCell>
-                        <TableCell className="text-center text-amber-700">
+                        <TableCell className={`text-center text-amber-700 ${hasDiscount ? "" : "max-sm:hidden"}`}>
                           {item.discount ? `-$${item.discount.toFixed(2)}` : "—"}
                         </TableCell>
                         <TableCell className="text-end font-medium text-gray-900 dark:text-gray-100">

@@ -130,7 +130,7 @@ export default function WebsiteSettings() {
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5 pb-24">
+    <div className="space-y-5 pb-24">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-2 text-xl sm:text-2xl font-bold">
@@ -635,7 +635,7 @@ export default function WebsiteSettings() {
 
       {canManage && (
         <div className="fixed inset-x-0 bottom-16 z-30 border-t border-gray-200 bg-white/95 p-3 backdrop-blur dark:border-gray-800 dark:bg-gray-950/95 lg:bottom-0 lg:start-64">
-          <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
+          <div className="container mx-auto flex items-center px-4 justify-between gap-3">
             <span className="text-sm text-gray-500">{dirty ? t("You have unsaved changes") : t("All changes saved")}</span>
             <Button onClick={() => save.mutate()} disabled={!dirty || save.isPending} className="flex items-center gap-2" data-keep-label>
               {save.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} {t("Save website")}

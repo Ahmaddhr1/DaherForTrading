@@ -1,9 +1,10 @@
 "use client";
 
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { boxQty, round2 } from "@/core/products/pieces";
 
 const CartContext = createContext(null);
+const CART_KEY = "invento_cart";
 
 // Global cart for the product-grid "Add to Cart" flow, so the cart survives
 // navigating between dashboard pages and can be opened from the mobile
@@ -11,6 +12,21 @@ const CartContext = createContext(null);
 export function CartProvider({ children }) {
   const [cart, setCart] = useState([]); // { productId, name, price, quantity }
   const [open, setOpen] = useState(false);
+
+  // Keep the cart in the browser so a page refresh doesn't empty it. It is
+  // cleared when the order is created (the cart becomes empty) and on logout.
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(CART_KEY) || "[]");
+      if (Array.isArray(saved) && saved.length) setCart(saved);
+    } catch {}
+    setLoaded(true);
+  }, []);
+  useEffect(() => {
+    if (!loaded) return;
+    try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); } catch {}
+  }, [cart, loaded]);
 
   const addToCart = (product) => {
     setCart((prev) => {

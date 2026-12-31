@@ -52,13 +52,17 @@ function entry(type, g) {
 // cards: newest first (see toCards in ./service.js).
 export function buildMenu(cards, order = {}) {
   const make = (type, keyOf, list, nameOf) => group(cards, keyOf, nameOf).filter((g) => g.name).sort(orderBy(list || [])).slice(0, MAX_ENTRIES).map((g) => entry(type, g));
+  let partial = null;
   for (const [type, keyOf, list] of [
     ["department", (v) => v.department, order.departments],
     ["room", (v) => v.rooms, order.rooms],
   ]) {
-    if (!covers(cards, keyOf)) continue;
     const entries = make(type, keyOf, list);
-    if (entries.length > 1) return entries;
+    if (entries.length < 2) continue;
+    if (covers(cards, keyOf)) return entries;
+    partial ||= entries;
   }
-  return make("category", categoryKey, [], categoryName);
+  const categories = make("category", categoryKey, [], categoryName);
+  // no categories either: departments on some products still beat an empty menu
+  return categories.length ? categories : partial || [];
 }

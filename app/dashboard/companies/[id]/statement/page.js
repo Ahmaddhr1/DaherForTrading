@@ -89,7 +89,7 @@ function CompanyStatementPageInner() {
       <div className="min-h-screen bg-gray-50/30 dark:bg-transparent py-8">
         <div className="container mx-auto px-4">
           <PageHeaderSkeleton />
-          <TableSkeleton rows={5} cols={4} />
+          <TableSkeleton rows={5} cols={4} plain />
         </div>
       </div>
     );

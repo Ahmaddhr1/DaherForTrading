@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ListSkeleton } from "@/components/ui/skeleton-patterns";
+import { TableSkeleton } from "@/components/ui/skeleton-patterns";
 import { AlertTriangle, ChevronLeft, ChevronRight, CheckCircle2 } from "lucide-react";
 
 const DAY_OPTIONS = [15, 30, 60, 90];
@@ -77,7 +77,7 @@ export default function OverdueDebtPage() {
         </Card>
 
         {isLoading ? (
-          <ListSkeleton rows={6} rowHeight="h-14" />
+          <TableSkeleton rows={6} cols={5} />
         ) : error ? (
           <div className="text-center py-12 text-red-600">
             {t("Failed to load overdue customers.")}

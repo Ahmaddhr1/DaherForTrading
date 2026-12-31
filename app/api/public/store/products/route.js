@@ -5,7 +5,7 @@ import { isEnabled } from "@/modules/server";
 import { publicProducts } from "@/modules/store/service";
 import { storeKeyRejected } from "@/modules/store/http";
 
-// GET ?q=&category=&department=&brand=&sale=1&inStock=1&sort=relevance|new|asc|desc&page=1&limit=24
+// GET ?q=&category=&department=&room=&brand=&sale=1&inStock=1&sort=relevance|new|asc|desc&page=1&limit=24
 // One page of the online shop (see publicProducts). Public, like the catalog.
 export async function GET(req) {
   if (!isEnabled("store")) return NextResponse.json({ error: "Not found" }, { status: 404 });

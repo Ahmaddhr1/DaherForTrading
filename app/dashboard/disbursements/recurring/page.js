@@ -14,7 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Modal } from "@/components/ui/modal";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { ListSkeleton } from "@/components/ui/skeleton-patterns";
+import { TableSkeleton } from "@/components/ui/skeleton-patterns";
 import { Plus, Repeat, Trash2, Edit, Loader2, Pause, Play } from "lucide-react";
 import { useHasPermission } from "@/core/platform/useHasPermission";
 
@@ -133,7 +133,7 @@ export default function RecurringDisbursementsPage() {
         </div>
 
         {isLoading ? (
-          <ListSkeleton rows={4} rowHeight="h-16" />
+          <TableSkeleton rows={4} cols={6} />
         ) : templates.length === 0 ? (
           <div className="text-center py-16 text-gray-500 dark:text-gray-400">
             <Repeat className="h-12 w-12 mx-auto mb-3 text-gray-300 dark:text-gray-700" />

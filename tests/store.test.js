@@ -251,6 +251,7 @@ describe("online store", () => {
     // the menu: departments in the list's order, each with its brands
     expect(body.menu.map((e) => [e.type, e.name, e.count])).toEqual([["department", "Women", 1], ["department", "Men", 2], ["department", "Kids", 1]]);
     expect(body.menu[1].brands.map((b) => b.name)).toEqual(["Linea", "Northline"]);
+    expect(body.menu.some((e) => e.models)).toBe(false); // brands, never product names
 
     loginAs("owner");
     const { GET: listProducts } = await import("@/app/api/products/get/route");

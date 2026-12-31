@@ -1,13 +1,12 @@
 // The online store's menu, worked out from what the shop actually sells:
 //   clothing    -> departments (Women / Men / Kids...), each with its categories
 //   furniture   -> rooms (Bedroom, Living room...), each with its categories
-//   other shops -> categories (Phones, Laptops...), each with its brands and models
+//   other shops -> categories (Phones, Laptops...), each with its brands
 // A shop that hasn't filled in departments or rooms on most of its products
 // gets its categories instead, so nothing is missing from the menu.
 const MAX_ENTRIES = 12;
 const MAX_CATEGORIES = 12;
 const MAX_BRANDS = 8;
-const MAX_MODELS = 6;
 const COVERAGE = 0.5; // at least half of the products must have the field
 
 const orderBy = (list) => (a, b) => (list.indexOf(a.name) + 1 || 999) - (list.indexOf(b.name) + 1 || 999) || b.count - a.count || a.name.localeCompare(b.name);
@@ -45,7 +44,6 @@ function entry(type, g) {
     sale: g.cards.some((c) => c.onSale),
     categories: type === "category" ? [] : group(g.cards, categoryKey, categoryName).filter((x) => x.name).sort(byCount).slice(0, MAX_CATEGORIES).map(plain),
     brands: group(g.cards, (v) => v.brand).sort(byCount).slice(0, MAX_BRANDS).map(plain),
-    models: g.cards.slice(0, MAX_MODELS).map((c) => ({ id: c.product.id, title: c.product.title })),
   };
 }
 
@@ -95,7 +93,7 @@ export function buildMenu(cards, order = {}, custom = null) {
   const out = [];
   for (const [i, it] of items.entries()) {
     if (it.url) {
-      if (!it.hidden) out.push({ type: "link", id: String(i), name: it.label, label: it.label, url: it.url, count: 0, image: null, sale: false, categories: [], brands: [], models: [] });
+      if (!it.hidden) out.push({ type: "link", id: String(i), name: it.label, label: it.label, url: it.url, count: 0, image: null, sale: false, categories: [], brands: [] });
       continue;
     }
     const e = byKey.get(it.key);

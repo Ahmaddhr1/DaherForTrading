@@ -33,7 +33,7 @@ export default function StylesList() {
   });
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-2 text-xl sm:text-2xl font-bold">

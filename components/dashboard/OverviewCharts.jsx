@@ -46,8 +46,8 @@ export default function OverviewCharts({ range, startDate, endDate, g }) {
   const sk = (h) => <Skeleton className={`${h} rounded-lg`} />;
 
   return (
-    <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 mb-8">
-      <PerformanceChart className="xl:col-span-3" range={g} />
+    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 mb-8">
+      <PerformanceChart className="md:col-span-2 xl:col-span-4" range={g} />
 
       <Card className="shadow-sm">
         <CardHeader>
@@ -93,7 +93,7 @@ export default function OverviewCharts({ range, startDate, endDate, g }) {
         </CardContent>
       </Card>
 
-      <Card className="xl:col-span-2 shadow-sm">
+      <Card className="md:col-span-2 shadow-sm">
         <CardHeader>
           <CardTitle className="text-lg font-medium flex items-center gap-2">{t("Most profitable products")}<InfoTip text={t("Products ranked by profit from their actual order lines in the selected range: price charged minus discount minus cost at the time of sale.")} /></CardTitle>
           <Sub>{t("Top 6 by profit in the selected range")}</Sub>

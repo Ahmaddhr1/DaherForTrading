@@ -103,7 +103,7 @@ export default function StyleDetail({ id }) {
   const cover = group.img?.[0] || Object.values(group.photosByValue || {})[0]?.[0];
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="space-y-6">
       {canEdit && variants.some((v) => !v.barcode) && (
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
           <span className="min-w-0 flex-1">{t("{0} variants have no barcode yet, so they can't be labelled.", { 0: variants.filter((v) => !v.barcode).length })}</span>

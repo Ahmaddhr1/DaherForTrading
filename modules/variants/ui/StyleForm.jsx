@@ -83,7 +83,7 @@ export default function StyleForm() {
   const valid = form.name.trim() && form.price !== "" && active.length && combos.length && !tooMany;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="space-y-6">
       <div>
         <h1 className="flex items-center gap-2 text-xl sm:text-2xl font-bold">
           <Shirt className="h-6 w-6" /> {t("New style")}

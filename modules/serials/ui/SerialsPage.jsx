@@ -48,7 +48,7 @@ export default function SerialsPage() {
   const unit = found.data?.unit;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="space-y-6">
       <div>
         <h1 className="flex items-center gap-2 text-xl sm:text-2xl font-bold">
           <ScanLine className="h-6 w-6" /> {t("Serials & Warranty")}

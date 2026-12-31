@@ -108,7 +108,7 @@ export default function DeliveryPanel({ order }) {
                 {(people || []).map((p) => <option key={p} value={p} />)}
               </datalist>
             </div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-2">
               <div className="space-y-1">
                 <Label htmlFor="delivery-date" className="text-xs">{t("Delivery date")}</Label>
                 <Input id="delivery-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />

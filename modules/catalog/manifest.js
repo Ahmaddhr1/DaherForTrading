@@ -6,6 +6,7 @@ const catalog = {
   description: "Brand, short and full description, tags and up to 8 photos per product.",
   maxPhotos: 8,
   section: "Catalog",
+  nav: [{ label: "Brands", path: "/dashboard/brands", icon: "Tag", after: "Categories" }],
   fields: [
     { key: "brand", label: "Brand", type: "select", list: "brands" },
     { key: "summary", label: "Short description", type: "text", max: 160, hint: "One line shown under the name (max 160 characters)" },

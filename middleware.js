@@ -101,6 +101,7 @@ const PERMISSION_GATED_PATHS = [
   { test: (p) => /^\/dashboard\/companies\/[^/]+\/addpurchase$/.test(p), permission: 'canRecordPurchases' },
   { test: (p) => p === '/dashboard/products/add', permission: 'canCreateProducts' },
   { test: (p) => p === '/dashboard/categories/add', permission: 'canCreateCategories' },
+  { test: (p) => p === '/dashboard/brands/add', permission: 'canCreateCategories' },
   { test: (p) => /^\/dashboard\/orders\/[^/]+\/edit$/.test(p), permission: 'canEditOrders' },
   // Customer / company edit forms (their read-only pages stay open to all).
   { test: (p) => /^\/dashboard\/customers\/[^/]+\/edit$/.test(p), permission: 'canEditCustomers' },

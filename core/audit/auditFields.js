@@ -51,6 +51,7 @@ export const AUDIT_FIELDS = {
     ["debt", "Debt (owed to them)", "money"],
   ],
   Category: [["name", "Name"]],
+  Brand: [["name", "Name"]],
   Order: [
     ["customer", "Customer"],
     ["status", "Status", "status"],
@@ -122,6 +123,7 @@ export const AUDIT_ENTITY_TYPES = [
   "Customer",
   "Company",
   "Category",
+  "Brand",
   "Return",
   "Admin",
   "Settings",

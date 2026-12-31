@@ -50,19 +50,57 @@ function entry(type, g) {
 }
 
 // cards: newest first (see toCards in ./service.js).
-export function buildMenu(cards, order = {}) {
-  const make = (type, keyOf, list, nameOf) => group(cards, keyOf, nameOf).filter((g) => g.name).sort(orderBy(list || [])).slice(0, MAX_ENTRIES).map((g) => entry(type, g));
+const make = (cards, type, keyOf, list, nameOf) => group(cards, keyOf, nameOf).filter((g) => g.name).sort(orderBy(list || [])).map((g) => entry(type, g));
+
+const SOURCES = {
+  departments: (cards, order) => make(cards, "department", (v) => v.department, order.departments),
+  rooms: (cards, order) => make(cards, "room", (v) => v.rooms, order.rooms),
+  categories: (cards) => make(cards, "category", categoryKey, [], categoryName),
+};
+
+function automatic(cards, order) {
   let partial = null;
-  for (const [type, keyOf, list] of [
-    ["department", (v) => v.department, order.departments],
-    ["room", (v) => v.rooms, order.rooms],
+  for (const [source, keyOf] of [
+    ["departments", (v) => v.department],
+    ["rooms", (v) => v.rooms],
   ]) {
-    const entries = make(type, keyOf, list);
+    const entries = SOURCES[source](cards, order);
     if (entries.length < 2) continue;
     if (covers(cards, keyOf)) return entries;
     partial ||= entries;
   }
-  const categories = make("category", categoryKey, [], categoryName);
+  const categories = SOURCES.categories(cards, order);
   // no categories either: departments on some products still beat an empty menu
   return categories.length ? categories : partial || [];
+}
+
+export const menuKey = (e) => `${e.type}:${e.id}`;
+
+// Every entry each choice of "Menu is based on" gives (Settings -> Website -> Menu).
+export function menuChoices(cards, order = {}) {
+  const plainList = (list) => list.map((e) => ({ key: menuKey(e), name: e.name, count: e.count }));
+  return { auto: plainList(automatic(cards, order)), ...Object.fromEntries(Object.entries(SOURCES).map(([k, f]) => [k, plainList(f(cards, order))])) };
+}
+
+// The menu the store shows. Without changes by the owner it's the automatic
+// one. `custom` = { source, items: [{ key, label, url, hidden }] }: the
+// owner's order, names, hidden entries and own links; anything the shop
+// starts selling later is added at the end by itself.
+export function buildMenu(cards, order = {}, custom = null) {
+  const chosen = SOURCES[custom?.source]?.(cards, order);
+  const entries = chosen?.length ? chosen : automatic(cards, order);
+  const items = custom?.items || [];
+  if (!items.length) return entries.slice(0, MAX_ENTRIES);
+  const byKey = new Map(entries.map((e) => [menuKey(e), e]));
+  const out = [];
+  for (const [i, it] of items.entries()) {
+    if (it.url) {
+      if (!it.hidden) out.push({ type: "link", id: String(i), name: it.label, label: it.label, url: it.url, count: 0, image: null, sale: false, categories: [], brands: [], models: [] });
+      continue;
+    }
+    const e = byKey.get(it.key);
+    byKey.delete(it.key);
+    if (e && !it.hidden) out.push(it.label ? { ...e, label: it.label } : e);
+  }
+  return [...out, ...byKey.values()].slice(0, MAX_ENTRIES);
 }

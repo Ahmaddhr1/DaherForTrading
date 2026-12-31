@@ -47,6 +47,17 @@ const pageSchema = new mongoose.Schema(
   { _id: false }
 );
 
+// The store's menu as the owner arranged it - see buildMenu in modules/store/menu.js
+const menuItemSchema = new mongoose.Schema(
+  {
+    key: { type: String, maxlength: 200 }, // "department:Women", "category:<id>", or "link"
+    label: { type: String, trim: true, maxlength: 40, default: "" },
+    url: { type: String, trim: true, maxlength: 500, default: "" }, // own links only
+    hidden: { type: Boolean, default: false },
+  },
+  { _id: false }
+);
+
 const sectionSchema = new mongoose.Schema(
   {
     type: { type: String, enum: ["hero", "departments", "categories", "brands", "featured", "new", "sale", "all", "story"] },
@@ -86,6 +97,13 @@ const storeSettingsSchema = new mongoose.Schema(
       image: { type: String, default: "" },
     },
     sections: { type: [sectionSchema], default: undefined },
+    // Menu: automatic until the owner changes it
+    menu: {
+      source: { type: String, enum: ["auto", "departments", "rooms", "categories"], default: "auto" },
+      brands: { type: Boolean, default: true },
+      sale: { type: Boolean, default: true },
+      items: { type: [menuItemSchema], default: [] },
+    },
     // Products
     featuredIds: { type: [String], default: [] },
     mainProductId: { type: String, default: "" },

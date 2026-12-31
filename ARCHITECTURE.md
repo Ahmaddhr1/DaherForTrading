@@ -152,6 +152,9 @@ costs, hidden products or unpublished stores) and posts checkouts to
 
 - Settings live in one `StoreSettings` document, edited in Settings -> Website
   (`PUT /api/modules/store`, needs canManageSettings).
+- The menu is built from the products (`modules/store/menu.js`) and stays
+  automatic until the owner changes it in Settings -> Website -> Menu
+  (`menu.items` empty = automatic).
 - Store prices come from `storePrice()` (best active sale); the browser's
   prices are ignored.
 - An online order is saved as a **draft** with `source: "store"`,

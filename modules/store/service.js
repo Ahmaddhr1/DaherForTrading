@@ -2,7 +2,7 @@
 // catalog the store website reads, and online orders (saved as drafts for
 // the shop to confirm, so stock and debts only change when they finalize).
 import { applyOffers, offerLabel } from "./offers";
-import { buildMenu } from "./menu";
+import { buildMenu, menuChoices } from "./menu";
 import mongoose from "mongoose";
 import StoreSettings from "./models/StoreSettings";
 import Product from "@/core/products/models/Products";
@@ -157,6 +157,28 @@ export async function updateSettings(input) {
       return { slug, title: str(p.title, 80), body: String(p.body || "").slice(0, 20000), showInFooter: p.showInFooter !== false };
     });
     set("pages", list);
+  }
+  if (s.menu) {
+    if (s.menu.source !== undefined) set("menu.source", ["departments", "rooms", "categories"].includes(s.menu.source) ? s.menu.source : "auto");
+    for (const k of ["brands", "sale"]) if (s.menu[k] !== undefined) set(`menu.${k}`, !!s.menu[k]);
+    if (s.menu.items !== undefined) {
+      const seen = new Set();
+      const list = [];
+      for (const x of (Array.isArray(s.menu.items) ? s.menu.items : []).slice(0, 100)) {
+        const item = { key: str(x?.key, 200), label: str(x?.label, 40), url: str(x?.url, 500), hidden: !!x?.hidden };
+        if (item.key === "link") {
+          if (!item.label && !item.url) continue; // an empty row
+          if (!item.label) throw bad("Every menu link needs a name");
+          if (!URL_OK.test(item.url)) throw bad(`The menu link "${item.label}" needs a full link (https://...) or a page of your store (/shop)`);
+        } else {
+          if (!/^(department|room|category):./.test(item.key) || seen.has(item.key)) continue;
+          seen.add(item.key);
+          item.url = "";
+        }
+        list.push(item);
+      }
+      set("menu.items", list);
+    }
   }
   if (s.notify) {
     if (s.notify.email !== undefined) set("notify.email", !!s.notify.email);
@@ -345,7 +367,10 @@ function visibleFilter(settings) {
 // Every product the store may show, as the store sees it (prices with
 // sales, stock minus what online orders hold, never costs).
 async function loadPublic() {
-  const settings = await publishedSettings();
+  return loadProducts(await publishedSettings());
+}
+
+async function loadProducts(settings) {
   const ctx = await context(settings);
   const products = (await Product.find(visibleFilter(settings)).sort({ createdAt: -1 }).lean())
     .map((p) => publicProduct(p, ctx))
@@ -456,7 +481,9 @@ export async function publicCatalog() {
   return {
     site,
     ...listsOf(products, order),
-    menu: buildMenu(cards, order),
+    menu: buildMenu(cards, order, settings.menu),
+    // the shop's room filters and "Shop by room" don't follow menu changes
+    rooms: buildMenu(cards, order).filter((e) => e.type === "room"),
     main,
     home: {
       featured: cards.filter((c) => c.featured).slice(0, 8),
@@ -466,6 +493,12 @@ export async function publicCatalog() {
     },
     total: cards.length,
   };
+}
+
+// What the Menu tab in Settings -> Website lists (works before publishing too).
+export async function menuOptions() {
+  const { products } = await loadProducts(await getSettings());
+  return menuChoices(toCards(products).sort(newestFirst), await listOrder(["departments", "rooms"]));
 }
 
 const PAGE_MAX = 48;
@@ -559,6 +592,7 @@ function publicSite(s) {
     mainProductId: s.mainProductId || null,
     contact: s.contact,
     links: s.links,
+    menu: { brands: s.menu?.brands !== false, sale: s.menu?.sale !== false },
     pages: s.pages.map((p) => ({ slug: p.slug, title: p.title, body: p.body, showInFooter: p.showInFooter })),
     checkout: s.checkout,
     offers: (s.offers || []).filter((o) => o.active).map((o) => ({ minTotal: o.minTotal, freeDelivery: o.freeDelivery, kind: o.kind, value: o.value })),

@@ -7,6 +7,9 @@ import Category from "@/core/products/models/Category";
 import ProductGroup from "@/modules/variants/models/ProductGroup";
 import ActivityLog from "@/core/audit/models/ActivityLog";
 import { GET, POST, PUT, DELETE } from "@/app/api/modules/brands/route";
+import { generateBackupPayload } from "@/core/platform/backup";
+import { POST as restore } from "@/app/api/settings/restore/route";
+import OptionList from "@/modules/lists/models/OptionList";
 import { GET as getLists } from "@/app/api/modules/lists/route";
 
 beforeAll(() => {
@@ -53,6 +56,19 @@ describe("brands", () => {
     expect(await listed()).toEqual(["Samsung", "Sony"]);
     expect((await Product.findById(phone._id)).extra.catalog).toEqual({ summary: "Good" });
     expect((await ActivityLog.find({ entityType: "Brand", entityLabel: "Apple" })).map((a) => a.action).sort()).toEqual(["brand.delete", "brand.edit"]);
+  });
+
+  it("are in the backup and come back after a restore", async () => {
+    loginAs("owner");
+    await call(POST, { body: { name: "Bosch" } }); // no products yet
+    await product("Xperia 1", "Sony");
+    const before = (await call(GET)).body.brands;
+    const backup = JSON.parse((await generateBackupPayload()).json);
+    await OptionList.deleteMany({});
+    await Product.deleteMany({});
+    expect((await call(restore, { body: backup })).status).toBeLessThan(300);
+    expect((await call(GET)).body.brands).toEqual(before);
+    expect(before.map((b) => b.name)).toEqual(expect.arrayContaining(["Bosch", "Sony"]));
   });
 
   it("follows the category permissions, and only exists in editions with brands", async () => {

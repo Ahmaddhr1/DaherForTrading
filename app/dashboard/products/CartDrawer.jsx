@@ -15,8 +15,6 @@ import { Badge } from "@/components/ui/badge";
 import { ShoppingCart, Minus, Plus, Trash2, Search, Loader2, User, X } from "lucide-react";
 import { useCart } from "@/core/orders/cartContext";
 import { useHasPermission } from "@/core/platform/useHasPermission";
-import { enqueueDraft, requestFor, removeDraft } from "@/core/offline/queue";
-import { offlineCustomers, isNetworkError } from "@/core/offline/snapshot";
 
 export default function CartDrawer() {
   const t = useT();
@@ -44,15 +42,10 @@ export default function CartDrawer() {
   const { data: searchData, isLoading: searching } = useQuery({
     queryKey: ["cart-customer-search", searchTerm],
     queryFn: async () => {
-      const params = { search: searchTerm, limit: 8, sort: "nameAsc" };
-      try {
-        return (await axios.get("/api/customers", { params })).data;
-      } catch (err) {
-        // No connection: search the customers saved on this device.
-        const local = isNetworkError(err) ? await offlineCustomers(params) : null;
-        if (local) return local;
-        throw err;
-      }
+      const res = await axios.get("/api/customers", {
+        params: { search: searchTerm, limit: 8, sort: "nameAsc" },
+      });
+      return res.data;
     },
     enabled: checkoutMode === "search" && searchTerm.trim().length > 0 && !selectedCustomer,
   });
@@ -76,52 +69,48 @@ export default function CartDrawer() {
   const buildProductsPayload = () =>
     cart.map((item) => ({ productId: item.productId, price: item.price, quantity: boxQty(item), ...(item.unit === "piece" ? { soldPieces: item.quantity } : {}) }));
 
-  // Saves the draft on this device to be sent when the connection is back.
-  const saveOffline = (draft) => {
-    enqueueDraft({ ...draft, products: buildProductsPayload() });
-    toast.success("Saved offline - it will be sent when you're back online");
-    onClear();
-    handleClose();
-  };
-
-  // Sends the draft now; if the server can't be reached, keeps it offline.
-  const createDraft = async ({ customerId, customerName }) => {
-    if (typeof navigator !== "undefined" && navigator.onLine === false) return saveOffline({ customerId, customerName });
-    const draft = enqueueDraft({ customerId, customerName, products: buildProductsPayload() });
+  const submitWithCustomer = async () => {
     try {
       setSubmitting(true);
-      const { url, body } = requestFor(draft);
-      await axios.post(url, body);
-      removeDraft(draft.clientId);
+      await axios.post(`/api/orders/${selectedCustomer._id}`, {
+        products: buildProductsPayload(),
+        taxRate: 0,
+        asDraft: true,
+      });
       toast.success("Draft order created");
       onClear();
       queryClient.invalidateQueries({ queryKey: ["orders", "draft"] });
       handleClose();
       router.push("/dashboard/drafts");
     } catch (err) {
-      if (isNetworkError(err) || err.response?.status >= 500) {
-        // The draft is already in the offline queue (same id), so nothing is lost
-        // and a retry can't create it twice.
-        toast.success("Saved offline - it will be sent when you're back online");
-        onClear();
-        handleClose();
-      } else {
-        removeDraft(draft.clientId);
-        toast.error(err.response?.data?.message || "Failed to create draft order");
-      }
+      toast.error(err.response?.data?.message || "Failed to create draft order");
     } finally {
       setSubmitting(false);
     }
   };
 
-  const submitWithCustomer = () => createDraft({ customerId: selectedCustomer._id, customerName: selectedCustomer.fullName });
-
-  const submitWithTypedName = () => {
+  const submitWithTypedName = async () => {
     if (!typedName.trim()) {
       toast.error("Enter a customer name");
       return;
     }
-    return createDraft({ customerName: typedName.trim() });
+    try {
+      setSubmitting(true);
+      await axios.post("/api/orders/draft", {
+        products: buildProductsPayload(),
+        taxRate: 0,
+        customerNameText: typedName.trim(),
+      });
+      toast.success("Draft order created");
+      onClear();
+      queryClient.invalidateQueries({ queryKey: ["orders", "draft"] });
+      handleClose();
+      router.push("/dashboard/drafts");
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Failed to create draft order");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (

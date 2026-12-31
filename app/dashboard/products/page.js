@@ -33,7 +33,6 @@ import BulkPriceUpdateModal from "./BulkPriceUpdateModal";
 import BulkCategoryModal from "./BulkCategoryModal";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useCart } from "@/core/orders/cartContext";
-import { offlineProducts, offlineProductSearch, isNetworkError } from "@/core/offline/snapshot";
 import { useIsOwner } from "@/core/platform/useIsOwner";
 import { useHasPermission } from "@/core/platform/useHasPermission";
 import { useModule } from "@/modules/ModulesProvider";
@@ -134,25 +133,17 @@ export default function ProductsPage() {
   const { data, isLoading, error } = useQuery({
     queryKey: ["products", currentPage, searchTerm, categoryFilters, department, brand],
     queryFn: async () => {
-      const params = {
-        page: currentPage,
-        limit: 20,
-        search: searchTerm,
-        category: categoryFilters.length > 0 ? categoryFilters.join(",") : undefined,
-        department: department || undefined,
-        brand: brand || undefined,
-      };
-      try {
-        const response = await axios.get("/api/products/get", { params });
-        return response.data;
-      } catch (err) {
-        // No connection: answer from the copy saved on this device.
-        if (isNetworkError(err)) {
-          const local = await offlineProducts(params);
-          if (local) return local;
+      const response = await axios.get("/api/products/get", {
+        params: {
+          page: currentPage,
+          limit: 20,
+          search: searchTerm,
+          category: categoryFilters.length > 0 ? categoryFilters.join(",") : undefined,
+          department: department || undefined,
+          brand: brand || undefined,
         }
-        throw err;
-      }
+      });
+      return response.data;
     },
   });
 
@@ -184,9 +175,8 @@ export default function ProductsPage() {
       try {
         const { data } = await axios.get("/api/products/search", { params: { q, limit: 6 } });
         if (mine === suggestSeq.current) setSuggestions(data.products || []);
-      } catch (err) {
-        const local = isNetworkError(err) ? await offlineProductSearch(q, 6) : null;
-        if (mine === suggestSeq.current) setSuggestions(local?.products || []);
+      } catch {
+        if (mine === suggestSeq.current) setSuggestions([]);
       }
     }, 200);
     return () => clearTimeout(timer);

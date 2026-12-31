@@ -14,6 +14,7 @@ import { PUT as finalize } from "@/app/api/orders/[id]/finalize/route";
 import { GET as productById } from "@/app/api/products/[id]/route";
 import { GET as allProducts } from "@/app/api/products/route";
 import { GET as newOrders } from "@/app/api/modules/store/new-orders/route";
+import { GET as menuOptions } from "@/app/api/modules/store/menu/route";
 import { GET as shopPage } from "@/app/api/public/store/products/route";
 import { GET as productPage } from "@/app/api/public/store/products/[id]/route";
 
@@ -276,6 +277,41 @@ describe("online store", () => {
     expect(bedroom.items.map((c) => c.product.title).sort()).toEqual(["Bed", "Lamp"]);
     await Product.updateMany({}, { $unset: { "extra.furniture": 1 } });
     expect((await call(catalog)).body.menu.some((e) => e.type === "room")).toBe(false);
+  });
+
+  it("menu: automatic by default; the owner can reorder, rename, hide and add links, and go back", async () => {
+    process.env.INVENTO_EDITION = "furniture";
+    const { ensureLists } = await import("@/modules/lists/service");
+    await ensureLists();
+    await Product.deleteMany({});
+    const mk = (name, room) => makeProduct({ name, price: 100, initialPrice: 50, quantity: 2, extra: { furniture: { room } } });
+    await mk("Bed", ["Bedroom"]);
+    await mk("Sofa", ["Living room"]);
+    const put = (menu) => call(saveSettings, { method: "PUT", body: { published: true, hiddenIds: [], sales: [], menu } });
+    const shown = async () => (await call(catalog)).body.menu.map((e) => e.label || e.name);
+    loginAs("owner");
+    await put({ source: "auto", items: [] });
+    expect((await call(getSettings)).body.settings.menu).toMatchObject({ source: "auto", brands: true, sale: true, items: [] });
+    const before = (await call(catalog)).body;
+    expect(await shown()).toEqual(["Living room", "Bedroom"]);
+    expect((await call(menuOptions)).body.auto.map((e) => e.key)).toEqual(["room:Living room", "room:Bedroom"]);
+
+    const link = { key: "link", label: "Visit us", url: "/pages/visit" };
+    const saved = await put({ sale: false, items: [{ key: "room:Bedroom", label: "Beds" }, link, { key: "room:Living room", hidden: true }] });
+    expect(saved.status).toBe(200);
+    expect(await shown()).toEqual(["Beds", "Visit us"]);
+    const custom = (await call(catalog)).body;
+    expect(custom.menu[1]).toMatchObject({ type: "link", url: "/pages/visit" });
+    expect(custom.site.menu).toEqual({ brands: true, sale: false });
+    expect(custom.rooms.map((e) => e.name)).toEqual(["Living room", "Bedroom"]); // the shop's filters stay whole
+    await mk("Desk", ["Office"]);
+    expect(await shown()).toEqual(["Beds", "Visit us", "Office"]); // something new joins by itself
+
+    expect((await put({ items: [{ key: "link", label: "Bad", url: "javascript:alert(1)" }] })).status).toBe(400);
+    expect((await put({ items: [{ key: "link", label: "", url: "/shop" }] })).status).toBe(400);
+    await Product.deleteOne({ name: "Desk" });
+    await put({ source: "auto", brands: true, sale: true, items: [] });
+    expect((await call(catalog)).body.menu).toEqual(before.menu);
   });
 
   it("product page: the product, its other sizes, related items; 404 for hidden ones", async () => {

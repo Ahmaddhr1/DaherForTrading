@@ -5,7 +5,7 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
-import { Globe, Save, Loader2, ExternalLink, Plus, Trash2, ArrowUp, ArrowDown, Eye, EyeOff, Megaphone, Palette, LayoutTemplate, Package, BadgePercent, Link2, FileText, Search, ShoppingBag, X } from "lucide-react";
+import { Menu as MenuIcon, Globe, Save, Loader2, ExternalLink, Plus, Trash2, ArrowUp, ArrowDown, Eye, EyeOff, Megaphone, Palette, LayoutTemplate, Package, BadgePercent, Link2, FileText, Search, ShoppingBag, X } from "lucide-react";
 import { useT } from "@/core/shared/i18n/LangProvider";
 import { toast } from "@/core/shared/i18n/toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,10 +18,12 @@ import { PhotoGallery } from "@/modules/ui/PhotoGallery";
 import { ProductMultiSelect, ProductSelect, useProductsByIds } from "@/components/ui/product-select";
 import { cn } from "@/core/shared/utils";
 import { NotificationPermissionButton } from "./OnlineOrderAlerts";
+import { MenuSettings } from "./MenuSettings";
 
 const TABS = [
   ["general", "General", Globe],
   ["home", "Homepage", LayoutTemplate],
+  ["menu", "Menu", MenuIcon],
   ["products", "Products", Package],
   ["sales", "Sales & badges", BadgePercent],
   ["contact", "Contact & footer", Link2],
@@ -313,6 +315,8 @@ export default function WebsiteSettings() {
             </Card>
           </>
         )}
+
+        {tab === "menu" && <MenuSettings menu={s.menu} pages={s.pages} categories={categories} onChange={(menu) => set("menu", menu)} />}
 
         {tab === "products" && (
           <Card className="shadow-sm border-gray-200 dark:border-gray-800">

@@ -15,7 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Modal } from "@/components/ui/modal";
-import { Skeleton } from "@/components/ui/skeleton";
+import { TableSkeleton } from "@/components/ui/skeleton-patterns";
 import {
   Table,
   TableBody,
@@ -115,7 +115,7 @@ export default function StockAdjustments({ productId, currentQuantity, unit, pie
       </CardHeader>
       <CardContent>
         {isLoading ? (
-          <Skeleton className="h-32 w-full rounded-lg" />
+          <TableSkeleton rows={3} cols={5} />
         ) : error ? (
           <div className="text-red-500 text-center py-6">{t("Failed to load stock adjustments")}</div>
         ) : adjustments.length === 0 ? (

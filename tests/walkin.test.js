@@ -100,12 +100,11 @@ describe("quick sale", () => {
     expect(afterReturn.collected - before.collected).toBe(17);
   });
 
-  it("refuses more than the stock, an empty cart, and users without order rights", async () => {
+  it("allows more than the stock; refuses an empty cart and users without order rights", async () => {
     const p = await makeProduct({ quantity: 1, price: 10 });
     loginAs("owner");
     const tooMany = await call(walkIn, { body: { products: [{ productId: p._id, quantity: 2 }] } });
-    expect(tooMany.status).toBe(400);
-    expect(tooMany.body.message).toMatch(/Insufficient stock/);
+    expect(tooMany.status).toBe(201);
     expect((await call(walkIn, { body: { products: [] } })).status).toBe(400);
     loginAs("employee");
     expect((await call(walkIn, { body: { products: [{ productId: p._id, quantity: 1 }] } })).status).toBe(403);

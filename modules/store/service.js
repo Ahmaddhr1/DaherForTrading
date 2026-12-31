@@ -2,6 +2,7 @@
 // catalog the store website reads, and online orders (saved as drafts for
 // the shop to confirm, so stock and debts only change when they finalize).
 import { applyOffers, offerLabel } from "./offers";
+import { buildMenu } from "./menu";
 import mongoose from "mongoose";
 import StoreSettings from "./models/StoreSettings";
 import Product from "@/core/products/models/Products";
@@ -292,6 +293,7 @@ function publicProduct(p, ctx) {
     images: (p.img || []).filter(Boolean),
     brand: catalog.brand || "",
     department: ctx.apparel ? p.extra?.apparel?.department || "" : "",
+    rooms: ctx.furniture ? [].concat(p.extra?.furniture?.room || []) : [],
     summary: catalog.summary || "",
     description: catalog.description || "",
     tags: catalog.tags || [],
@@ -322,6 +324,7 @@ async function context(settings) {
   const mods = enabledModules();
   return {
     apparel: mods.includes("apparel"),
+    furniture: mods.includes("furniture"),
     settings,
     reserved,
     sales: activeSales(settings),
@@ -406,7 +409,7 @@ function searchScore(card, ws) {
   if (!ws.length) return 1;
   const p = card.product;
   const name = fold([p.title, ...card.variants.map((v) => v.name)].join(" "));
-  const labels = fold([p.brand, p.department, p.category?.name].join(" "));
+  const labels = fold([p.brand, p.department, p.category?.name, ...(p.rooms || [])].join(" "));
   const rest = fold([...card.variants.flatMap((v) => [...(v.tags || []), ...(v.style?.options || []).map((o) => o.value)]), p.summary, p.description].join(" "));
   let score = 0;
   for (const w of ws) {
@@ -446,13 +449,14 @@ const newestFirst = (a, b) => String(b.createdAt).localeCompare(String(a.created
 // The shop pages through products with publicProducts() instead.
 export async function publicCatalog() {
   const { settings, products } = await loadPublic();
-  const order = await listOrder(["departments", "brands"]);
+  const order = await listOrder(["departments", "brands", "rooms"]);
   const cards = toCards(products).sort(newestFirst);
   const site = publicSite(settings);
   const main = site.mainProductId ? products.find((p) => p.id === site.mainProductId) || null : null;
   return {
     site,
     ...listsOf(products, order),
+    menu: buildMenu(cards, order),
     main,
     home: {
       featured: cards.filter((c) => c.featured).slice(0, 8),
@@ -467,7 +471,7 @@ export async function publicCatalog() {
 const PAGE_MAX = 48;
 
 // One page of the shop: filters, search, sort.
-//   q, category, department, brand, sale, inStock, featured, new,
+//   q, category, department, room, brand, sale, inStock, featured, new,
 //   sort: relevance | new | asc | desc, page (1...), limit (<= 48)
 // Also returns which categories still have something under the other
 // filters (so the shop only offers useful chips), and the brands /
@@ -482,6 +486,7 @@ export async function publicProducts(query = {}) {
   const all = toCards(products);
   const base = all.filter((c) => {
     if (query.department && !c.variants.some((v) => v.department === query.department)) return false;
+    if (query.room && !c.variants.some((v) => v.rooms.includes(query.room))) return false;
     if (query.brand && !c.variants.some((v) => v.brand === query.brand)) return false;
     if (yes(query.sale) && !c.onSale) return false;
     if (yes(query.inStock) && !c.inStock) return false;

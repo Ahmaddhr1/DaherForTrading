@@ -25,25 +25,49 @@ export function CardGridSkeleton({ count = 8 }) {
   );
 }
 
-// A table-shaped skeleton: header row + N body rows of M columns
-export function TableSkeleton({ rows = 6, cols = 5 }) {
+// Tables turn into a stack of cards on phones (see components/ui/table.jsx), so
+// their loading state does too: same card, with a title, the "..." button and
+// label / value lines. `plain` is for documents (invoices, statements), which
+// stay tables on phones.
+export function TableSkeleton({ rows = 6, cols = 5, plain = false }) {
+  const lines = Math.min(5, Math.max(1, cols - 2));
   return (
-    <Card>
-      <CardContent className="p-4 space-y-4">
-        <div className="flex gap-4">
-          {Array.from({ length: cols }).map((_, c) => (
-            <Skeleton key={c} className="h-4 flex-1" />
+    <>
+      {!plain && (
+        <div className="space-y-3 md:hidden" aria-hidden="true">
+          {Array.from({ length: Math.min(rows, 5) }).map((_, r) => (
+            <div key={r} className="m-card">
+              <div className="m-card-head">
+                <Skeleton className="h-5 w-1/2" />
+                <Skeleton className="h-9 w-9 shrink-0 rounded-lg" />
+              </div>
+              {Array.from({ length: lines }).map((_, c) => (
+                <div key={c} className="flex items-center justify-between py-2">
+                  <Skeleton className="h-3 w-20" />
+                  <Skeleton className={`h-4 ${["w-24", "w-16", "w-28"][c % 3]}`} />
+                </div>
+              ))}
+            </div>
           ))}
         </div>
-        {Array.from({ length: rows }).map((_, r) => (
-          <div key={r} className="flex gap-4">
+      )}
+      <Card className={plain ? "" : "hidden md:flex"}>
+        <CardContent className="p-4 space-y-4">
+          <div className="flex gap-4">
             {Array.from({ length: cols }).map((_, c) => (
-              <Skeleton key={c} className="h-6 flex-1" />
+              <Skeleton key={c} className="h-4 flex-1" />
             ))}
           </div>
-        ))}
-      </CardContent>
-    </Card>
+          {Array.from({ length: rows }).map((_, r) => (
+            <div key={r} className="flex gap-4">
+              {Array.from({ length: cols }).map((_, c) => (
+                <Skeleton key={c} className="h-6 flex-1" />
+              ))}
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+    </>
   );
 }
 

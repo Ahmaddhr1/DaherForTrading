@@ -10,7 +10,7 @@ import { format } from "@/core/shared/i18n/date";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ListSkeleton } from "@/components/ui/skeleton-patterns";
+import { TableSkeleton } from "@/components/ui/skeleton-patterns";
 import { RotateCcw, ChevronLeft, ChevronRight } from "lucide-react";
 
 export default function ReturnsPage() {
@@ -42,7 +42,7 @@ export default function ReturnsPage() {
         </div>
 
         {isLoading ? (
-          <ListSkeleton rows={6} rowHeight="h-16" />
+          <TableSkeleton rows={6} cols={6} />
         ) : error ? (
           <div className="text-center py-12 text-red-600">{t("Failed to load returns.")}</div>
         ) : returns.length === 0 ? (

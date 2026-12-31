@@ -8,7 +8,7 @@ import axios from "axios";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ListSkeleton } from "@/components/ui/skeleton-patterns";
+import { TableSkeleton } from "@/components/ui/skeleton-patterns";
 import { BarChart3, X, Users } from "lucide-react";
 import { localDayStartISO, localDayEndISO } from "@/core/shared/dateUtils";
 import { DateRangeFilter } from "@/app/dashboard/orders/components/DateRangeFilter";
@@ -80,7 +80,7 @@ export default function EmployeePerformancePage() {
         </Card>
 
         {isLoading ? (
-          <ListSkeleton rows={4} rowHeight="h-16" />
+          <TableSkeleton rows={4} cols={8} />
         ) : error ? (
           <div className="text-center py-12 text-red-600">
             {t("Failed to load performance data.")}

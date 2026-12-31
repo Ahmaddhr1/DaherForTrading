@@ -46,7 +46,7 @@ describe("creating an order", () => {
     expect(o.profit).toBe(3); // (10 - 6) x 2 - 5 discount
   });
 
-  it("refuses an order bigger than the stock, and changes nothing", async () => {
+  it("allows an order bigger than the stock: the stock goes below zero", async () => {
     const product = await makeProduct({ quantity: 2 });
     const customer = await makeCustomer();
     loginAs("owner");
@@ -54,11 +54,10 @@ describe("creating an order", () => {
       params: { id: customer._id },
       body: { products: [{ productId: product._id, price: 10, quantity: 5 }] },
     });
-    expect(res.status).toBe(400);
-    expect(res.body.message).toBe(`Insufficient stock for "${product.name}". Available: 2, requested: 5`);
-    expect(await stockOf(product._id)).toBe(2);
-    expect(await debtOf(customer._id)).toBe(0);
-    expect(await Order.countDocuments({ customer: customer._id })).toBe(0);
+    expect(res.status).toBe(201);
+    expect(await stockOf(product._id)).toBe(-3);
+    expect(await debtOf(customer._id)).toBe(50);
+    expect(await Order.countDocuments({ customer: customer._id })).toBe(1);
   });
 
   it("reprices an employee's order from the catalog instead of trusting their price", async () => {

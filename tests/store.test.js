@@ -247,6 +247,9 @@ describe("online store", () => {
     expect((await shop({ q: "linea" })).matches.brands.map((b) => b.name)).toEqual(["Linea"]);
     expect(body.home.all.length).toBeGreaterThan(0);
     expect(body.products).toBeUndefined(); // the frame no longer carries every product
+    // the menu: departments in the list's order, each with its brands
+    expect(body.menu.map((e) => [e.type, e.name, e.count])).toEqual([["department", "Women", 1], ["department", "Men", 2], ["department", "Kids", 1]]);
+    expect(body.menu[1].brands.map((b) => b.name)).toEqual(["Linea", "Northline"]);
 
     loginAs("owner");
     const { GET: listProducts } = await import("@/app/api/products/get/route");
@@ -254,6 +257,25 @@ describe("online store", () => {
     expect(appMen.body.products.map((p) => p.name).sort()).toEqual(["Hoodie", "Shirt"]);
     const north = await call(listProducts, { query: { brand: "Northline", department: "Kids" } });
     expect(north.body.products.map((p) => p.name)).toEqual(["Romper"]);
+  });
+
+  it("furniture: the menu lists rooms, and the shop filters by room; without rooms it lists no rooms", async () => {
+    process.env.INVENTO_EDITION = "furniture";
+    const { ensureLists } = await import("@/modules/lists/service");
+    await ensureLists();
+    const mk = (name, room) => makeProduct({ name, price: 100, initialPrice: 50, quantity: 2, extra: { furniture: { room } } });
+    await mk("Bed", ["Bedroom"]);
+    await mk("Sofa", ["Living room"]);
+    await mk("Lamp", ["Living room", "Bedroom"]);
+    loginAs("owner");
+    await call(saveSettings, { method: "PUT", body: { published: true, hiddenIds: [], sales: [] } });
+    loginAs(null);
+    const { body } = await call(catalog);
+    expect(body.menu.map((e) => [e.type, e.name, e.count])).toEqual([["room", "Living room", 2], ["room", "Bedroom", 2]]);
+    const bedroom = (await call(shopPage, { query: { room: "Bedroom" } })).body;
+    expect(bedroom.items.map((c) => c.product.title).sort()).toEqual(["Bed", "Lamp"]);
+    await Product.updateMany({}, { $unset: { "extra.furniture": 1 } });
+    expect((await call(catalog)).body.menu.some((e) => e.type === "room")).toBe(false);
   });
 
   it("product page: the product, its other sizes, related items; 404 for hidden ones", async () => {

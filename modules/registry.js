@@ -21,7 +21,7 @@ export const MODULE_IDS = Object.keys(MODULES);
 export const EDITIONS = {
   // Every edition has the online store (it stays off until it's published
   // in Settings -> Website).
-  base: { name: "Invento", modules: ["expiry", "store"] },
+  base: { name: "Invento", modules: ["expiry", "catalog", "store"] },
   clothing: { name: "Invento Clothing", modules: ["catalog", "variants", "apparel", "store"] },
   electronics: { name: "Invento Electronics", modules: ["catalog", "variants", "electronics", "serials", "store"] },
   furniture: { name: "Invento Furniture", modules: ["catalog", "variants", "furniture", "store"] },

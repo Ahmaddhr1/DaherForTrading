@@ -1,5 +1,9 @@
 # Changelog
 
+## 2027-01-01
+
+- **Brands in every edition**: base Invento now has the catalog module too: the Brands page under Categories, and brand, descriptions, tags, old price and up to 8 photos on products. `INVENTO_MODULES=-catalog` turns it off for one customer.
+
 ## 2026-11-29
 
 - The client list is no longer kept in the repository: `docs/clients.csv` is removed, `scripts/clients-due.mjs` takes the path to a private CSV, and `clients*.csv` is git-ignored.

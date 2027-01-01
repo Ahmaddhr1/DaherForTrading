@@ -71,7 +71,7 @@ describe("brands", () => {
     expect(before.map((b) => b.name)).toEqual(expect.arrayContaining(["Bosch", "Sony"]));
   });
 
-  it("follows the category permissions, and only exists in editions with brands", async () => {
+  it("follows the category permissions, and works in every edition unless the catalog is switched off", async () => {
     loginAs("employee");
     expect((await call(GET)).status).toBe(200);
     expect((await call(POST, { body: { name: "LG" } })).status).toBe(403);
@@ -80,7 +80,10 @@ describe("brands", () => {
     loginAs("employee", { canCreateCategories: true });
     expect((await call(POST, { body: { name: "LG" } })).status).toBe(201);
     process.env.INVENTO_EDITION = "base";
+    expect((await call(GET)).status).toBe(200);
+    process.env.INVENTO_MODULES = "-catalog";
     expect((await call(GET)).status).toBe(404);
+    delete process.env.INVENTO_MODULES;
     process.env.INVENTO_EDITION = "electronics";
   });
 });

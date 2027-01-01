@@ -472,7 +472,7 @@ const MakeOrderPage = () => {
                             <div className="flex flex-wrap items-center gap-2">
                               <div className="inline-flex rounded-md border p-0.5 text-xs">
                                 {[["box", t("Box")], ["piece", t("Piece")]].map(([u, label]) => (
-                                  <button key={u} type="button" onClick={() => handleRowChange(row.id, "unit", u)} className={`rounded px-2 py-0.5 ${(row.unit || "box") === u ? "bg-primary text-white" : "hover:bg-muted"}`}>
+                                  <button key={u} type="button" onClick={() => handleRowChange(row.id, "unit", u)} className={`rounded px-2 py-0.5 ${(row.unit || "box") === u ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}>
                                     {label}
                                   </button>
                                 ))}

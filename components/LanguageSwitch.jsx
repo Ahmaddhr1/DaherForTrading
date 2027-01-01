@@ -58,7 +58,7 @@ export function LanguageSwitch({ variant = "sidebar", collapsed = false, classNa
       lang={other}
       onClick={() => setLang(other)}
       title={collapsed ? otherLabel : undefined}
-      className={`w-full p-4 flex items-center hover:bg-primary hover:text-white cursor-pointer duration-150 ${
+      className={`w-full p-4 flex items-center hover:bg-primary hover:text-primary-foreground cursor-pointer duration-150 ${
         collapsed ? "justify-center" : ""
       } ${className}`}
     >

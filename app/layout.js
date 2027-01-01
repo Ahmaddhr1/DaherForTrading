@@ -1,6 +1,7 @@
 import { Geist, Geist_Mono, Space_Grotesk, IBM_Plex_Sans_Arabic } from "next/font/google";
 import { cookies } from "next/headers";
 import { LANG_COOKIE, isLang, dirFor } from "@/core/shared/i18n";
+import { PALETTE_SCRIPT } from "@/core/shared/palettes";
 import "./globals.css";
 import Providers from "@/core/platform/providers";
 import { ModulesProvider } from "@/modules/ModulesProvider";
@@ -70,6 +71,8 @@ export default async function RootLayout({ children }) {
       <body
         className="antialiased"
       >
+        {/* Sets the chosen colour theme before anything is painted. */}
+        <script dangerouslySetInnerHTML={{ __html: PALETTE_SCRIPT }} />
         <Providers lang={lang}>
           <ModulesProvider edition={edition} modules={modules} plan={plan}>
           <SplashScreen />

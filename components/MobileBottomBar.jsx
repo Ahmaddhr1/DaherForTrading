@@ -186,7 +186,7 @@ export function MobileBottomBar() {
           {SECTIONS.map((section) => {
             const active = isSectionActive(section);
             const className = `flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-medium ${
-              active ? "text-primary dark:text-white" : "text-gray-500 dark:text-gray-400"
+              active ? "text-primary" : "text-gray-500 dark:text-gray-400"
             }`;
             const iconWithBadge = (
               <span className="relative">
@@ -208,7 +208,7 @@ export function MobileBottomBar() {
                   className="relative flex flex-col items-center justify-center"
                   aria-label={t(section.label)}
                 >
-                  <span className="absolute -top-6 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-white shadow-lg shadow-primary/40 ring-4 ring-sidebar transition-transform active:scale-95">
+                  <span className="absolute -top-6 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/40 ring-4 ring-sidebar transition-transform active:scale-95">
                     {section.icon}
                   </span>
                   <span className="mt-9 text-[11px] font-medium text-gray-500 dark:text-gray-400">{t(section.label)}</span>
@@ -292,7 +292,7 @@ export function MobileBottomBar() {
                     href={item.path}
                     onClick={() => setOpenSection(null)}
                     className={`flex items-center gap-3 p-3 rounded-lg ${
-                      pathname === item.path ? "bg-primary text-white" : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
+                      pathname === item.path ? "bg-primary text-primary-foreground" : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
                     }`}
                   >
                     {item.icon}

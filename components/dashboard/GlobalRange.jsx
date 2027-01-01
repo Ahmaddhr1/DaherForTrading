@@ -132,7 +132,7 @@ export default function GlobalRange({ g }) {
             key={v}
             type="button"
             onClick={() => { g.setPreset(v); if (v !== "custom") setOpen(false); }}
-            className={`${chip} ${g.preset === v ? "bg-primary text-white border-primary" : "hover:bg-muted"}`}
+            className={`${chip} ${g.preset === v ? "bg-primary text-primary-foreground border-primary" : "hover:bg-muted"}`}
           >
             {t(l)}
           </button>

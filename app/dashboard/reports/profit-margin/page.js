@@ -166,7 +166,7 @@ export default function ProfitMarginPage() {
                 </CardTitle>
                 <div className="inline-flex rounded-lg border p-0.5 text-sm w-fit mt-2">
                   {[["margin", "Margin %"], ["profit", "Profit $"]].map(([v, l]) => (
-                    <button key={v} type="button" onClick={() => setMetric(v)} className={`px-3 py-1 rounded-md transition-colors ${metric === v ? "bg-primary text-white" : "hover:bg-muted"}`}>{t(l)}</button>
+                    <button key={v} type="button" onClick={() => setMetric(v)} className={`px-3 py-1 rounded-md transition-colors ${metric === v ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}>{t(l)}</button>
                   ))}
                 </div>
               </CardHeader>

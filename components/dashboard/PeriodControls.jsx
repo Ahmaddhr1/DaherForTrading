@@ -42,7 +42,7 @@ export default function PeriodControls({ period }) {
               key={v}
               type="button"
               onClick={() => p.setGranularity(v)}
-              className={`px-3 py-1 rounded-md transition-colors ${p.granularity === v ? "bg-primary text-white" : "hover:bg-muted"}`}
+              className={`px-3 py-1 rounded-md transition-colors ${p.granularity === v ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
             >
               {t(l)}
             </button>

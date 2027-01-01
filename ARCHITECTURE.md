@@ -90,7 +90,7 @@ picks its edition with environment variables:
 
 | Edition | Modules |
 |---|---|
-| base | expiry |
+| base | expiry, catalog |
 | clothing | catalog, variants, apparel |
 | electronics | catalog, variants, electronics, serials |
 | furniture | catalog, variants, furniture |

@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { connectToDB } from "@/core/platform/connectDb";
+import { returnsForReports } from "@/core/reports/returnProfit";
+import { timeZoneFrom, periodKey } from "@/core/shared/timezone";
 import Order from "@/core/orders/models/Orders";
 
 const DATE_FORMATS = {
@@ -23,6 +25,7 @@ export async function GET(req) {
     const startDateParam = searchParams.get("startDate");
     const endDateParam = searchParams.get("endDate");
     const dateFormat = DATE_FORMATS[granularity];
+    const timezone = timeZoneFrom(searchParams);
 
     const dateMatch = {};
     if (startDateParam) dateMatch.$gte = new Date(startDateParam);
@@ -33,7 +36,7 @@ export async function GET(req) {
       { $match: { status: { $ne: "draft" }, ...(hasDateFilter ? { createdAt: dateMatch } : {}) } },
       {
         $group: {
-          _id: { $dateToString: { format: dateFormat, date: "$createdAt" } },
+          _id: { $dateToString: { format: dateFormat, date: "$createdAt", timezone } },
           realProfit: { $sum: { $ifNull: ["$profit", 0] } },
           ordersCount: { $sum: 1 },
         },
@@ -41,11 +44,14 @@ export async function GET(req) {
       { $sort: { _id: 1 } },
     ]);
 
-    let trends = agg.map((row) => ({
-      period: row._id,
-      realProfit: row.realProfit,
-      ordersCount: row.ordersCount,
-    }));
+    // Less the profit on items that came back, on the day they did.
+    const byPeriod = new Map(agg.map((row) => [row._id, { period: row._id, realProfit: row.realProfit, ordersCount: row.ordersCount }]));
+    for (const r of await returnsForReports(hasDateFilter ? { createdAt: dateMatch } : {})) {
+      const period = periodKey(r.createdAt, granularity, timezone);
+      if (!byPeriod.has(period)) byPeriod.set(period, { period, realProfit: 0, ordersCount: 0 });
+      byPeriod.get(period).realProfit -= r.profitLost;
+    }
+    let trends = [...byPeriod.values()].sort((a, b) => (a.period > b.period ? 1 : -1));
 
     if (!hasDateFilter) {
       const limit = Math.min(parseInt(searchParams.get("limit")) || 12, 60);

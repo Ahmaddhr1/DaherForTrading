@@ -6,6 +6,8 @@ import { requirePermission } from "@/core/platform/permissions";
 import { logActivity } from "@/core/audit/activityLog";
 import { auditView, diffViews, extraChange, orderLabel } from "@/core/audit/audit";
 import { recordCustomerPayment } from "@/core/payments/recordPayment";
+import { applyUnallocatedPayments } from "@/core/payments/applyPayments";
+import { owedOn, setOwed, claimOrder, CHANGED } from "@/core/orders/orderBalance";
 
 // Applies a partial payment to an order. The amount is recorded as ONE
 // payment (linked to the order) via recordCustomerPayment, which is also the
@@ -21,7 +23,7 @@ export async function PUT(req, { params }) {
   const { amountpaid } = await req.json();
 
   try {
-    const order = await Order.findById(id);
+    let order = await Order.findById(id);
     if (!order) {
       return NextResponse.json({ error: "Order not found." }, { status: 404 });
     }
@@ -35,9 +37,12 @@ export async function PUT(req, { params }) {
       return NextResponse.json({ error: "Customer not found." }, { status: 404 });
     }
 
+    // Any credit the customer has is used up before asking for money.
+    await applyUnallocatedPayments(order.customer);
+    order = await Order.findById(id);
     const amount = Math.round(Number(amountpaid) * 100) / 100;
     const previousAmountPaid = order.amountpaid || 0;
-    const previousRemaining = order.remainingBalance ?? order.total - previousAmountPaid;
+    const previousRemaining = await owedOn(order);
 
     if (!amount || amount <= 0 || amount > previousRemaining + 0.005) {
       return NextResponse.json(
@@ -49,11 +54,10 @@ export async function PUT(req, { params }) {
     const beforeView = await auditView("Order", order);
 
     const newAmountPaid = Math.round((previousAmountPaid + amount) * 100) / 100;
-    const newRemaining = Math.max(0, Math.round((order.total - newAmountPaid) * 100) / 100);
+    const newRemaining = Math.max(0, Math.round((previousRemaining - amount) * 100) / 100);
+    if (!(await claimOrder(order))) return NextResponse.json({ error: CHANGED }, { status: 409 });
     order.amountpaid = newAmountPaid;
-    order.remainingBalance = newRemaining;
-    order.status = newRemaining === 0 ? "paid" : "partiallyPaid";
-    if (newRemaining === 0) order.paymentDate = new Date();
+    setOwed(order, newRemaining);
     await order.save();
 
     const result = await recordCustomerPayment({ customerId: order.customer, amount, order: order._id });

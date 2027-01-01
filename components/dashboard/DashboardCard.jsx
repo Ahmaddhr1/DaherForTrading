@@ -3,6 +3,7 @@
 
 import React from "react";
 import { Card, CardContent } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import InfoTip from "./InfoTip";
 
 // One look for every card: neutral number, the app's primary colour for the
@@ -57,6 +58,23 @@ const DashboardCard = ({ title, value, description, icon: Icon, info, delta, big
         </div>
       </CardContent>
     </Card>
+  );
+};
+
+// A row of cards: a big one beside two small ones (on top of them on a phone).
+export const CARD_ROW =
+  "grid grid-cols-2 lg:grid-rows-2 gap-3 sm:gap-4 [&>*:first-child]:col-span-2 lg:[&>*:first-child]:col-span-1 lg:[&>*:first-child]:row-span-2";
+
+// The same row while it loads, each box the size of the card it stands for.
+// `compared`: the cards also get a "vs previous period" line.
+export const CardRowSkeleton = ({ compared = false }) => {
+  const small = `rounded-xl ${compared ? "h-52 lg:h-40" : "h-44 lg:h-35"}`;
+  return (
+    <div className={CARD_ROW}>
+      <Skeleton className={`rounded-xl lg:h-full ${compared ? "h-54" : "h-48"}`} />
+      <Skeleton className={small} />
+      <Skeleton className={small} />
+    </div>
   );
 };
 

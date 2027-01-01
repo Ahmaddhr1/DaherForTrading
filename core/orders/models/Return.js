@@ -1,11 +1,11 @@
 import mongoose from "mongoose";
 
 // A customer sending stock back from a past (non-draft) order. Deliberately
-// doesn't rewrite the original Order's total/amountpaid/status - that stays
+// doesn't rewrite the original Order's total - that stays
 // the historical record of what was actually sold; a return is its own
 // transaction that adjusts the customer's running debt and (optionally)
-// restocks inventory, the same way a Payment adjusts debt without touching
-// the order it's against.
+// restocks inventory. What the order still has to be paid does follow it
+// (see core/orders/orderBalance.js).
 const returnSchema = new mongoose.Schema(
   {
     order: { type: mongoose.Types.ObjectId, ref: "Order", required: true },
@@ -26,6 +26,12 @@ const returnSchema = new mongoose.Schema(
         // order line (not the product's current price), so the refund
         // total stays correct even if the price has since changed.
         unitPrice: { type: Number, required: true },
+        // Which order line it came from (the same product can be on two).
+        line: { type: Number, required: false },
+        // For profit reports: what this was sold for (after discount, before
+        // tax), and the cost that came back (0 when it wasn't restocked).
+        net: { type: Number, required: false },
+        cost: { type: Number, required: false },
       },
     ],
     // Whether returned items were added back to inventory (unchecked for

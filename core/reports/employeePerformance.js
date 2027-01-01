@@ -1,4 +1,5 @@
 import ActivityLog from "@/core/audit/models/ActivityLog";
+import { returnsForReports } from "@/core/reports/returnProfit";
 import Order from "@/core/orders/models/Orders";
 import Payment from "@/core/payments/models/Payment";
 import Disbursement from "@/core/expenses/models/Disbursement";
@@ -90,6 +91,13 @@ export async function getEmployeePerformance({ startDate, endDate } = {}) {
       ? Disbursement.find({ _id: { $in: disbursementIds } }).select("amount").lean()
       : [],
   ]);
+
+  // An order counts for what the customer kept.
+  for (const r of orders.length ? await returnsForReports({ order: { $in: orders.map((o) => o._id) } }) : []) {
+    const o = orders.find((x) => String(x._id) === r.order);
+    o.total = (o.total || 0) - r.refund;
+    o.profit = (o.profit || 0) - r.profitLost;
+  }
 
   const orderById = new Map(orders.map((o) => [String(o._id), o]));
   const paymentById = new Map(payments.map((p) => [String(p._id), p]));

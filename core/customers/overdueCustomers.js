@@ -3,19 +3,21 @@ import Payment from "@/core/payments/models/Payment";
 import Order from "@/core/orders/models/Orders";
 
 export const DEFAULT_OVERDUE_DAYS = 30;
+const OPEN = ["pending", "partiallyPaid"];
 
-// A customer's "reference date" for overdue purposes is their most recent
-// payment; if they've never made one, the earliest real (non-draft) order
-// that put them into debt in the first place; if neither exists, the
-// account's own creation date.
+// A customer's "reference date" for overdue purposes is the later of their most
+// recent payment and their oldest order that isn't fully paid: someone who paid
+// everything last year and bought again today isn't a year late. If neither
+// exists (an opening balance never paid), it's the account's creation date.
 function referenceDateStage(now) {
   return [
     {
       $addFields: {
         referenceDate: {
           $ifNull: [
-            { $arrayElemAt: ["$lastPayment.createdAt", 0] },
-            { $ifNull: [{ $arrayElemAt: ["$firstOrder.createdAt", 0] }, "$createdAt"] },
+            // $max skips whichever is missing
+            { $max: [{ $arrayElemAt: ["$lastPayment.createdAt", 0] }, { $arrayElemAt: ["$oldestUnpaid.createdAt", 0] }] },
+            "$createdAt",
           ],
         },
       },
@@ -51,12 +53,12 @@ function lookupStages() {
         from: Order.collection.name,
         let: { customerId: "$_id" },
         pipeline: [
-          { $match: { $expr: { $and: [{ $eq: ["$customer", "$$customerId"] }, { $ne: ["$status", "draft"] }] } } },
+          { $match: { $expr: { $and: [{ $eq: ["$customer", "$$customerId"] }, { $in: ["$status", OPEN] }] } } },
           { $sort: { createdAt: 1 } },
           { $limit: 1 },
           { $project: { createdAt: 1 } },
         ],
-        as: "firstOrder",
+        as: "oldestUnpaid",
       },
     },
   ];
@@ -96,11 +98,10 @@ export async function getOverdueCustomers({ minDays = DEFAULT_OVERDUE_DAYS, page
 // Same reference-date/days-overdue computation for a single customer, used
 // to show the overdue flag on their own detail page.
 export async function getCustomerOverdueInfo(customerId) {
-  const [lastPayment, firstOrder] = await Promise.all([
+  const [lastPayment, oldestUnpaid] = await Promise.all([
     Payment.findOne({ customer: customerId }).sort({ createdAt: -1 }).select("createdAt"),
-    Order.findOne({ customer: customerId, status: { $ne: "draft" } }).sort({ createdAt: 1 }).select("createdAt"),
+    Order.findOne({ customer: customerId, status: { $in: OPEN } }).sort({ createdAt: 1 }).select("createdAt"),
   ]);
-
-  const lastPaymentDate = lastPayment?.createdAt || null;
-  return { lastPaymentDate, firstOrderDate: firstOrder?.createdAt || null };
+  const dates = [lastPayment?.createdAt, oldestUnpaid?.createdAt].filter(Boolean);
+  return { lastPaymentDate: lastPayment?.createdAt || null, referenceDate: dates.length ? new Date(Math.max(...dates)) : null };
 }

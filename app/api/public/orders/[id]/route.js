@@ -1,5 +1,6 @@
 import { connectToDB } from "@/core/platform/connectDb";
 import Order from "@/core/orders/models/Orders";
+import { returnedTotals } from "@/core/orders/orderBalance";
 import AppSettings from "@/core/settings/models/AppSettings";
 import { NextResponse } from "next/server";
 
@@ -37,6 +38,7 @@ export async function GET(req, { params }) {
         taxRate: order.taxRate || 0,
         taxAmount: order.taxAmount || 0,
         status: order.status,
+        returnedTotal: (await returnedTotals([order._id])).get(String(order._id)) || 0,
         amountpaid: order.amountpaid || 0,
         remainingBalance: order.remainingBalance ?? order.total,
         createdAt: order.createdAt,

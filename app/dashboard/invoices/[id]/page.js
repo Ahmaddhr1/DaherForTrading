@@ -181,7 +181,7 @@ export default function OrderDetailsPage() {
               <MessageCircle className="h-4 w-4" />
               {t("Share via WhatsApp")}
             </Button>
-            {canEditOrders && (order.status === "pending" || order.status === "draft") && (
+            {canEditOrders && ((order.status === "pending" && !order.returnedTotal) || order.status === "draft") && (
               <Link href={`/dashboard/orders/${id}/edit`}>
                 <Button variant="outline" className="flex items-center gap-2">
                   <PencilLine className="h-4 w-4" />
@@ -364,6 +364,13 @@ export default function OrderDetailsPage() {
                   <div className="flex justify-between items-center text-sm">
                     <span className="text-gray-400 dark:text-gray-500">≈</span>
                     <span className="text-gray-500 dark:text-gray-400">{formatLL(order.total, settings.dollarRate)}</span>
+                  </div>
+                )}
+
+                {order.returnedTotal > 0 && (
+                  <div className="flex justify-between items-center pt-2 border-t">
+                    <span className="text-gray-600 dark:text-gray-400">{t("Returned")}</span>
+                    <span className="font-medium text-gray-900 dark:text-gray-100">-${Number(order.returnedTotal).toFixed(2)}</span>
                   </div>
                 )}
 

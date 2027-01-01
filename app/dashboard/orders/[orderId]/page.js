@@ -213,6 +213,7 @@ export default function OrderDetailsPage() {
             <div className="flex justify-between text-base font-bold"><span>{t("Total")}</span><span className="tabular-nums">{money(order.total)}</span></div>
             {!isDraft && (
               <>
+                {order.returnedTotal > 0 && <div className="flex justify-between text-gray-500"><span>{t("Returned")}</span><span className="tabular-nums">-{money(order.returnedTotal)}</span></div>}
                 <div className="flex justify-between text-gray-500"><span>{t("Paid")}</span><span className="tabular-nums">{money(order.amountpaid)}</span></div>
                 <div className={`flex justify-between font-semibold ${remainingBalance > 0 ? "text-red-600" : "text-green-600"}`}><span>{t("Remaining")}</span><span className="tabular-nums">{money(remainingBalance)}</span></div>
               </>
@@ -335,7 +336,7 @@ export default function OrderDetailsPage() {
 
           {!isDraft && (
             <div className="grid grid-cols-2 gap-2">
-              {order.status === "pending" && (
+              {order.status === "pending" && !order.returnedTotal && (
                 <Button data-keep-label variant="outline" className="h-10 w-full" onClick={() => router.push(`/dashboard/orders/${orderId}/edit`)}>
                   <PencilLine className="h-4 w-4" /> {t("Edit")}
                 </Button>

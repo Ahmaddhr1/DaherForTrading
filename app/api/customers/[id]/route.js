@@ -37,8 +37,8 @@ export async function GET(req, { params }) {
 
     const result = customer.toObject();
     if (customer.debt > 0) {
-      const { lastPaymentDate, firstOrderDate } = await getCustomerOverdueInfo(id);
-      const referenceDate = lastPaymentDate || firstOrderDate || customer.createdAt;
+      const { lastPaymentDate, referenceDate: since } = await getCustomerOverdueInfo(id);
+      const referenceDate = since || customer.createdAt;
       const daysSincePayment = Math.floor((Date.now() - new Date(referenceDate).getTime()) / (1000 * 60 * 60 * 24));
       result.lastPaymentDate = lastPaymentDate;
       result.daysSincePayment = daysSincePayment;

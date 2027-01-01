@@ -1,5 +1,6 @@
 import { connectToDB } from "@/core/platform/connectDb";
 import { getProfitMarginReport } from "@/core/reports/profitMargin";
+import { timeZoneFrom } from "@/core/shared/timezone";
 import { NextResponse } from "next/server";
 
 export async function GET(req) {
@@ -11,6 +12,7 @@ export async function GET(req) {
 
     const report = await getProfitMarginReport({
       months,
+      timeZone: timeZoneFrom(searchParams),
       startDate: searchParams.get("startDate") || undefined,
       endDate: searchParams.get("endDate") || undefined,
       categoryKey: searchParams.get("category") || undefined,

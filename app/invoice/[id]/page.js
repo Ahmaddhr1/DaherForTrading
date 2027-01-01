@@ -153,6 +153,12 @@ export default function PublicInvoicePage() {
                   <span className="text-gray-500">{formatLL(order.total, order.dollarRate)}</span>
                 </div>
               )}
+              {order.returnedTotal > 0 && (
+                <div className="flex justify-between">
+                  <span className="text-gray-600">{t("Returned")}</span>
+                  <span className="text-gray-900">-${order.returnedTotal.toFixed(2)}</span>
+                </div>
+              )}
               <div className="flex justify-between">
                 <span className="text-gray-600">{t("Paid")}</span>
                 <span className="text-green-600 font-medium">${order.amountpaid.toFixed(2)}</span>

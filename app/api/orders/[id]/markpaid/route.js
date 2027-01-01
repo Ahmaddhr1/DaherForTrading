@@ -6,6 +6,8 @@ import { requirePermission } from "@/core/platform/permissions";
 import { logActivity } from "@/core/audit/activityLog";
 import { auditView, diffViews, extraChange, orderLabel } from "@/core/audit/audit";
 import { recordCustomerPayment } from "@/core/payments/recordPayment";
+import { applyUnallocatedPayments } from "@/core/payments/applyPayments";
+import { owedOn, setOwed, claimOrder, CHANGED } from "@/core/orders/orderBalance";
 
 // Marks an order fully paid. Whatever was still owed on it is recorded as
 // ONE payment (linked to the order) via recordCustomerPayment, which is also
@@ -20,7 +22,7 @@ export async function PUT(req, { params }) {
   const { id } = await params;
 
   try {
-    const order = await Order.findById(id);
+    let order = await Order.findById(id);
     if (!order) {
       return NextResponse.json({ error: "Order not found." }, { status: 404 });
     }
@@ -34,13 +36,19 @@ export async function PUT(req, { params }) {
       return NextResponse.json({ error: "Customer not found." }, { status: 404 });
     }
 
-    const remainingToPay = Math.round((order.total - (order.amountpaid || 0)) * 100) / 100;
+    // Use up any credit the customer has first, then collect only what is
+    // still owed: the total minus what was returned and already paid.
+    await applyUnallocatedPayments(order.customer);
+    order = await Order.findById(id);
+    if (order.status === "paid") {
+      return NextResponse.json({ message: "Order is already marked as paid." }, { status: 200 });
+    }
+    const remainingToPay = await owedOn(order);
     const beforeView = await auditView("Order", order);
 
-    order.amountpaid = order.total;
-    order.remainingBalance = 0;
-    order.status = "paid";
-    order.paymentDate = new Date();
+    if (!(await claimOrder(order))) return NextResponse.json({ error: CHANGED }, { status: 409 });
+    order.amountpaid = Math.round(((order.amountpaid || 0) + remainingToPay) * 100) / 100;
+    setOwed(order, 0);
     await order.save();
 
     const result =

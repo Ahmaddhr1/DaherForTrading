@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { connectToDB } from "@/core/platform/connectDb";
 import { resolveDateRange } from "@/core/shared/dashboardRange";
+import { returnsForReports } from "@/core/reports/returnProfit";
 import Order from "@/core/orders/models/Orders";
 import Product from "@/core/products/models/Products";
 
@@ -72,6 +73,11 @@ export async function GET(req) {
     const prods = await Product.find({ _id: { $in: rows.map((r) => r._id) } }).select("name img price initialPrice quantity");
     const byId = new Map(prods.map((p) => [String(p._id), p]));
 
+    // Take off what came back (counted on the day of the return).
+    const lost = new Map();
+    for (const r of await returnsForReports(orderMatch.createdAt ? { createdAt: orderMatch.createdAt } : {}))
+      for (const i of r.items) if (i.productId) lost.set(i.key, (lost.get(i.key) || 0) + i.net - i.cost);
+
     const topProducts = rows
       .map((r) => {
         const p = byId.get(String(r._id));
@@ -84,7 +90,7 @@ export async function GET(req) {
           initialPrice: p?.initialPrice ?? 0,
           img: p?.img || [],
           quantity: p?.quantity ?? 0,
-          totalProfit: Math.round((r.revenue - cost) * 100) / 100,
+          totalProfit: Math.round((r.revenue - cost - (lost.get(String(r._id)) || 0)) * 100) / 100,
         };
       })
       .sort((a, b) => (sort === "profit" ? b.totalProfit - a.totalProfit : b.nbOfOrders - a.nbOfOrders))

@@ -246,6 +246,17 @@ describe("online store", () => {
     expect((await shop({ q: "dress linea" })).total).toBe(1); // every word must match
     expect((await shop({ q: "zzz" })).total).toBe(0);
     expect((await shop({ q: "linea" })).matches.brands.map((b) => b.name)).toEqual(["Linea"]);
+    // the filters: only the brands of the chosen category, whatever brand is picked
+    const other = String((await (await import("@/core/products/models/Category")).default.create({ name: "Shoes" }))._id);
+    await Product.updateOne({ name: "Hoodie" }, { $set: { category: other } });
+    expect((await shop({})).brandNames.sort()).toEqual(["Linea", "Northline"]);
+    const shoes = await shop({ category: other });
+    expect([shoes.total, shoes.brandNames]).toEqual([1, ["Northline"]]);
+    const none = await shop({ category: other, brand: "Linea" });
+    expect([none.total, none.brandNames]).toEqual([0, ["Northline"]]);
+    expect(none.categoryIds).not.toContain(other); // Linea has no shoes...
+    expect(none.allCategoryIds).toContain(other); // ...but the shop does
+    await Product.updateOne({ name: "Hoodie" }, { $unset: { category: 1 } });
     expect(body.home.all.length).toBeGreaterThan(0);
     expect(body.products).toBeUndefined(); // the frame no longer carries every product
     // the menu: departments in the list's order, each with its brands

@@ -507,8 +507,8 @@ const PAGE_MAX = 48;
 //   q, category, department, room, brand, sale, inStock, featured, new,
 //   sort: relevance | new | asc | desc, page (1...), limit (<= 48)
 // Also returns which categories still have something under the other
-// filters (so the shop only offers useful chips), and the brands /
-// departments / categories whose name matches the search.
+// filters, and which brands do in the chosen category (so the shop only
+// offers useful filters), and the brands / departments / categories whose name matches the search.
 export async function publicProducts(query = {}) {
   const { products } = await loadPublic();
   const ws = words(query.q);
@@ -520,16 +520,21 @@ export async function publicProducts(query = {}) {
   const base = all.filter((c) => {
     if (query.department && !c.variants.some((v) => v.department === query.department)) return false;
     if (query.room && !c.variants.some((v) => v.rooms.includes(query.room))) return false;
-    if (query.brand && !c.variants.some((v) => v.brand === query.brand)) return false;
     if (yes(query.sale) && !c.onSale) return false;
     if (yes(query.inStock) && !c.inStock) return false;
     if (yes(query.featured) && !c.featured) return false;
     if (yes(query.new) && !c.badges.includes("new")) return false;
     return true;
   });
-  const scored = base.map((c) => ({ c, score: searchScore(c, ws) })).filter((x) => x.score > 0);
-  const categoryIds = [...new Set(scored.flatMap((x) => x.c.variants.map((v) => v.category?.id).filter(Boolean)))];
-  let list = query.category ? scored.filter((x) => x.c.variants.some((v) => v.category?.id === query.category)) : scored;
+  const anyBrand = base.map((c) => ({ c, score: searchScore(c, ws) })).filter((x) => x.score > 0);
+  const ofBrand = (x) => !query.brand || x.c.variants.some((v) => v.brand === query.brand);
+  const ofCategory = (x) => !query.category || x.c.variants.some((v) => v.category?.id === query.category);
+  const categoriesIn = (rows) => [...new Set(rows.flatMap((x) => x.c.variants.map((v) => v.category?.id).filter(Boolean)))];
+  const scored = anyBrand.filter(ofBrand);
+  const categoryIds = categoriesIn(scored);
+  const allCategoryIds = categoriesIn(anyBrand); // whatever the brand
+  const brandNames = [...new Set(anyBrand.filter(ofCategory).flatMap((x) => x.c.variants.map((v) => v.brand).filter(Boolean)))];
+  const list = scored.filter(ofCategory);
 
   const sort = query.sort || (ws.length ? "relevance" : "new");
   if (sort === "asc") list.sort((a, b) => a.c.minPrice - b.c.minPrice);
@@ -551,7 +556,7 @@ export async function publicProducts(query = {}) {
       brands: lists.brands.filter((x) => hit(x.name)).slice(0, 4),
     };
   }
-  return { items, total, page, limit, pages: Math.max(1, Math.ceil(total / limit)), categoryIds, matches };
+  return { items, total, page, limit, pages: Math.max(1, Math.ceil(total / limit)), categoryIds, allCategoryIds, brandNames, matches };
 }
 
 // One product page: the product, the other sizes / colors of its style,

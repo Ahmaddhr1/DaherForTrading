@@ -2584,6 +2584,9 @@ const AR = {
   "Value returned": "قيمة المُرجع",
   "Money received back": "المبلغ المُستعاد",
   "Some of this purchase was already sent back, so it can't be cancelled. Return the rest instead.": "أُرجع جزء من هذه المشتريات، لذلك لا يمكن إلغاؤها. أرجِع الباقي بدلاً من ذلك.",
+  "Credit used": "الرصيد المستخدم",
+  "Settle with credit": "تسديد من الرصيد",
+  "Order fully paid!": "تم دفع الطلب بالكامل!",
 };
 
 export default AR;

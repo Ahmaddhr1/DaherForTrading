@@ -381,8 +381,15 @@ export default function OrderDetailsPage() {
                   </span>
                 </div>
 
+                {order.creditUsed > 0 && (
+                  <div className="flex justify-between items-center pt-2 border-t">
+                    <span className="text-gray-600 dark:text-gray-400">{t("Credit used")}</span>
+                    <span className="text-green-600 font-medium">${order.creditUsed.toFixed(2)}</span>
+                  </div>
+                )}
+
                 <div className="flex justify-between items-center pt-2 border-t">
-                  <span className="text-gray-600 dark:text-gray-400">{t("Remaining Balance")}</span>
+                  <span className="text-gray-600 dark:text-gray-400">{order.creditUsed > 0 ? t("Left to pay") : t("Remaining Balance")}</span>
                   <span className={`font-medium ${Number(order.remainingBalance || 0) > 0 ? "text-red-600" : "text-gray-900 dark:text-gray-100"
                     }`}>
                     ${Number(order.remainingBalance || 0).toFixed(2)}

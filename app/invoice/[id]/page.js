@@ -163,10 +163,16 @@ export default function PublicInvoicePage() {
                 <span className="text-gray-600">{t("Paid")}</span>
                 <span className="text-green-600 font-medium">${order.amountpaid.toFixed(2)}</span>
               </div>
+              {order.creditUsed > 0 && (
+                <div className="flex justify-between">
+                  <span className="text-gray-600">{t("Credit used")}</span>
+                  <span className="text-green-600 font-medium">${order.creditUsed.toFixed(2)}</span>
+                </div>
+              )}
               <div className="flex justify-between">
-                <span className="text-gray-600">{t("Remaining")}</span>
+                <span className="text-gray-600">{order.creditUsed > 0 ? t("Left to pay") : t("Remaining")}</span>
                 <span className={`font-medium ${order.remainingBalance > 0 ? "text-red-600" : "text-gray-900"}`}>
-                  ${order.remainingBalance.toFixed(2)}
+                  ${Number(order.remainingBalance ?? order.total).toFixed(2)}
                 </span>
               </div>
             </div>

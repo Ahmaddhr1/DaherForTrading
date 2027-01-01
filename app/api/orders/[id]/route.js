@@ -5,7 +5,7 @@ import { respondError } from "@/core/shared/serviceError";
 import Customer from "@/core/customers/models/Customers";
 import Order from "@/core/orders/models/Orders";
 import Return from "@/core/orders/models/Return";
-import { claimOrder, returnedTotals, CHANGED } from "@/core/orders/orderBalance";
+import { claimOrder, returnedTotals, creditOn, withCredit, CHANGED } from "@/core/orders/orderBalance";
 import Product from "@/core/products/models/Products";
 import { NextResponse } from "next/server";
 import { getUserFromCookie } from "@/core/platform/auth";
@@ -33,7 +33,7 @@ export async function GET(_, { params }) {
       return NextResponse.json({ message: "Order not found" }, { status: 404 });
     }
     const returnedTotal = (await returnedTotals([order._id])).get(String(order._id)) || 0;
-    return NextResponse.json({ ...order.toObject(), returnedTotal }, { status: 200 });
+    return NextResponse.json({ ...order.toObject(), returnedTotal, ...withCredit(order, await creditOn(order.customer?._id)) }, { status: 200 });
   } catch (error) {
     return NextResponse.json(
       { message: "Error fetching order", error: error.message },

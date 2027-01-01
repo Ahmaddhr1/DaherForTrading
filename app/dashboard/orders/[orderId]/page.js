@@ -102,6 +102,16 @@ export default function OrderDetailsPage() {
     onError: (err) => toast.error(err.response?.data?.error || "Failed to update payment"),
   });
 
+  // Their credit covers all of it: nothing to collect, just close the order.
+  const settle = useMutation({
+    mutationFn: async () => (await axios.put(`/api/orders/${orderId}/markpaid`)).data,
+    onSuccess: () => {
+      toast.success("Order fully paid!");
+      refresh();
+    },
+    onError: (err) => toast.error(err.response?.data?.error || "Failed to update payment"),
+  });
+
   const finalize = useMutation({
     mutationFn: async (body) => (await axios.put(`/api/orders/${orderId}/finalize`, body || {})).data,
     onSuccess: () => {
@@ -215,7 +225,8 @@ export default function OrderDetailsPage() {
               <>
                 {order.returnedTotal > 0 && <div className="flex justify-between text-gray-500"><span>{t("Returned")}</span><span className="tabular-nums">-{money(order.returnedTotal)}</span></div>}
                 <div className="flex justify-between text-gray-500"><span>{t("Paid")}</span><span className="tabular-nums">{money(order.amountpaid)}</span></div>
-                <div className={`flex justify-between font-semibold ${remainingBalance > 0 ? "text-red-600" : "text-green-600"}`}><span>{t("Remaining")}</span><span className="tabular-nums">{money(remainingBalance)}</span></div>
+                {order.creditUsed > 0 && <div className="flex justify-between text-green-600"><span>{t("Credit used")}</span><span className="tabular-nums">{money(order.creditUsed)}</span></div>}
+                <div className={`flex justify-between font-semibold ${remainingBalance > 0 ? "text-red-600" : "text-green-600"}`}><span>{order.creditUsed > 0 ? t("Left to pay") : t("Remaining")}</span><span className="tabular-nums">{money(remainingBalance)}</span></div>
               </>
             )}
           </div>
@@ -299,7 +310,14 @@ export default function OrderDetailsPage() {
             </>
           )}
 
-          {!isDraft && order.status !== "paid" && (
+          {!isDraft && order.status !== "paid" && order.creditUsed > 0 && remainingBalance <= 0 && (
+            <Button data-keep-label onClick={() => settle.mutate()} disabled={settle.isPending || !canFinalizeOrders} className="h-11 w-full">
+              {settle.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle className="h-4 w-4" />}
+              {t("Settle with credit")}
+            </Button>
+          )}
+
+          {!isDraft && order.status !== "paid" && !(order.creditUsed > 0 && remainingBalance <= 0) && (
             <form
               onSubmit={(e) => {
                 e.preventDefault();

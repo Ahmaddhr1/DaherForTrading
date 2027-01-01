@@ -1,3 +1,4 @@
+import { creditOn, withCredit } from "@/core/orders/orderBalance";
 import { connectToDB } from "@/core/platform/connectDb";
 import Customer from "@/core/customers/models/Customers";
 import Order from "@/core/orders/models/Orders";
@@ -17,9 +18,16 @@ export async function GET(req, { params }) {
       return NextResponse.json({ message: "Customer not found" }, { status: 404 });
     }
 
-    const orders = await Order.find({ customer: customer._id, status: { $ne: "draft" } })
+    const found = await Order.find({ customer: customer._id, status: { $ne: "draft" } })
       .select("total amountpaid remainingBalance status createdAt")
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .lean();
+    // A credit they have counts as paid on the order it will be used for.
+    const credits = await creditOn(customer._id);
+    const orders = found.map((o) => {
+      const { creditUsed, remainingBalance } = withCredit(o, credits);
+      return { ...o, amountpaid: (o.amountpaid || 0) + creditUsed, remainingBalance };
+    });
 
     const totals = orders.reduce(
       (acc, order) => ({

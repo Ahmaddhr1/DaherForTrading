@@ -1,6 +1,6 @@
 import { connectToDB } from "@/core/platform/connectDb";
 import Order from "@/core/orders/models/Orders";
-import { returnedTotals } from "@/core/orders/orderBalance";
+import { returnedTotals, creditOn, withCredit } from "@/core/orders/orderBalance";
 import AppSettings from "@/core/settings/models/AppSettings";
 import { NextResponse } from "next/server";
 
@@ -40,7 +40,7 @@ export async function GET(req, { params }) {
         status: order.status,
         returnedTotal: (await returnedTotals([order._id])).get(String(order._id)) || 0,
         amountpaid: order.amountpaid || 0,
-        remainingBalance: order.remainingBalance ?? order.total,
+        ...withCredit(order, await creditOn(order.customer?._id)),
         createdAt: order.createdAt,
       },
       { status: 200 }

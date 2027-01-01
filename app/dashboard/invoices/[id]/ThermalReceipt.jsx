@@ -127,8 +127,14 @@ export default function ThermalReceipt({ order }) {
           <span>{t("Paid")}</span>
           <span>${Number(order.amountpaid || 0).toFixed(2)}</span>
         </div>
+        {order.creditUsed > 0 && (
+          <div className="flex justify-between">
+            <span>{t("Credit used")}</span>
+            <span>${order.creditUsed.toFixed(2)}</span>
+          </div>
+        )}
         <div className="flex justify-between">
-          <span>{t("Remaining")}</span>
+          <span>{order.creditUsed > 0 ? t("Left to pay") : t("Remaining")}</span>
           <span>${Number(order.remainingBalance || 0).toFixed(2)}</span>
         </div>
         <div className="flex justify-between font-bold">

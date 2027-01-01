@@ -165,7 +165,9 @@ describe("sending goods back", () => {
     await Product.updateOne({ _id: product._id }, { $set: { quantity: 3 } });
     expect((await back(p, { quantity: 4 })).status).toBe(400);
     const codes = (await Promise.all([back(p, { quantity: 2 }), back(p, { quantity: 2 })])).map((r) => r.status).sort();
-    expect(codes).toEqual([201, 409]);
+    // One goes through; the other is refused as "changed" or, if it came a moment later, "only 1 left".
+    expect(codes[0]).toBe(201);
+    expect([400, 409]).toContain(codes[1]);
     expect((await stock()).quantity).toBe(1);
     expect(await debt()).toBe(40);
   });

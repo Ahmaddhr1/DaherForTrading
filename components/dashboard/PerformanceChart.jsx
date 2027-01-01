@@ -101,7 +101,7 @@ export default function PerformanceChart({ className = "", range }) {
                 key={v}
                 type="button"
                 onClick={() => setType(v)}
-                className={`px-3 py-1 rounded-md transition-colors ${type === v ? "bg-primary text-white" : "hover:bg-muted"}`}
+                className={`px-3 py-1 rounded-md transition-colors ${type === v ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
               >
                 {t(l)}
               </button>

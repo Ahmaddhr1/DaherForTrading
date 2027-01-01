@@ -321,7 +321,7 @@ export default function QuickSale() {
                     {ppbOf(l) > 0 && !(hasSerials && l.product.extra?.serials?.track) && (
                       <div className="inline-flex rounded-md border p-0.5 text-xs">
                         {[["box", t("Box")], ["piece", t("Piece")]].map(([u, label]) => (
-                          <button key={u} type="button" onClick={() => setUnit(l.product._id, u)} className={`rounded px-2 py-0.5 ${(l.unit || "box") === u ? "bg-primary text-white" : "hover:bg-muted"}`}>
+                          <button key={u} type="button" onClick={() => setUnit(l.product._id, u)} className={`rounded px-2 py-0.5 ${(l.unit || "box") === u ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}>
                             {label}
                           </button>
                         ))}
@@ -439,7 +439,7 @@ function Thumb({ src, name }) {
 
 function Badge({ count }) {
   if (!count) return null;
-  return <span className="absolute end-1.5 top-1.5 rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-white shadow">{count}</span>;
+  return <span className="absolute end-1.5 top-1.5 rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-primary-foreground shadow">{count}</span>;
 }
 
 function HeldTag({ held }) {
@@ -511,7 +511,7 @@ function VariantPicker({ variants, inCartQty, onPick, onClose }) {
                     key={val}
                     type="button"
                     onClick={() => setChosen((c) => c.map((x, j) => (j === i ? val : x)))}
-                    className={cn("inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm", on ? "border-primary bg-primary text-white" : "border-gray-300 dark:border-gray-700", !on && !s && "opacity-45 line-through")}
+                    className={cn("inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm", on ? "border-primary bg-primary text-primary-foreground" : "border-gray-300 dark:border-gray-700", !on && !s && "opacity-45 line-through")}
                   >
                     <Swatch hex={byKey(o.list)?.values.find((x) => x.value === val)?.hex} className="h-3.5 w-3.5" />
                     {t(val)}

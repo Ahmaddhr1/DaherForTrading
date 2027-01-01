@@ -206,7 +206,7 @@ export default function StockAdjustments({ productId, currentQuantity, unit, pie
             {Number(piecesPerBox) >= 2 && (
               <div className="inline-flex rounded-md border p-0.5 text-xs">
                 {[["box", t("Box")], ["piece", t("Piece")]].map(([u, label]) => (
-                  <button key={u} type="button" onClick={() => setForm((prev) => ({ ...prev, unit: u }))} className={`rounded px-2 py-0.5 ${form.unit === u ? "bg-primary text-white" : "hover:bg-muted"}`}>
+                  <button key={u} type="button" onClick={() => setForm((prev) => ({ ...prev, unit: u }))} className={`rounded px-2 py-0.5 ${form.unit === u ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}>
                     {label}
                   </button>
                 ))}

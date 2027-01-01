@@ -30,6 +30,7 @@ import {
   Moon, CalendarClock, Store, Phone, Trash2 } from "lucide-react";
 import { useSettings } from "@/core/shared/currency";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { PalettePicker } from "@/components/PalettePicker";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { Languages } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -321,10 +322,11 @@ export default function SettingsPage() {
               <Moon className="h-5 w-5 text-primary" />
               {t("Appearance")}
             </CardTitle>
-            <CardDescription>{t("Switch between light and dark mode")}</CardDescription>
+            <CardDescription>{t("Choose light or dark mode and the colours. Saved on this device.")}</CardDescription>
           </CardHeader>
           <CardContent>
             <ThemeToggle className="border border-gray-200 dark:border-gray-800" />
+            <PalettePicker />
           </CardContent>
         </Card>
 

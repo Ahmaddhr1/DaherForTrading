@@ -144,7 +144,7 @@ export default function CartDrawer() {
                     {item.piecesPerBox > 0 && (
                       <div className="mt-1 inline-flex rounded-md border p-0.5 text-xs">
                         {[["box", t("Box")], ["piece", t("Piece")]].map(([u, label]) => (
-                          <button key={u} type="button" onClick={() => setUnit(item.productId, u)} className={`rounded px-2 py-0.5 ${(item.unit || "box") === u ? "bg-primary text-white" : "hover:bg-muted"}`}>
+                          <button key={u} type="button" onClick={() => setUnit(item.productId, u)} className={`rounded px-2 py-0.5 ${(item.unit || "box") === u ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}>
                             {label}
                           </button>
                         ))}

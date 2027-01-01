@@ -98,7 +98,7 @@ export function MySideBar() {
       <div
         key={index}
         className={`flex items-center transition-colors ${
-          isActive ? "bg-primary text-white" : "hover:bg-primary hover:text-white"
+          isActive ? "bg-primary text-primary-foreground" : "hover:bg-primary hover:text-primary-foreground"
         }`}
       >
         <Link
@@ -145,8 +145,8 @@ export function MySideBar() {
           isCollapsed ? "justify-center" : "ps-7"
         } ${
           isActive
-            ? "bg-primary text-white border-primary"
-            : "border-sidebar-border hover:bg-primary hover:text-white hover:border-primary"
+            ? "bg-primary text-primary-foreground border-primary"
+            : "border-sidebar-border hover:bg-primary hover:text-primary-foreground hover:border-primary"
         }`}
       >
         <span className="relative">
@@ -182,7 +182,7 @@ export function MySideBar() {
           )}
           <button
             onClick={toggleCollapse}
-            className="p-2 rounded-lg hover:bg-primary hover:text-white duration-150"
+            className="p-2 rounded-lg hover:bg-primary hover:text-primary-foreground duration-150"
             aria-label={isCollapsed ? t("Expand sidebar") : t("Collapse sidebar")}
           >
             <ListCollapse className={isCollapsed ? "" : "rotate-180"} />
@@ -193,7 +193,7 @@ export function MySideBar() {
         <div className="p-3">
           <button
             onClick={() => setSearchOpen(true)}
-            className={`w-full flex items-center gap-2 rounded-lg border border-sidebar-border px-3 py-2 text-sm text-sidebar-foreground/60 hover:bg-primary hover:text-white transition-colors duration-150 ${
+            className={`w-full flex items-center gap-2 rounded-lg border border-sidebar-border px-3 py-2 text-sm text-sidebar-foreground/60 hover:bg-primary hover:text-primary-foreground transition-colors duration-150 ${
               isCollapsed ? "justify-center" : ""
             }`}
             aria-label={t("Search")}

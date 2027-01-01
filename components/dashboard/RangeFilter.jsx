@@ -34,7 +34,7 @@ export default function RangeFilter({ range, presets = [3, 6, 12], showPresets =
               key={m}
               type="button"
               onClick={() => { range.setCustom(false); range.setMonths(m); }}
-              className={`px-3 py-1 rounded-md transition-colors ${!range.custom && range.months === m ? "bg-primary text-white" : "hover:bg-muted"}`}
+              className={`px-3 py-1 rounded-md transition-colors ${!range.custom && range.months === m ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
             >
               {t("Last")} {m}{t("mo")}
             </button>
@@ -44,7 +44,7 @@ export default function RangeFilter({ range, presets = [3, 6, 12], showPresets =
       <button
         type="button"
         onClick={() => range.setCustom(!range.custom)}
-        className={`text-sm px-2.5 py-1.5 rounded-md border transition-colors ${range.custom ? "bg-primary text-white border-primary" : "hover:bg-muted"}`}
+        className={`text-sm px-2.5 py-1.5 rounded-md border transition-colors ${range.custom ? "bg-primary text-primary-foreground border-primary" : "hover:bg-muted"}`}
       >
         {t("Custom Range")}
       </button>

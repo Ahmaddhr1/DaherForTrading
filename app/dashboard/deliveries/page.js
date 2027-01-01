@@ -83,7 +83,7 @@ export default function DeliveriesPage() {
               key={v}
               type="button"
               onClick={() => setPreset(v)}
-              className={`px-3 py-1 rounded-md transition-colors ${preset === v ? "bg-primary text-white" : "hover:bg-muted"}`}
+              className={`px-3 py-1 rounded-md transition-colors ${preset === v ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
             >
               {t(l)}
             </button>

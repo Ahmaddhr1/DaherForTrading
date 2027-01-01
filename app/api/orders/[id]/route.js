@@ -4,6 +4,8 @@ import { createCustomerOrder } from "@/core/orders/orderService";
 import { respondError } from "@/core/shared/serviceError";
 import Customer from "@/core/customers/models/Customers";
 import Order from "@/core/orders/models/Orders";
+import Return from "@/core/orders/models/Return";
+import { claimOrder, returnedTotals, CHANGED } from "@/core/orders/orderBalance";
 import Product from "@/core/products/models/Products";
 import { NextResponse } from "next/server";
 import { getUserFromCookie } from "@/core/platform/auth";
@@ -30,7 +32,8 @@ export async function GET(_, { params }) {
     if (!order) {
       return NextResponse.json({ message: "Order not found" }, { status: 404 });
     }
-    return NextResponse.json(order, { status: 200 });
+    const returnedTotal = (await returnedTotals([order._id])).get(String(order._id)) || 0;
+    return NextResponse.json({ ...order.toObject(), returnedTotal }, { status: 200 });
   } catch (error) {
     return NextResponse.json(
       { message: "Error fetching order", error: error.message },
@@ -58,6 +61,10 @@ export async function DELETE(request, { params }) {
         { status: 400 }
       );
     }
+    // Its returned items are already back in stock and off the debt.
+    if (order.status === "pending" && (await Return.exists({ order: order._id }))) {
+      return NextResponse.json({ message: "This order has returns, so it can't be deleted. Return the remaining items instead." }, { status: 400 });
+    }
 
     const deletedView = await auditView("Order", order);
     const debtBeforeDelete =
@@ -73,6 +80,7 @@ export async function DELETE(request, { params }) {
       const forbidden = await requirePermission(await getUserFromCookie(), "canDelete");
       if (forbidden) return forbidden;
 
+      if (!(await claimOrder(order))) return NextResponse.json({ message: CHANGED }, { status: 409 });
       for (const item of order.products) {
         // A custom line never touched inventory, so there's no stock to
         // restore for it.
@@ -168,6 +176,9 @@ export async function PUT(req, { params }) {
         { status: 400 }
       );
     }
+    if (order.status === "pending" && (await Return.exists({ order: order._id }))) {
+      return NextResponse.json({ message: "This order has returns, so its items can't be changed. Process another return instead." }, { status: 400 });
+    }
 
     const beforeView = await auditView("Order", order);
     const beforeLines = order.products.map((p) => p.toObject());
@@ -182,6 +193,7 @@ export async function PUT(req, { params }) {
     const pricingContext = {
       canOverridePricing: hasPermission(user, "canOverrideOrderPricing"),
       priceTier: orderCustomer?.priceTier || 1,
+      keepLines: beforeLines,
     };
 
     if (order.status === "draft") {
@@ -289,6 +301,7 @@ export async function PUT(req, { params }) {
         },
       };
     });
+    if (!(await claimOrder(order))) return NextResponse.json({ message: CHANGED }, { status: 409 });
     await Product.bulkWrite(productUpdates);
     if (hasPieceLines(beforeLines) || hasPieceLines(products)) await roundStock([...touchedProductIds]);
 

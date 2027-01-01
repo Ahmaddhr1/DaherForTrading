@@ -14,16 +14,22 @@ import SupplierPayment from "@/core/payments/models/SupplierPayment";
 
 const cents = (n) => Math.round(n * 100) / 100;
 
-// Records `amount` received from a customer: lowers their debt once (never
-// below 0) and creates one Payment for the full amount received.
+// Takes "paid" off a debt in one step, so two payments at the same moment both count.
+const lower = (paid, floor) => {
+  const left = { $round: [{ $subtract: [{ $ifNull: ["$debt", 0] }, paid] }, 2] };
+  return [{ $set: { debt: floor ? { $max: [0, left] } : left } }];
+};
+
+// Records `amount` received from a customer: lowers their debt once and
+// creates one Payment for the full amount received. Below 0 means the
+// customer has a credit with us (e.g. they returned something already paid).
 export async function recordCustomerPayment({ customerId, amount, order = null }) {
   const paid = cents(amount);
-  const before = await Customer.findById(customerId).select("debt fullName");
+  const before = await Customer.findOneAndUpdate({ _id: customerId }, lower(paid, false), { new: false }).select("debt fullName");
   if (!before) throw new Error("Customer not found");
 
   const previousDebt = before.debt || 0;
-  const newDebt = cents(Math.max(0, previousDebt - paid));
-  await Customer.updateOne({ _id: customerId }, { $set: { debt: newDebt } });
+  const newDebt = cents(previousDebt - paid);
 
   const payment = await Payment.create({
     customer: customerId,
@@ -42,14 +48,13 @@ export async function recordCustomerPayment({ customerId, amount, order = null }
 // purchase paid upfront - nothing was ever owed for it.
 export async function recordSupplierPayment({ companyId, amount, purchase = null, admin = null, affectsDebt = true }) {
   const paid = cents(amount);
-  const company = await Company.findById(companyId).select("debt name");
+  const company = affectsDebt
+    ? await Company.findOneAndUpdate({ _id: companyId }, lower(paid, true), { new: false }).select("debt name")
+    : await Company.findById(companyId).select("debt name");
   if (!company) throw new Error("Company not found");
 
   const previousDebt = company.debt || 0;
   const newDebt = affectsDebt ? cents(Math.max(0, previousDebt - paid)) : previousDebt;
-  if (affectsDebt) {
-    await Company.updateOne({ _id: companyId }, { $set: { debt: newDebt } });
-  }
 
   const payment = await SupplierPayment.create({
     company: companyId,

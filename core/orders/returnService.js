@@ -11,8 +11,11 @@ import { extraChange, orderLabel } from "@/core/audit/audit";
 import { ServiceError } from "@/core/shared/serviceError";
 import { STOCK_EPS, round2 } from "@/core/products/pieces";
 import { roundStock } from "@/core/orders/pieceLines";
+import { lineKey, perUnit, lineNet, returnedPerLine, returnRefund } from "@/core/orders/returnMath";
+import { owedOn, setOwed, claimOrder, CHANGED } from "@/core/orders/orderBalance";
+import { applyUnallocatedPayments } from "@/core/payments/applyPayments";
 
-// input: { items: [{ productId | name, quantity }], reason, restocked } -> the Return
+// input: { items: [{ productId | name, quantity, line? }], reason, restocked } -> the Return
 export async function processReturn({ orderId, input, admin }) {
   const id = orderId;
   const { items, reason, restocked } = input;
@@ -40,59 +43,52 @@ export async function processReturn({ orderId, input, admin }) {
     throw new ServiceError(404, { message: "Customer not found" });
   }
 
-  // How much of each line has already been returned, so this request
-  // can't return more than was actually sold - keyed by line identity
-  // (productId, or name for a custom line with no productId).
-  const priorReturns = await Return.find({ order: id }).select("items").lean();
-  const alreadyReturned = new Map();
-  for (const ret of priorReturns) {
-    for (const item of ret.items) {
-      const key = item.productId ? String(item.productId) : `custom:${item.name}`;
-      alreadyReturned.set(key, (alreadyReturned.get(key) || 0) + item.quantity);
-    }
-  }
+  // How much of each line has already come back, so this request can't return
+  // more than was actually sold.
+  const priorReturns = await Return.find({ order: id }).select("items totalRefundAmount").lean();
+  const back = returnedPerLine(order.products, priorReturns);
+  const taken = order.products.map(() => 0);
 
   const shouldRestock = restocked !== false;
   const returnItems = [];
-  let totalRefundAmount = 0;
-  const stockUpdates = [];
 
   for (const requested of items) {
     const asked = parseInt(requested.quantity, 10);
     if (!asked || asked <= 0) continue;
 
-    const orderLine = order.products.find((p) =>
-      requested.productId
-        ? String(p.productId) === String(requested.productId)
-        : !p.productId && p.name === requested.name
-    );
-    if (!orderLine) {
+    // The line the user picked, or every line with this product.
+    const lines = order.products
+      .map((line, i) => ({ line, i, unit: perUnit(line) }))
+      .filter(({ line, i }) => lineKey(line) === lineKey(requested) && (requested.line == null || requested.line === i));
+    if (!lines.length) {
       throw new ServiceError(400, { error: `"${requested.name}" isn't on this order` });
     }
 
-    // A line sold by the piece is returned in pieces (a fraction of a box).
-    const ppb = orderLine.soldPieces ? Number(orderLine.piecesPerBox) || 0 : 0;
-    const quantity = ppb >= 1 ? asked / ppb : asked;
-
-    const key = orderLine.productId ? String(orderLine.productId) : `custom:${orderLine.name}`;
-    const alreadyQty = alreadyReturned.get(key) || 0;
-    const remaining = orderLine.quantity - alreadyQty;
-    if (quantity > remaining + STOCK_EPS) {
-      const left = ppb >= 1 ? Math.round(remaining * ppb) : remaining;
-      throw new ServiceError(400, { error: `Only ${left} of "${orderLine.name}" can still be returned` });
+    // Counted in pieces on a line sold by the piece (a fraction of a box).
+    const canTake = ({ line, i, unit }) => Math.max(0, Math.round((line.quantity - back[i] - taken[i]) * unit * 1e4) / 1e4);
+    const available = lines.reduce((n, l) => n + canTake(l), 0);
+    if (asked > available + STOCK_EPS) {
+      throw new ServiceError(400, { error: `Only ${available} of "${lines[0].line.name}" can still be returned` });
     }
 
-    returnItems.push({
-      productId: orderLine.productId || undefined,
-      name: orderLine.name,
-      quantity,
-      ...(ppb >= 1 ? { pieces: asked } : {}),
-      unitPrice: orderLine.price,
-    });
-    totalRefundAmount += ppb >= 1 ? round2(orderLine.price * quantity) : orderLine.price * quantity;
-
-    if (shouldRestock && orderLine.productId) {
-      stockUpdates.push({ productId: orderLine.productId, name: orderLine.name, quantity });
+    let left = asked;
+    for (const l of lines) {
+      const count = Math.min(left, canTake(l));
+      if (count <= 0) continue;
+      left -= count;
+      const { line, i, unit } = l;
+      const quantity = count / unit;
+      taken[i] += quantity;
+      returnItems.push({
+        productId: line.productId || undefined,
+        name: line.name,
+        quantity,
+        ...(unit > 1 || line.soldPieces ? { pieces: count } : {}),
+        unitPrice: line.price,
+        line: i,
+        net: lineNet(line, quantity),
+        cost: shouldRestock && line.productId ? (line.costAtSale ?? line.price) * quantity : 0,
+      });
     }
   }
 
@@ -100,36 +96,41 @@ export async function processReturn({ orderId, input, admin }) {
     throw new ServiceError(400, { error: "Enter a quantity to return for at least one item" });
   }
 
-  if (shouldRestock) {
-    const pieceProducts = [];
-    for (const update of stockUpdates) {
-      if (returnItems.some((r) => r.pieces && String(r.productId) === String(update.productId))) pieceProducts.push(update.productId);
-      const product = await Product.findById(update.productId);
-      if (!product) continue;
-      const quantityBefore = product.quantity;
-      product.quantity += update.quantity;
-      await product.save();
+  const alreadyRefunded = priorReturns.reduce((n, r) => n + (r.totalRefundAmount || 0), 0);
+  const totalRefundAmount = returnRefund(order, back, taken, alreadyRefunded);
 
+  // First one wins: a double tap must not refund or restock twice.
+  if (!(await claimOrder(order))) throw new ServiceError(409, { error: CHANGED });
+
+  if (shouldRestock) {
+    for (const item of returnItems.filter((i) => i.productId)) {
+      const before = await Product.findOneAndUpdate({ _id: item.productId }, { $inc: { quantity: item.quantity } }, { new: false });
+      if (!before) continue;
       await StockAdjustment.create({
-        product: product._id,
+        product: before._id,
         type: "returned",
-        quantityChange: update.quantity,
-        quantityBefore,
-        quantityAfter: product.quantity,
+        quantityChange: item.quantity,
+        quantityBefore: before.quantity,
+        quantityAfter: before.quantity + item.quantity,
         reason: reason?.trim() || `Customer return (order ${order._id})`,
         admin: admin?.id,
         adminName: admin?.adminname,
       });
     }
-    await roundStock(pieceProducts);
+    await roundStock(returnItems.filter((i) => i.pieces).map((i) => i.productId));
   }
 
-  const previousDebt = walkIn ? 0 : customer.debt;
+  // Below 0 is a credit: they had already paid for what they gave back.
+  let previousDebt = 0;
   if (!walkIn) {
-    customer.debt = previousDebt - totalRefundAmount;
-    await customer.save();
+    const before = await Customer.findOneAndUpdate(
+      { _id: customer._id },
+      [{ $set: { debt: { $round: [{ $subtract: [{ $ifNull: ["$debt", 0] }, totalRefundAmount] }, 2] } } }],
+      { new: false }
+    );
+    previousDebt = before.debt || 0;
   }
-  const newDebt = walkIn ? 0 : customer.debt;
+  const newDebt = walkIn ? 0 : round2(previousDebt - totalRefundAmount);
 
   const returnDoc = await Return.create({
     order: order._id,
@@ -144,6 +145,18 @@ export async function processReturn({ orderId, input, admin }) {
     admin: admin?.id,
     adminName: admin?.adminname,
   });
+
+  // The order now asks for less, and a credit goes to the customer's other open orders.
+  if (!walkIn) {
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const fresh = await Order.findById(id);
+      if (!(await claimOrder(fresh))) continue;
+      setOwed(fresh, await owedOn(fresh));
+      await fresh.save();
+      break;
+    }
+    await applyUnallocatedPayments(customer._id);
+  }
 
   await logActivity({
     admin,

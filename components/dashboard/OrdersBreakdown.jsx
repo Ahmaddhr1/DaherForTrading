@@ -6,8 +6,7 @@ import { useT } from "@/core/shared/i18n/LangProvider";
 import React from "react";
 import { useQuery } from "@tanstack/react-query";
 import axios from "axios";
-import DashboardCard from "./DashboardCard";
-import { Skeleton } from "@/components/ui/skeleton";
+import DashboardCard, { CARD_ROW, CardRowSkeleton } from "./DashboardCard";
 
 const fetchOrdersData = async (range, startDate, endDate) => {
   const response = await axios.get("/api/dashboard/profit", {
@@ -31,16 +30,12 @@ const OrdersBreakdown = ({ range = "all", startDate, endDate }) => {
 
   if (isLoading) {
     return (
-      <div className="grid grid-cols-2 lg:grid-rows-2 gap-3 sm:gap-4 [&>*:first-child]:col-span-2 lg:[&>*:first-child]:col-span-1 lg:[&>*:first-child]:row-span-2">
-        {[1, 2, 3].map((item) => (
-          <Skeleton key={item} className="h-32 rounded-lg" />
-        ))}
-      </div>
+      <CardRowSkeleton />
     );
   }
 
   return (
-    <div className="grid grid-cols-2 lg:grid-rows-2 gap-3 sm:gap-4 [&>*:first-child]:col-span-2 lg:[&>*:first-child]:col-span-1 lg:[&>*:first-child]:row-span-2">
+    <div className={CARD_ROW}>
       <DashboardCard
         big
         title={t("Paid Orders")}

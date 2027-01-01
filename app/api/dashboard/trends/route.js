@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { connectToDB } from "@/core/platform/connectDb";
 import Order from "@/core/orders/models/Orders";
 import Purchase from "@/core/suppliers/models/Purchase";
-import Return from "@/core/orders/models/Return";
+import { returnsForReports } from "@/core/reports/returnProfit";
+import { timeZoneFrom, periodKey } from "@/core/shared/timezone";
 
 const DATE_FORMATS = {
   day: "%Y-%m-%d",
@@ -21,6 +22,7 @@ export async function GET(req) {
     const limit = Math.min(parseInt(searchParams.get("limit")) || 12, 60);
 
     const dateFormat = DATE_FORMATS[granularity];
+    const timezone = timeZoneFrom(searchParams);
 
     // Optional custom range (ISO instants resolved in the browser). When
     // present it replaces the "last N periods" window.
@@ -30,12 +32,12 @@ export async function GET(req) {
     const hasDateFilter = Object.keys(dateMatch).length > 0;
     const dateClause = hasDateFilter ? { createdAt: dateMatch } : {};
 
-    const [salesAgg, purchasesAgg, refundsAgg] = await Promise.all([
+    const [salesAgg, purchasesAgg, returns] = await Promise.all([
       Order.aggregate([
         { $match: { status: { $ne: "draft" }, ...dateClause } },
         {
           $group: {
-            _id: { $dateToString: { format: dateFormat, date: "$createdAt" } },
+            _id: { $dateToString: { format: dateFormat, date: "$createdAt", timezone } },
             salesTotal: { $sum: "$total" },
             realProfit: { $sum: { $ifNull: ["$profit", 0] } },
             ordersCount: { $sum: 1 },
@@ -46,21 +48,13 @@ export async function GET(req) {
         { $match: dateClause },
         {
           $group: {
-            _id: { $dateToString: { format: dateFormat, date: "$createdAt" } },
+            _id: { $dateToString: { format: dateFormat, date: "$createdAt", timezone } },
             purchasesTotal: { $sum: "$total" },
           },
         },
       ]),
       // Refunds lower sales in the period they were given.
-      Return.aggregate([
-        { $match: dateClause },
-        {
-          $group: {
-            _id: { $dateToString: { format: dateFormat, date: "$createdAt" } },
-            refundsTotal: { $sum: { $ifNull: ["$totalRefundAmount", 0] } },
-          },
-        },
-      ]),
+      returnsForReports(dateClause),
     ]);
 
     const map = new Map();
@@ -85,16 +79,12 @@ export async function GET(req) {
       map.set(p._id, existing);
     });
 
-    refundsAgg.forEach((r) => {
-      const existing = map.get(r._id) || {
-        period: r._id,
-        salesTotal: 0,
-        ordersCount: 0,
-        realProfit: 0,
-        purchasesTotal: 0,
-      };
-      existing.refundsTotal = r.refundsTotal;
-      map.set(r._id, existing);
+    returns.forEach((r) => {
+      const period = periodKey(r.createdAt, granularity, timezone);
+      const existing = map.get(period) || { period, salesTotal: 0, ordersCount: 0, realProfit: 0, purchasesTotal: 0 };
+      existing.refundsTotal = (existing.refundsTotal || 0) + r.refund;
+      existing.realProfit -= r.profitLost;
+      map.set(period, existing);
     });
 
     const merged = Array.from(map.values())

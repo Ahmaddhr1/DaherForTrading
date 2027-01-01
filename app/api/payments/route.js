@@ -38,9 +38,9 @@ export async function POST(req) {
 
     const previousDebt = customer.debt || 0;
 
-    if (paymentAmount > previousDebt) {
+    if (paymentAmount > previousDebt + 0.005) {
       return NextResponse.json(
-        { error: `Payment cannot exceed the current debt of $${previousDebt}` },
+        { error: `Payment cannot exceed the current debt of $${previousDebt.toFixed(2)}` },
         { status: 400 }
       );
     }
@@ -103,7 +103,7 @@ export async function GET(req) {
       query.customer = new mongoose.Types.ObjectId(customerId);
     } else if (search) {
       const matchingCustomers = await Customer.find({
-        fullName: { $regex: new RegExp(search, "i") },
+        fullName: { $regex: new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i") },
       }).select("_id");
       query.customer = { $in: matchingCustomers.map((c) => c._id) };
     }

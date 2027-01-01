@@ -5,6 +5,7 @@ import { useT } from "@/core/shared/i18n/LangProvider";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
+import { browserTimeZone } from "@/core/shared/timezone";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ProductSelect, useProductsByIds } from "@/components/ui/product-select";
@@ -69,7 +70,7 @@ export default function ProfitMarginPage() {
   const { data, isLoading, error } = useQuery({
     queryKey: ["profit-margin-report", range.params, categoryKey, productId],
     queryFn: async () =>
-      (await axios.get("/api/reports/profit-margin", { params: { ...range.params, category: categoryKey || undefined, product: productId || undefined } })).data,
+      (await axios.get("/api/reports/profit-margin", { params: { ...range.params, tz: browserTimeZone(), category: categoryKey || undefined, product: productId || undefined } })).data,
   });
 
   const byCategory = data?.byCategory || [];

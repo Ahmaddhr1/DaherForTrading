@@ -1,5 +1,6 @@
 "use client";
 import React, { useState } from "react";
+import { browserTimeZone } from "@/core/shared/timezone";
 import { useT } from "@/core/shared/i18n/LangProvider";
 
 const GRANULARITIES = [
@@ -24,6 +25,7 @@ export function usePeriod(range = {}) {
     limit: hasRange ? undefined : limit,
     startDate: range.startISO,
     endDate: range.endISO,
+    tz: browserTimeZone(),
   };
   return { granularity, setGranularity, limit, setLimit, hasRange, params };
 }

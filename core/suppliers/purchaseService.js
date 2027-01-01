@@ -1,6 +1,7 @@
 // Recording a purchase from a supplier: restock, cost price, what we owe the
 // supplier (or an upfront supplier payment) and the audit entry.
 import Company from "@/core/suppliers/models/Company";
+import { round2 } from "@/core/products/pieces";
 import Product from "@/core/products/models/Products";
 import Purchase from "@/core/suppliers/models/Purchase";
 import { recordSupplierPayment } from "@/core/payments/recordPayment";
@@ -28,8 +29,8 @@ export async function recordPurchase({ companyId, input, user }) {
   const numericDiscount = Math.max(0, Math.min(parseFloat(discount) || 0, lineSubtotal));
   const numericTaxRate = Math.max(0, parseFloat(taxRate) || 0);
   const afterDiscount = lineSubtotal - numericDiscount;
-  const numericTaxAmount = afterDiscount * (numericTaxRate / 100);
-  const total = afterDiscount + numericTaxAmount;
+  const numericTaxAmount = round2(afterDiscount * (numericTaxRate / 100));
+  const total = round2(afterDiscount + numericTaxAmount);
 
   const company = await Company.findById(id);
   if (!company) {

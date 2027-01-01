@@ -1,4 +1,5 @@
 import { connectToDB } from "@/core/platform/connectDb";
+import { returnsForReports } from "@/core/reports/returnProfit";
 import Order from "@/core/orders/models/Orders";
 import Purchase from "@/core/suppliers/models/Purchase";
 import Product from "@/core/products/models/Products";
@@ -56,7 +57,8 @@ export async function GET(req, { params }) {
               $group: {
                 _id: null,
                 totalQuantity: { $sum: "$products.quantity" },
-                totalRevenue: { $sum: { $multiply: ["$products.quantity", "$products.price"] } },
+                totalRevenue: { $sum: { $subtract: [{ $multiply: ["$products.quantity", "$products.price"] }, { $ifNull: ["$products.discount", 0] }] } },
+                totalCost: { $sum: { $multiply: ["$products.quantity", { $ifNull: ["$products.costAtSale", product.initialPrice || 0] }] } },
               },
             },
           ],
@@ -99,7 +101,15 @@ export async function GET(req, { params }) {
       },
     ]);
 
-    const salesTotals = salesResult?.totals?.[0] || { totalQuantity: 0, totalRevenue: 0 };
+    const salesTotals = salesResult?.totals?.[0] || { totalQuantity: 0, totalRevenue: 0, totalCost: 0 };
+    // Less what customers returned in the same period.
+    for (const r of await returnsForReports({ "items.productId": product._id, ...(hasDateFilter ? { createdAt: dateMatch } : {}) }))
+      for (const i of r.items) {
+        if (String(i.productId) !== String(product._id)) continue;
+        salesTotals.totalQuantity -= i.quantity;
+        salesTotals.totalRevenue -= i.net;
+        salesTotals.totalCost -= i.cost;
+      }
     const purchaseTotals = purchasesResult?.totals?.[0] || { totalQuantity: 0, totalCost: 0 };
 
     return NextResponse.json({
@@ -113,7 +123,7 @@ export async function GET(req, { params }) {
         entries: salesResult?.entries || [],
         totalQuantity: salesTotals.totalQuantity,
         totalRevenue: salesTotals.totalRevenue,
-        totalProfit: salesTotals.totalRevenue - salesTotals.totalQuantity * product.initialPrice,
+        totalProfit: salesTotals.totalRevenue - salesTotals.totalCost,
       },
       purchases: {
         entries: purchasesResult?.entries || [],

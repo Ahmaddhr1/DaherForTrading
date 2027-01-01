@@ -117,6 +117,12 @@ export default function ThermalReceipt({ order }) {
             <span>{formatLL(order.total, dollarRate)}</span>
           </div>
         )}
+        {order.returnedTotal > 0 && (
+          <div className="flex justify-between">
+            <span>{t("Returned")}</span>
+            <span>-${Number(order.returnedTotal).toFixed(2)}</span>
+          </div>
+        )}
         <div className="flex justify-between">
           <span>{t("Paid")}</span>
           <span>${Number(order.amountpaid || 0).toFixed(2)}</span>

@@ -1,14 +1,11 @@
 import Order from "@/core/orders/models/Orders";
+import { returnsForReports } from "@/core/reports/returnProfit";
+import { periodKey } from "@/core/shared/timezone";
 import Product from "@/core/products/models/Products";
 
 const CUSTOM_CATEGORY = "Custom Items";
 const DELETED_CATEGORY = "Deleted Product";
 const NO_CATEGORY = "No Category";
-
-function monthKey(date) {
-  const d = new Date(date);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-}
 
 function emptyTotals() {
   return { revenue: 0, cost: 0, profit: 0 };
@@ -34,7 +31,7 @@ function withMargin(entry) {
 // later change to a product's cost doesn't rewrite historical margins;
 // orders placed before that field existed fall back to the product's
 // current cost as the closest available estimate.
-export async function getProfitMarginReport({ months = 6, startDate, endDate, categoryKey: categoryFilter, productKey: productFilter } = {}) {
+export async function getProfitMarginReport({ months = 6, startDate, endDate, categoryKey: categoryFilter, productKey: productFilter, timeZone = "UTC" } = {}) {
   // A custom range (ISO instants from the browser) replaces "last N months".
   const createdAt = {};
   if (startDate || endDate) {
@@ -48,9 +45,15 @@ export async function getProfitMarginReport({ months = 6, startDate, endDate, ca
     createdAt.$gte = start;
   }
 
-  const orders = await Order.find({ status: { $ne: "draft" }, createdAt })
-    .select("products createdAt")
-    .lean();
+  const [sold, returns] = await Promise.all([
+    Order.find({ status: { $ne: "draft" }, createdAt }).select("products createdAt").lean(),
+    returnsForReports({ createdAt }),
+  ]);
+  // A return is the sale undone: minus its revenue, minus the cost that came back.
+  const orders = [
+    ...sold,
+    ...returns.map((r) => ({ createdAt: r.createdAt, products: r.items.map((i) => ({ ...i, isCustom: !i.productId, revenue: -i.net, cost: -i.cost })) })),
+  ];
 
   const productIds = [
     ...new Set(
@@ -69,24 +72,24 @@ export async function getProfitMarginReport({ months = 6, startDate, endDate, ca
   const byProduct = new Map(); // productKey -> totals + label + categoryName
 
   for (const order of orders) {
-    const month = monthKey(order.createdAt);
+    const month = periodKey(order.createdAt, "month", timeZone);
 
     for (const line of order.products) {
       const quantity = line.quantity || 0;
-      const revenue = (line.price || 0) * quantity - (line.discount || 0);
+      const revenue = line.revenue ?? (line.price || 0) * quantity - (line.discount || 0);
 
       let categoryKey, categoryName, cost, productKey, productName;
 
       if (line.isCustom) {
         categoryKey = "custom";
         categoryName = CUSTOM_CATEGORY;
-        cost = 0;
+        cost = line.cost ?? 0;
         productKey = `custom:${line.name}`;
         productName = line.name;
       } else {
         const product = productById.get(String(line.productId));
         const unitCost = line.costAtSale ?? product?.initialPrice ?? line.price ?? 0;
-        cost = unitCost * quantity;
+        cost = line.cost ?? unitCost * quantity;
         productKey = String(line.productId);
         productName = product?.name || line.name;
         if (product?.category) {

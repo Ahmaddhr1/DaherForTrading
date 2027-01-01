@@ -12,8 +12,9 @@ export async function GET(req) {
     const skip = (page - 1) * limit;
 
     const now = new Date();
-    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const startOfTomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    const startParam = searchParams.get("startDate");
+    const startOfToday = startParam ? new Date(startParam) : new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const startOfTomorrow = new Date(startOfToday.getTime() + 24 * 60 * 60 * 1000);
 
     const query = {
       status: { $ne: "draft" },

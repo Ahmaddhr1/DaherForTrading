@@ -63,8 +63,9 @@ export async function POST(req, { params }) {
       );
     }
 
+    // In one step, so a sale at the same moment isn't overwritten.
+    await Product.updateOne({ _id: product._id }, { $inc: { quantity: parsedChange } });
     product.quantity = quantityAfter;
-    await product.save();
     if (byPiece) await roundStock([product._id]);
 
     const admin = await getUserFromCookie();

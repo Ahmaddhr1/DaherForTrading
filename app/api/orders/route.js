@@ -114,7 +114,7 @@ export async function GET(req) {
             $sum: {
               $cond: [
                 { $eq: ["$status", "paid"] },
-                "$total",
+                { $ifNull: ["$amountpaid", "$total"] },
                 {
                   $cond: [
                     { $eq: ["$status", "partiallyPaid"] },

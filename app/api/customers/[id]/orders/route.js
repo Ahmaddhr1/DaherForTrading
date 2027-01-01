@@ -1,6 +1,8 @@
 import mongoose from "mongoose";
 import { connectToDB } from "@/core/platform/connectDb";
 import Customer from "@/core/customers/models/Customers";
+import Product from "@/core/products/models/Products";
+import { returnsForReports } from "@/core/reports/returnProfit";
 import Order from "@/core/orders/models/Orders";
 import { NextResponse } from "next/server";
 
@@ -83,10 +85,9 @@ export async function GET(req, { params }) {
 
     // Sales/cost/profit summary for the exact date+category+status scope,
     // computed over every matching line item (not just the current page).
-    // Cost uses each product's CURRENT initialPrice - orders only snapshot
-    // the selling price, not the cost basis at sale time, so this is an
-    // approximation when a product's cost has changed since the sale.
-    const summaryMatch = { customer: customer._id };
+    // Cost is what each item cost when it was sold (today's cost for old
+    // orders saved before that was recorded). Drafts aren't sales yet.
+    const summaryMatch = { customer: customer._id, status: { $ne: "draft" } };
     if (query.status) summaryMatch.status = query.status;
     if (query.createdAt) summaryMatch.createdAt = query.createdAt;
 
@@ -108,10 +109,10 @@ export async function GET(req, { params }) {
       {
         $group: {
           _id: null,
-          totalSales: { $sum: { $multiply: ["$products.quantity", "$products.price"] } },
+          totalSales: { $sum: { $subtract: [{ $multiply: ["$products.quantity", "$products.price"] }, { $ifNull: ["$products.discount", 0] }] } },
           totalCost: {
             $sum: {
-              $multiply: ["$products.quantity", { $ifNull: ["$productInfo.initialPrice", 0] }],
+              $multiply: ["$products.quantity", { $ifNull: ["$products.costAtSale", { $ifNull: ["$productInfo.initialPrice", 0] }] }],
             },
           },
           totalQuantity: { $sum: "$products.quantity" },
@@ -119,6 +120,16 @@ export async function GET(req, { params }) {
       },
     ]);
     const summaryRow = summaryAgg[0] || { totalSales: 0, totalCost: 0, totalQuantity: 0 };
+    // Less what came back on those orders' items.
+    const categoryIds = category ? new Set((await Product.find({ category }).distinct("_id")).map(String)) : null;
+    const inScope = summaryMatch.status?.$ne ? {} : { order: { $in: await Order.find(summaryMatch).distinct("_id") } };
+    const back = await returnsForReports({ customer: customer._id, ...inScope, ...(query.createdAt ? { createdAt: query.createdAt } : {}) });
+    for (const i of back.flatMap((r) => r.items)) {
+      if (categoryIds && !categoryIds.has(String(i.productId))) continue;
+      summaryRow.totalSales -= i.net;
+      summaryRow.totalCost -= i.cost;
+      summaryRow.totalQuantity -= i.quantity;
+    }
     const summary = {
       totalSales: summaryRow.totalSales,
       totalCost: summaryRow.totalCost,

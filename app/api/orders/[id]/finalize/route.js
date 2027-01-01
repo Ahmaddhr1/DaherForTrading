@@ -8,6 +8,7 @@ import { NextResponse } from "next/server";
 import { getUserFromCookie } from "@/core/platform/auth";
 import { requirePermission } from "@/core/platform/permissions";
 import { roundStock, hasPieceLines } from "@/core/orders/pieceLines";
+import { CHANGED } from "@/core/orders/orderBalance";
 import { logActivity } from "@/core/audit/activityLog";
 import { auditView, diffViews, snapshotChanges, diffOrderLines, extraChange, describeChanges, orderLabel } from "@/core/audit/audit";
 
@@ -88,6 +89,10 @@ export async function PUT(req, { params }) {
       order.customer = customer._id;
       await Customer.findByIdAndUpdate(customer._id, { $addToSet: { orders: order._id } });
     }
+
+    // First one wins: a double tap must not take the stock or add the debt twice.
+    const firstTap = await Order.updateOne({ _id: order._id, status: "draft" }, { $set: { status: "pending" } });
+    if (!firstTap.modifiedCount) return NextResponse.json({ message: CHANGED }, { status: 409 });
 
     if (productUpdates.length) {
       await Product.bulkWrite(productUpdates);

@@ -4,7 +4,7 @@ import Order from "@/core/orders/models/Orders";
 import Purchase from "@/core/suppliers/models/Purchase";
 import Disbursement from "@/core/expenses/models/Disbursement";
 import SupplierPayment from "@/core/payments/models/SupplierPayment";
-import Return from "@/core/orders/models/Return";
+import { returnsForReports } from "@/core/reports/returnProfit";
 import Payment from "@/core/payments/models/Payment";
 import { resolveDateRange } from "@/core/shared/dashboardRange";
 
@@ -41,7 +41,7 @@ export async function GET(req) {
       Disbursement.find({}).select("amount createdAt").lean(),
       Payment.find({}).select("amount createdAt").lean(),
       SupplierPayment.find({}).select("amount createdAt").lean(),
-      Return.find({}).select("totalRefundAmount walkIn createdAt").lean(),
+      returnsForReports(),
     ]);
 
     const { start: selectedStart, end: selectedEnd } = resolveDateRange(
@@ -51,6 +51,18 @@ export async function GET(req) {
     );
 
     // Initialize all required variables
+    // Money returned on each order: it's no longer part of what must be paid.
+    const returnedOn = new Map();
+    allReturns.forEach((r) => returnedOn.set(r.order, (returnedOn.get(r.order) || 0) + r.refund));
+    // Share of an order's profit that's been earned: all of it once paid,
+    // the paid part while it's partly paid.
+    const earnedShare = (o) => {
+      if (o.status === "paid") return 1;
+      const due = (o.total || 0) - (returnedOn.get(String(o._id)) || 0);
+      return o.status === "partiallyPaid" && due > 0 ? Math.min(1, (o.amountpaid || 0) / due) : 0;
+    };
+    const shareOf = new Map(allOrders.map((o) => [String(o._id), earnedShare(o)]));
+
     const timePeriods = {
       today: initStats(),
       lastWeek: initStats(),
@@ -144,7 +156,7 @@ export async function GET(req) {
       }
       else if (status === "partiallyPaid") {
         // For partially paid, real profit is based on paid ratio
-        const paidRatio = total > 0 ? amountpaid / total : 0;
+        const paidRatio = earnedShare(order);
         const realizedProfit = profit * paidRatio;
         const expectedProfit = profit - realizedProfit;
 
@@ -248,17 +260,20 @@ export async function GET(req) {
     // paid back out, so it lowers cash collected (customer refunds instead
     // reduce the customer's debt, not cash).
     allReturns.forEach((ret) => {
-      const amount = ret.totalRefundAmount || 0;
+      const amount = ret.refund;
+      // The profit on what came back is gone too (earned or still expected).
+      const share = shareOf.get(ret.order) ?? 1;
+      const gone = { refundsTotal: amount, realProfit: -ret.profitLost * share, expectedProfit: -ret.profitLost * (1 - share) };
       const d = ret.createdAt;
       const isToday = d >= startOfToday;
       const isLastWeek = d >= startOfLastWeek && d <= endOfLastWeek;
       const isLastMonth = d >= startOfLastMonth && d <= endOfLastMonth;
       const isSelected = d >= selectedStart && d <= selectedEnd;
-      updateStats(timePeriods.allTime, { refundsTotal: amount });
-      if (isToday) updateStats(timePeriods.today, { refundsTotal: amount });
-      if (isLastWeek) updateStats(timePeriods.lastWeek, { refundsTotal: amount });
-      if (isLastMonth) updateStats(timePeriods.lastMonth, { refundsTotal: amount });
-      if (isSelected) updateStats(timePeriods.selected, { refundsTotal: amount });
+      updateStats(timePeriods.allTime, gone);
+      if (isToday) updateStats(timePeriods.today, gone);
+      if (isLastWeek) updateStats(timePeriods.lastWeek, gone);
+      if (isLastMonth) updateStats(timePeriods.lastMonth, gone);
+      if (isSelected) updateStats(timePeriods.selected, gone);
       if (ret.walkIn) addCash(d, -amount);
     });
 

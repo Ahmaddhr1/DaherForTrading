@@ -6,7 +6,7 @@ import { useT } from "@/core/shared/i18n/LangProvider";
 import React from "react";
 import { useQuery } from "@tanstack/react-query";
 import axios from "axios";
-import DashboardCard from "./DashboardCard";
+import DashboardCard, { CARD_ROW, CardRowSkeleton } from "./DashboardCard";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   ShoppingCart,
@@ -57,11 +57,7 @@ const SummaryCards = ({ range = "all", startDate, endDate, prev }) => {
         {[1, 2, 3].map((section) => (
           <div key={section}>
             <Skeleton className="h-4 w-32 mb-3" />
-            <div className="grid grid-cols-2 lg:grid-rows-2 gap-3 sm:gap-4 [&>*:first-child]:col-span-2 lg:[&>*:first-child]:col-span-1 lg:[&>*:first-child]:row-span-2">
-              {[1, 2, 3].map((item) => (
-                <Skeleton key={item} className="h-28 rounded-lg" />
-              ))}
-            </div>
+            <CardRowSkeleton compared={!!prev} />
           </div>
         ))}
       </div>
@@ -96,7 +92,7 @@ const SummaryCards = ({ range = "all", startDate, endDate, prev }) => {
       {/* Sales & Orders */}
       <div>
         <SectionHeading>{t("Sales & Orders")}</SectionHeading>
-        <div className="grid grid-cols-2 lg:grid-rows-2 gap-3 sm:gap-4 [&>*:first-child]:col-span-2 lg:[&>*:first-child]:col-span-1 lg:[&>*:first-child]:row-span-2">
+        <div className={CARD_ROW}>
           <DashboardCard
             big
             icon={ShoppingCart}
@@ -128,7 +124,7 @@ const SummaryCards = ({ range = "all", startDate, endDate, prev }) => {
       {/* Profit */}
       <div>
         <SectionHeading>{t("Profit")}</SectionHeading>
-        <div className="grid grid-cols-2 lg:grid-rows-2 gap-3 sm:gap-4 [&>*:first-child]:col-span-2 lg:[&>*:first-child]:col-span-1 lg:[&>*:first-child]:row-span-2">
+        <div className={CARD_ROW}>
           <DashboardCard
             big
             icon={TrendingUp}
@@ -160,7 +156,7 @@ const SummaryCards = ({ range = "all", startDate, endDate, prev }) => {
       {/* Cash Flow (cash basis - same figures as the Daily Closing report) */}
       <div>
         <SectionHeading>{t("Cash Flow")}</SectionHeading>
-        <div className="grid grid-cols-2 lg:grid-rows-2 gap-3 sm:gap-4 [&>*:first-child]:col-span-2 lg:[&>*:first-child]:col-span-1 lg:[&>*:first-child]:row-span-2">
+        <div className={CARD_ROW}>
           <DashboardCard
             big
             icon={Wallet}

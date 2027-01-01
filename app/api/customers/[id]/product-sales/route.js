@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import { connectToDB } from "@/core/platform/connectDb";
 import Customer from "@/core/customers/models/Customers";
+import { returnsForReports } from "@/core/reports/returnProfit";
 import Order from "@/core/orders/models/Orders";
 import { NextResponse } from "next/server";
 
@@ -53,16 +54,27 @@ export async function GET(req, { params }) {
           _id: "$products.productId",
           name: { $first: { $ifNull: ["$productInfo.name", "$products.name"] } },
           quantity: { $sum: "$products.quantity" },
-          totalSales: { $sum: { $multiply: ["$products.quantity", "$products.price"] } },
+          totalSales: { $sum: { $subtract: [{ $multiply: ["$products.quantity", "$products.price"] }, { $ifNull: ["$products.discount", 0] }] } },
           totalCost: {
             $sum: {
-              $multiply: ["$products.quantity", { $ifNull: ["$productInfo.initialPrice", 0] }],
+              $multiply: ["$products.quantity", { $ifNull: ["$products.costAtSale", { $ifNull: ["$productInfo.initialPrice", 0] }] }],
             },
           },
         },
       },
       { $sort: { totalSales: -1 } },
     ]);
+
+    // Less what this customer returned in the same period.
+    const returns = await returnsForReports({ customer: customer._id, ...(match.createdAt ? { createdAt: match.createdAt } : {}) });
+    const byKey = new Map(rows.map((r) => [String(r._id), r]));
+    for (const i of returns.flatMap((r) => r.items)) {
+      const row = byKey.get(String(i.productId));
+      if (!row) continue;
+      row.quantity -= i.quantity;
+      row.totalSales -= i.net;
+      row.totalCost -= i.cost;
+    }
 
     const items = rows.map((row) => ({
       productId: row._id,

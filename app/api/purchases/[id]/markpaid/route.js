@@ -32,8 +32,12 @@ export async function PUT(_, { params }) {
       return NextResponse.json({ message: "Company not found" }, { status: 404 });
     }
 
+    // First one wins: a double tap must not pay the supplier twice.
+    const claimed = await Purchase.updateOne({ _id: purchase._id, paid: { $ne: true } }, { $set: { paid: true } });
+    if (!claimed.modifiedCount) {
+      return NextResponse.json({ message: "This purchase is already paid" }, { status: 400 });
+    }
     purchase.paid = true;
-    await purchase.save();
 
     // One call: lowers what we owe the company once and records one payment.
     const { payment, previousDebt, newDebt } = await recordSupplierPayment({

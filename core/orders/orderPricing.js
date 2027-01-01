@@ -24,7 +24,10 @@ export class PricingError extends Error {
 // own tier price (or, for a custom item, rejected outright) unless the
 // caller has been granted canOverridePricing (always true for an owner -
 // see hasPermission in core/platform/permissions.js).
-export async function priceOrderItems(products, taxRate, { canOverridePricing, priceTier } = {}) {
+// `keepLines`: the lines already on the order being edited. Without that
+// permission their prices stay as they were agreed (a price the owner set, the
+// online store's sale price, the delivery fee) instead of being recalculated.
+export async function priceOrderItems(products, taxRate, { canOverridePricing, priceTier, keepLines = [] } = {}) {
   const enrichedProducts = [];
   const productLookups = [];
   let subtotal = 0;
@@ -64,14 +67,16 @@ export async function priceOrderItems(products, taxRate, { canOverridePricing, p
       // whatever price was submitted.
       effectivePrice = 0;
     } else if (isCustom) {
-      if (!canOverride) {
+      const agreed = keepLines.some((l) => l.isCustom && !l.free && l.name === item.name.trim() && Math.abs(l.price - Number(item.price)) < 0.005);
+      if (!canOverride && !agreed) {
         throw new PricingError("You don't have permission to set a price for a custom item.", 403);
       }
       effectivePrice = Number(item.price);
     } else if (!canOverride) {
       // Ignore whatever price an employee submitted for a catalog product -
       // always re-derive it from the product's own tier price.
-      effectivePrice = getTierPrice(product, priceTier);
+      const agreed = keepLines.find((l) => !l.isCustom && !l.free && String(l.productId) === String(item.productId));
+      effectivePrice = agreed ? agreed.price : getTierPrice(product, priceTier);
     } else {
       effectivePrice = Number(item.price);
     }
@@ -112,8 +117,8 @@ export async function priceOrderItems(products, taxRate, { canOverridePricing, p
 
   const afterDiscount = subtotal - discountTotal;
   const safeTaxRate = Math.max(0, Number(taxRate) || 0);
-  const taxAmount = afterDiscount * (safeTaxRate / 100);
-  const total = afterDiscount + taxAmount;
+  const taxAmount = round2(afterDiscount * (safeTaxRate / 100));
+  const total = round2(afterDiscount + taxAmount);
   // Discounts come straight out of margin; tax is collected on the
   // customer's behalf and never counted as profit.
   const profit = totalProfit - discountTotal;

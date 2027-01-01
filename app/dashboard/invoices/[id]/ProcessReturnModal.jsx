@@ -12,10 +12,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Loader2 } from "lucide-react";
 import { useModule } from "@/modules/ModulesProvider";
+import { returnedPerLine, lineRefund, returnRefund, perUnit } from "@/core/orders/returnMath";
 
-function lineKey(item) {
-  return item.productId ? String(item.productId) : `custom:${item.name}`;
-}
+const NONE = [];
 
 export default function ProcessReturnModal({ open, onClose, order }) {
   const t = useT();
@@ -37,38 +36,32 @@ export default function ProcessReturnModal({ open, onClose, order }) {
     queryFn: async () => (await axios.get(`/api/orders/${order._id}/returns`)).data,
     enabled: open && !!order?._id,
   });
-  const existingReturns = data?.returns || [];
+  const existingReturns = data?.returns || NONE;
 
-  const alreadyReturned = useMemo(() => {
-    const map = new Map();
-    for (const ret of existingReturns) {
-      for (const item of ret.items) {
-        const key = item.productId ? String(item.productId) : `custom:${item.name}`;
-        map.set(key, (map.get(key) || 0) + item.quantity);
-      }
-    }
-    return map;
-  }, [existingReturns]);
+  const back = useMemo(() => returnedPerLine(order?.products || [], existingReturns), [order, existingReturns]);
 
-  const returnableLines = useMemo(() => {
-    if (!order) return [];
-    return order.products
-      .map((item) => {
-        const key = lineKey(item);
-        const already = alreadyReturned.get(key) || 0;
-        const remainingBoxes = item.quantity - already;
-        // A line sold by the piece is returned in pieces.
-        const ppb = item.soldPieces ? Number(item.piecesPerBox) || 0 : 0;
-        const remaining = ppb >= 1 ? Math.round(remainingBoxes * ppb) : remainingBoxes;
-        return { ...item, key, remaining, ppb, unitPrice: ppb >= 1 ? item.price / ppb : item.price };
-      })
-      .filter((item) => item.remaining > 0.0001);
-  }, [order, alreadyReturned]);
+  // One row per order line (the same product can be on two). A line sold by
+  // the piece is returned in pieces.
+  const returnableLines = useMemo(
+    () =>
+      (order?.products || [])
+        .map((item, line) => {
+          const unit = perUnit(item);
+          const remaining = Math.round((item.quantity - back[line]) * unit * 1e4) / 1e4;
+          return { ...item, line, key: String(line), remaining, unit, unitPrice: lineRefund(item, order.taxRate, 1 / unit) };
+        })
+        .filter((item) => item.remaining > 0.0001),
+    [order, back]
+  );
+  const asked = (item) => Math.min(item.remaining, parseInt(quantities[item.key], 10) || 0);
+  // Serial numbers go with the product, whichever line it's on.
+  const returning = (product) => returnableLines.some((l) => String(l.productId) === String(product) && asked(l) > 0);
 
-  const totalRefund = returnableLines.reduce((sum, item) => {
-    const qty = parseInt(quantities[item.key], 10) || 0;
-    return sum + qty * item.unitPrice;
-  }, 0);
+  const taken = [];
+  for (const item of returnableLines) taken[item.line] = asked(item) / item.unit;
+  const totalRefund = returnableLines.some((item) => asked(item) > 0)
+    ? returnRefund(order, back, taken, existingReturns.reduce((n, r) => n + (r.totalRefundAmount || 0), 0))
+    : 0;
 
   const mutation = useMutation({
     mutationFn: async () => {
@@ -76,6 +69,7 @@ export default function ProcessReturnModal({ open, onClose, order }) {
         .map((item) => ({
           productId: item.productId,
           name: item.name,
+          line: item.line,
           quantity: parseInt(quantities[item.key], 10) || 0,
         }))
         .filter((item) => item.quantity > 0);
@@ -88,6 +82,7 @@ export default function ProcessReturnModal({ open, onClose, order }) {
       toast.success("Return processed");
       queryClient.invalidateQueries({ queryKey: ["order-returns", order._id] });
       queryClient.invalidateQueries({ queryKey: ["order", order._id] });
+      queryClient.invalidateQueries({ queryKey: ["orders"] });
       if (order?.customer?._id) {
         queryClient.invalidateQueries({ queryKey: ["customer", order.customer._id] });
       }
@@ -125,7 +120,7 @@ export default function ProcessReturnModal({ open, onClose, order }) {
               <div key={item.key} className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">{item.name}</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400">${item.unitPrice.toFixed(2)} {item.ppb ? t("per piece ·") : t("each ·")} {item.remaining} {item.ppb ? t("pcs") + " " : ""}{t("returnable")}
+                  <p className="text-xs text-gray-500 dark:text-gray-400">${item.unitPrice.toFixed(2)} {item.soldPieces ? t("per piece ·") : t("each ·")} {item.remaining} {item.soldPieces ? t("pcs") + " " : ""}{t("returnable")}
                   </p>
                 </div>
                 <Input
@@ -141,12 +136,12 @@ export default function ProcessReturnModal({ open, onClose, order }) {
                 />
               </div>
             ))}
-            {soldUnits.filter((u) => u.status === "sold" && (parseInt(quantities[String(u.product)], 10) || 0) > 0).length > 0 && (
+            {soldUnits.filter((u) => u.status === "sold" && returning(u.product)).length > 0 && (
               <div className="space-y-1.5 rounded-md border border-gray-200 p-2 dark:border-gray-800">
                 <p className="text-xs font-medium text-gray-600 dark:text-gray-300">{t("Which serial numbers came back?")}</p>
                 <div className="flex flex-wrap gap-1.5">
                   {soldUnits
-                    .filter((u) => u.status === "sold" && (parseInt(quantities[String(u.product)], 10) || 0) > 0)
+                    .filter((u) => u.status === "sold" && returning(u.product))
                     .map((u) => {
                       const on = unitIds.includes(u._id);
                       return (
@@ -194,7 +189,7 @@ export default function ProcessReturnModal({ open, onClose, order }) {
             <Button type="button" variant="outline" onClick={onClose} disabled={mutation.isPending}>
               {t("Cancel")}
             </Button>
-            <Button type="submit" disabled={mutation.isPending || totalRefund <= 0}>
+            <Button type="submit" disabled={mutation.isPending || !returnableLines.some((item) => asked(item) > 0)}>
               {mutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : t("Process Return")}
             </Button>
           </div>

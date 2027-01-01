@@ -5,6 +5,7 @@ import { useT } from "@/core/shared/i18n/LangProvider";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
+import { getTodayDateString, localDayStartISO } from "@/core/shared/dateUtils";
 import { AlertCircle, Package, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ListSkeleton } from "@/components/ui/skeleton-patterns";
@@ -23,7 +24,8 @@ const TodaysOrders = () => {
     queryKey: ["orders", "today", page],
     queryFn: async () => {
       const response = await axios.get("/api/orders/todayOrders", {
-        params: { page, limit },
+        // midnight here, not on the server
+        params: { page, limit, startDate: localDayStartISO(getTodayDateString()) },
       });
       return response.data;
     },

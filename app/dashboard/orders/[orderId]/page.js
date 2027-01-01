@@ -223,7 +223,7 @@ export default function OrderDetailsPage() {
             <div className="flex justify-between text-base font-bold"><span>{t("Total")}</span><span className="tabular-nums">{money(order.total)}</span></div>
             {!isDraft && (
               <>
-                {order.returnedTotal > 0 && <div className="flex justify-between text-gray-500"><span>{t("Returned")}</span><span className="tabular-nums">-{money(order.returnedTotal)}</span></div>}
+                {order.returnedTotal > 0 && <div className="flex justify-between text-gray-500"><span>{t("Returned")}</span><span className="ltr-text tabular-nums">-{money(order.returnedTotal)}</span></div>}
                 <div className="flex justify-between text-gray-500"><span>{t("Paid")}</span><span className="tabular-nums">{money(order.amountpaid)}</span></div>
                 {order.creditUsed > 0 && <div className="flex justify-between text-green-600"><span>{t("Credit used")}</span><span className="tabular-nums">{money(order.creditUsed)}</span></div>}
                 <div className={`flex justify-between font-semibold ${remainingBalance > 0 ? "text-red-600" : "text-green-600"}`}><span>{order.creditUsed > 0 ? t("Left to pay") : t("Remaining")}</span><span className="tabular-nums">{money(remainingBalance)}</span></div>

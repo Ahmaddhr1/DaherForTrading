@@ -141,7 +141,7 @@ export default function PublicPurchaseReceiptPage() {
               {balanceRows(purchase).map(([label, value]) => (
                 <div key={label} className="flex justify-between">
                   <span className="text-gray-600">{t(label)}</span>
-                  <span className="font-medium text-gray-900">{value}</span>
+                  <span className="ltr-text font-medium text-gray-900">{value}</span>
                 </div>
               ))}
             </div>

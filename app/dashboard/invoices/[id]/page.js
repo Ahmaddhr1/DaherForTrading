@@ -370,7 +370,7 @@ export default function OrderDetailsPage() {
                 {order.returnedTotal > 0 && (
                   <div className="flex justify-between items-center pt-2 border-t">
                     <span className="text-gray-600 dark:text-gray-400">{t("Returned")}</span>
-                    <span className="font-medium text-gray-900 dark:text-gray-100">-${Number(order.returnedTotal).toFixed(2)}</span>
+                    <span className="ltr-text font-medium text-gray-900 dark:text-gray-100">-${Number(order.returnedTotal).toFixed(2)}</span>
                   </div>
                 )}
 

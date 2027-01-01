@@ -233,7 +233,7 @@ export default function PurchaseDetailsPage() {
                     <div key={i} className="flex items-start justify-between gap-3 py-3 text-sm">
                       <div>
                         <p className="font-medium text-gray-900 dark:text-gray-100">
-                          {r.quantity} × {purchase.productName}
+                          <bdi dir="ltr">{r.quantity} × {purchase.productName}</bdi>
                         </p>
                         <p className="text-gray-500 dark:text-gray-400">
                           {format(new Date(r.at), "MMM d, yyyy HH:mm")}
@@ -241,7 +241,7 @@ export default function PurchaseDetailsPage() {
                         </p>
                       </div>
                       <div className="text-end">
-                        <p className="font-medium text-gray-900 dark:text-gray-100">-${r.total.toFixed(2)}</p>
+                        <p className="font-medium text-gray-900 dark:text-gray-100"><bdi dir="ltr">-${r.total.toFixed(2)}</bdi></p>
                         {r.cashBack > 0 && <p className="text-xs text-gray-500 dark:text-gray-400">{t("{0} received back", { 0: `$${r.cashBack.toFixed(2)}` })}</p>}
                       </div>
                     </div>
@@ -306,7 +306,7 @@ export default function PurchaseDetailsPage() {
                 {balanceRows(purchase).map(([label, value]) => (
                   <div key={label} className="flex justify-between items-center">
                     <span className="text-gray-600 dark:text-gray-400">{t(label)}</span>
-                    <span className="font-medium text-gray-900 dark:text-gray-100">{value}</span>
+                    <span className="ltr-text font-medium text-gray-900 dark:text-gray-100">{value}</span>
                   </div>
                 ))}
                 <Separator />

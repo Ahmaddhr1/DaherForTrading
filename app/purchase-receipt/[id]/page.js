@@ -16,7 +16,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import PurchaseStatusBadge from "@/components/purchases/PurchaseStatusBadge";
+import { balanceRows } from "@/core/suppliers/purchaseBalance";
 import { Separator } from "@/components/ui/separator";
 
 const fetchPublicPurchase = async (id) => {
@@ -72,9 +73,7 @@ export default function PublicPurchaseReceiptPage() {
                 <Receipt className="h-5 w-5 text-primary" />
                 {t("Purchase Receipt")}
               </CardTitle>
-              <Badge className={purchase.paid ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"}>
-                {purchase.paid ? t("Paid") : t("Unpaid")}
-              </Badge>
+              <PurchaseStatusBadge purchase={purchase} />
             </div>
             <p className="text-sm text-gray-500 flex items-center gap-1 mt-1">
               <Calendar className="h-3.5 w-3.5" />
@@ -139,6 +138,12 @@ export default function PublicPurchaseReceiptPage() {
                 <span className="text-gray-600">{t("Total")}</span>
                 <span className="font-semibold text-gray-900">${purchase.total.toFixed(2)}</span>
               </div>
+              {balanceRows(purchase).map(([label, value]) => (
+                <div key={label} className="flex justify-between">
+                  <span className="text-gray-600">{t(label)}</span>
+                  <span className="font-medium text-gray-900">{value}</span>
+                </div>
+              ))}
             </div>
           </CardContent>
         </Card>

@@ -31,8 +31,8 @@ export async function GET(req) {
     const endOfToday = new Date();
     endOfToday.setHours(23, 59, 59, 999);
 
-    const datedBatches = await Purchase.find({ expiryDate: { $ne: null } })
-      .select("product quantity expiryDate createdAt")
+    const datedBatches = await Purchase.find({ expiryDate: { $ne: null }, cancelled: { $ne: true } })
+      .select("product quantity returnedQuantity expiryDate createdAt")
       .lean();
     const byProduct = new Map();
     for (const b of datedBatches) {

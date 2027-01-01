@@ -84,7 +84,7 @@ export function buildCompanyStatementReceipt(statement, periodLabel, view = "ord
         "",
         `  - ${p.productName} ${p.quantity} x $${Number(p.unitPrice || 0).toFixed(2)}`,
         `$${p.total.toFixed(2)}`,
-        p.paid ? "Paid" : "Unpaid",
+        p.paid ? "Paid" : p.amountPaid > 0 ? `$${p.owed.toFixed(2)} left` : "Unpaid",
       ]),
     ]),
   };

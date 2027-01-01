@@ -26,6 +26,28 @@ const purchaseSchema = new mongoose.Schema(
     // what's added to Company.debt when the purchase is unpaid.
     total: { type: Number, required: true },
     paid: { type: Boolean, default: false },
+    // How much of it is paid so far. Purchases saved before partial payments
+    // only have `paid`; read it through core/suppliers/purchaseBalance.js.
+    amountPaid: { type: Number },
+    // Sent back to the supplier so far (each time is listed in returns).
+    returnedQuantity: { type: Number, default: 0 },
+    returnedTotal: { type: Number, default: 0 },
+    returns: {
+      type: [
+        new mongoose.Schema(
+          { quantity: Number, total: Number, cashBack: Number, reason: String, adminName: String, at: { type: Date, default: Date.now } },
+          { _id: false }
+        ),
+      ],
+      default: [],
+    },
+    // Entered by mistake: everything went back out and it counts for nothing.
+    cancelled: { type: Boolean, default: false },
+    // The product's average cost around this delivery (costPrice.js).
+    unitCost: { type: Number },
+    stockBefore: { type: Number },
+    costBefore: { type: Number },
+    costAfter: { type: Number },
     // Expiry date of this delivery (batch). Batches still in stock are
     // worked out in core/products/batches.js for the expiry alert.
     expiryDate: { type: Date, default: null },

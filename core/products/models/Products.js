@@ -17,7 +17,10 @@ const productSchema = new mongoose.Schema(
     priceWholesale: { type: Number, default: null }, // Wholesale (tier 2)
     priceDistributor: { type: Number, default: null }, // Distributor (tier 3)
     priceVip: { type: Number, default: null }, // VIP (tier 4)
+    // Cost price: the average cost of the stock (core/suppliers/costPrice.js).
     initialPrice: { type: Number },
+    // Last price paid to a supplier, filled in on the next purchase.
+    lastPurchasePrice: { type: Number },
     profit: { type: Number },
     category: {
       type: mongoose.Types.ObjectId,

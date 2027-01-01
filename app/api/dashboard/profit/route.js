@@ -1,3 +1,4 @@
+import { netTotal } from "@/core/suppliers/purchaseBalance";
 import { NextResponse } from "next/server";
 import { connectToDB } from "@/core/platform/connectDb";
 import Order from "@/core/orders/models/Orders";
@@ -37,7 +38,7 @@ export async function GET(req) {
     // below uses (orders carry their whole item list, which is not needed).
     const [allOrders, allPurchases, allDisbursements, allPayments, allSupplierPayments, allReturns] = await Promise.all([
       Order.find({}).select("status profit amountpaid total createdAt walkIn walkInPaidAt").lean(),
-      Purchase.find({}).select("total createdAt").lean(),
+      Purchase.find({}).select("total returnedTotal createdAt").lean(),
       Disbursement.find({}).select("amount createdAt").lean(),
       Payment.find({}).select("amount createdAt").lean(),
       SupplierPayment.find({}).select("amount createdAt").lean(),
@@ -201,7 +202,8 @@ export async function GET(req) {
 
     // Process all purchases (money spent restocking from companies)
     allPurchases.forEach((purchase) => {
-      const { total, createdAt } = purchase;
+      const { createdAt } = purchase;
+      const total = netTotal(purchase);
       const isToday = createdAt >= startOfToday;
       const isLastWeek = createdAt >= startOfLastWeek && createdAt <= endOfLastWeek;
       const isLastMonth = createdAt >= startOfLastMonth && createdAt <= endOfLastMonth;

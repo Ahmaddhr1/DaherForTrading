@@ -40,7 +40,8 @@ function lookupStages() {
         from: Payment.collection.name,
         let: { customerId: "$_id" },
         pipeline: [
-          { $match: { $expr: { $eq: ["$customer", "$$customerId"] } } },
+          // Cash given back to them isn't a payment from them.
+          { $match: { $expr: { $eq: ["$customer", "$$customerId"] }, amount: { $gt: 0 } } },
           { $sort: { createdAt: -1 } },
           { $limit: 1 },
           { $project: { createdAt: 1 } },
@@ -99,7 +100,7 @@ export async function getOverdueCustomers({ minDays = DEFAULT_OVERDUE_DAYS, page
 // to show the overdue flag on their own detail page.
 export async function getCustomerOverdueInfo(customerId) {
   const [lastPayment, oldestUnpaid] = await Promise.all([
-    Payment.findOne({ customer: customerId }).sort({ createdAt: -1 }).select("createdAt"),
+    Payment.findOne({ customer: customerId, amount: { $gt: 0 } }).sort({ createdAt: -1 }).select("createdAt"),
     Order.findOne({ customer: customerId, status: { $in: OPEN } }).sort({ createdAt: 1 }).select("createdAt"),
   ]);
   const dates = [lastPayment?.createdAt, oldestUnpaid?.createdAt].filter(Boolean);

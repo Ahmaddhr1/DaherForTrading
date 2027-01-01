@@ -400,9 +400,9 @@ export default function OrderDetailsPage() {
 
                 {typeof order.customer?.debt === "number" && (
                   <div className="flex justify-between items-center pt-2 border-t">
-                    <span className="text-gray-600 dark:text-gray-400">{t("Customer's Total Debt")}</span>
+                    <span className="text-gray-600 dark:text-gray-400">{order.customer.debt < 0 ? t("Their credit") : t("Customer's Total Debt")}</span>
                     <span className={`font-semibold ${order.customer.debt > 0 ? "text-red-600" : "text-gray-900 dark:text-gray-100"}`}>
-                      ${order.customer.debt.toFixed(2)}
+                      ${Math.abs(order.customer.debt).toFixed(2)}
                     </span>
                   </div>
                 )}

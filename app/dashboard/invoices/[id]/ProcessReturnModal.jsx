@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Loader2 } from "lucide-react";
 import { useModule } from "@/modules/ModulesProvider";
+import CashOrCredit from "@/components/payments/CashOrCredit";
 import { returnedPerLine, lineRefund, returnRefund, perUnit } from "@/core/orders/returnMath";
 
 const NONE = [];
@@ -22,6 +23,7 @@ export default function ProcessReturnModal({ open, onClose, order }) {
   const [reason, setReason] = useState("");
   const [restocked, setRestocked] = useState(true);
   const [unitIds, setUnitIds] = useState([]);
+  const [cash, setCash] = useState(false);
   const queryClient = useQueryClient();
   const hasSerials = useModule("serials");
   // Serial / IMEI units sold on this order: tick the ones that came back.
@@ -63,6 +65,10 @@ export default function ProcessReturnModal({ open, onClose, order }) {
     ? returnRefund(order, back, taken, existingReturns.reduce((n, r) => n + (r.totalRefundAmount || 0), 0))
     : 0;
 
+  // They paid for part of what comes back: give it in cash or keep it as credit.
+  const debt = order?.customer?.debt;
+  const credit = typeof debt === "number" ? Math.min(totalRefund, Math.max(0, Math.round((totalRefund - debt) * 100) / 100)) : 0;
+
   const mutation = useMutation({
     mutationFn: async () => {
       const items = returnableLines
@@ -75,7 +81,7 @@ export default function ProcessReturnModal({ open, onClose, order }) {
         .filter((item) => item.quantity > 0);
 
       return (
-        await axios.post(`/api/orders/${order._id}/returns`, { items, reason, restocked, unitIds })
+        await axios.post(`/api/orders/${order._id}/returns`, { items, reason, restocked, unitIds, cashBack: credit > 0 && cash })
       ).data;
     },
     onSuccess: () => {
@@ -83,6 +89,7 @@ export default function ProcessReturnModal({ open, onClose, order }) {
       queryClient.invalidateQueries({ queryKey: ["order-returns", order._id] });
       queryClient.invalidateQueries({ queryKey: ["order", order._id] });
       queryClient.invalidateQueries({ queryKey: ["orders"] });
+      queryClient.invalidateQueries({ queryKey: ["payments-history"] });
       if (order?.customer?._id) {
         queryClient.invalidateQueries({ queryKey: ["customer", order.customer._id] });
       }
@@ -180,8 +187,18 @@ export default function ProcessReturnModal({ open, onClose, order }) {
             {t("Add returned items back to inventory")}
           </label>
 
+          {credit > 0 && (
+            <CashOrCredit
+              cash={cash}
+              onChange={setCash}
+              title={t("They already paid {0} of this. What happens to it?", { 0: `$${credit.toFixed(2)}` })}
+              cashLabel={t("Give it back in cash")}
+              creditLabel={t("Keep it as their credit")}
+            />
+          )}
+
           <div className="bg-gray-50 dark:bg-gray-950 rounded-lg p-4 flex items-center justify-between">
-            <span className="text-sm font-medium text-gray-700 dark:text-gray-300">{t("Refund (reduces debt)")}</span>
+            <span className="text-sm font-medium text-gray-700 dark:text-gray-300">{credit > 0 ? t("Refund") : t("Refund (reduces debt)")}</span>
             <span className="font-bold text-green-600">${totalRefund.toFixed(2)}</span>
           </div>
 

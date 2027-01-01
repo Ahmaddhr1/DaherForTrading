@@ -7,7 +7,7 @@ import { getUserFromCookie } from "@/core/platform/auth";
 import { logActivity } from "@/core/audit/activityLog";
 import { auditView, diffViews, snapshotChanges, extraChange, describeChanges } from "@/core/audit/audit";
 import { requirePermission } from "@/core/platform/permissions";
-import { recordCustomerPayment } from "@/core/payments/recordPayment";
+import { recordCustomerPayment, refundCustomerCredit } from "@/core/payments/recordPayment";
 import { applyUnallocatedPayments } from "@/core/payments/applyPayments";
 
 // Create a payment against a customer's outstanding debt.
@@ -17,7 +17,7 @@ export async function POST(req) {
   if (forbidden) return forbidden;
 
   try {
-    const { customerId, amount } = await req.json();
+    const { customerId, amount, refund } = await req.json();
 
     if (!customerId) {
       return NextResponse.json({ error: "Customer is required" }, { status: 400 });
@@ -34,6 +34,28 @@ export async function POST(req) {
     const customer = await Customer.findById(customerId);
     if (!customer) {
       return NextResponse.json({ error: "Customer not found" }, { status: 404 });
+    }
+
+    // Giving a customer's credit back to them in cash.
+    if (refund) {
+      const result = await refundCustomerCredit({ customerId, amount: paymentAmount });
+      if (!result) {
+        return NextResponse.json({ error: `This customer's credit is $${Math.max(0, -(customer.debt || 0)).toFixed(2)}` }, { status: 400 });
+      }
+      await logActivity({
+        admin: await getUserFromCookie(),
+        action: "payment.refund",
+        entityType: "Payment",
+        entityId: result.payment._id,
+        entityLabel: customer.fullName,
+        summary: `Gave $${paymentAmount} back in cash to ${customer.fullName}`,
+        changes: [
+          extraChange("amount", "Cash given back", null, paymentAmount, "money"),
+          extraChange("customer.debt", "Customer debt", result.previousDebt, result.newDebt, "money"),
+        ],
+        metadata: { customerId, previousDebt: result.previousDebt, newDebt: result.newDebt },
+      });
+      return NextResponse.json({ message: "Cash refund recorded", payment: result.payment, newDebt: result.newDebt, remaining: result.newDebt }, { status: 201 });
     }
 
     const previousDebt = customer.debt || 0;

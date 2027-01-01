@@ -1,3 +1,4 @@
+import { NET_TOTAL, NET_QUANTITY } from "@/core/suppliers/purchaseBalance";
 import { connectToDB } from "@/core/platform/connectDb";
 import { returnsForReports } from "@/core/reports/returnProfit";
 import Order from "@/core/orders/models/Orders";
@@ -70,6 +71,7 @@ export async function GET(req, { params }) {
       {
         $match: {
           product: product._id,
+          cancelled: { $ne: true },
           ...(hasDateFilter ? { createdAt: dateMatch } : {}),
         },
       },
@@ -81,9 +83,9 @@ export async function GET(req, { params }) {
             {
               $project: {
                 _id: 1,
-                quantity: 1,
+                quantity: NET_QUANTITY,
                 unitPrice: 1,
-                total: 1,
+                total: NET_TOTAL,
                 createdAt: 1,
               },
             },
@@ -92,8 +94,8 @@ export async function GET(req, { params }) {
             {
               $group: {
                 _id: null,
-                totalQuantity: { $sum: "$quantity" },
-                totalCost: { $sum: "$total" },
+                totalQuantity: { $sum: NET_QUANTITY },
+                totalCost: { $sum: NET_TOTAL },
               },
             },
           ],

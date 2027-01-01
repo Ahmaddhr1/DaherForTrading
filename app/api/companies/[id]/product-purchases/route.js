@@ -1,3 +1,4 @@
+import { NET_TOTAL, NET_QUANTITY } from "@/core/suppliers/purchaseBalance";
 import mongoose from "mongoose";
 import { connectToDB } from "@/core/platform/connectDb";
 import Company from "@/core/suppliers/models/Company";
@@ -24,7 +25,7 @@ export async function GET(req, { params }) {
       return NextResponse.json({ message: "Company not found" }, { status: 404 });
     }
 
-    const match = { company: company._id };
+    const match = { company: company._id, cancelled: { $ne: true } };
     if (startDateParam || endDateParam) {
       // The client resolves these to precise instants before sending them
       // (see core/shared/dateUtils.js localDayStartISO/localDayEndISO).
@@ -51,10 +52,10 @@ export async function GET(req, { params }) {
         $group: {
           _id: "$product",
           name: { $first: { $ifNull: ["$productInfo.name", "$productName"] } },
-          quantity: { $sum: "$quantity" },
-          totalSpent: { $sum: "$total" },
+          quantity: { $sum: NET_QUANTITY },
+          totalSpent: { $sum: NET_TOTAL },
           expectedRevenue: {
-            $sum: { $multiply: ["$quantity", { $ifNull: ["$productInfo.price", 0] }] },
+            $sum: { $multiply: [NET_QUANTITY, { $ifNull: ["$productInfo.price", 0] }] },
           },
         },
       },

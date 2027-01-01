@@ -11,7 +11,7 @@ export async function GET() {
       {
         $group: {
           _id: null,
-          totalDebt: { $sum: "$debt" },
+          totalDebt: { $sum: { $max: [0, "$debt"] } },
         },
       },
     ]);

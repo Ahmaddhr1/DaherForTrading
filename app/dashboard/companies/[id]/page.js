@@ -1,13 +1,15 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import axios from "axios";
-import { Building2, Phone, MapPin, Pencil, Plus, History, FileText, PhoneCall, DollarSign, CalendarDays } from "lucide-react";
+import { Building2, Phone, MapPin, Pencil, Plus, History, FileText, PhoneCall, DollarSign, CalendarDays, Wallet } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { PageHeaderSkeleton, FormSkeleton } from "@/components/ui/skeleton-patterns";
+import { PayCompanyDialog } from "@/components/payments/SupplierMoney";
 import { useT } from "@/core/shared/i18n/LangProvider";
 import { format } from "@/core/shared/i18n/date";
 import { useHasPermission } from "@/core/platform/useHasPermission";
@@ -21,6 +23,8 @@ export default function CompanyViewPage() {
   const { id } = useParams();
   const { hasPermission: canEdit } = useHasPermission("canEditCompanies");
   const { hasPermission: canRecordPurchases } = useHasPermission("canRecordPurchases");
+
+  const [payOpen, setPayOpen] = useState(false);
 
   const { data: company, isLoading, isError } = useQuery({
     queryKey: ["company", id],
@@ -56,6 +60,7 @@ export default function CompanyViewPage() {
 
   return (
     <div className="min-h-screen bg-gray-50/30 dark:bg-gray-900/30 py-8">
+      {payOpen && <PayCompanyDialog open company={company} onClose={() => setPayOpen(false)} />}
       <div className="container mx-auto px-4">
         <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
@@ -72,6 +77,9 @@ export default function CompanyViewPage() {
               <Link href={`/dashboard/companies/${id}/addpurchase`}>
                 <Button className="flex items-center gap-2"><Plus className="h-4 w-4" />{t("New Purchase")}</Button>
               </Link>
+            )}
+            {canRecordPurchases && debt !== 0 && (
+              <Button variant="outline" onClick={() => setPayOpen(true)} className="flex items-center gap-2"><Wallet className="h-4 w-4" />{debt < 0 ? t("Get money back") : t("Pay supplier")}</Button>
             )}
             {canEdit && (
               <Link href={`/dashboard/companies/${id}/edit`}>
@@ -112,9 +120,9 @@ export default function CompanyViewPage() {
             <CardHeader className="pb-2"><CardTitle className="text-lg">{t("Summary")}</CardTitle></CardHeader>
             <CardContent className="space-y-3">
               <div className={`rounded-lg border p-4 ${debt > 0 ? "border-red-200 bg-red-50 dark:border-red-900/50 dark:bg-red-900/20" : "border-green-200 bg-green-50 dark:border-green-900/50 dark:bg-green-900/20"}`}>
-                <p className="flex items-center gap-1.5 text-sm text-gray-600 dark:text-gray-400"><DollarSign className="h-4 w-4" />{t("We Owe Them")}</p>
-                <p className={`text-2xl font-bold ${debt > 0 ? "text-red-600 dark:text-red-400" : "text-green-700 dark:text-green-400"}`}>${debt.toLocaleString()}</p>
-                <p className="text-xs text-gray-500 dark:text-gray-400">{debt > 0 ? t("We Owe Them") : t("Settled")}</p>
+                <p className="flex items-center gap-1.5 text-sm text-gray-600 dark:text-gray-400"><DollarSign className="h-4 w-4" />{debt < 0 ? t("They owe you") : t("We Owe Them")}</p>
+                <p className={`text-2xl font-bold ${debt > 0 ? "text-red-600 dark:text-red-400" : "text-green-700 dark:text-green-400"}`}>${Math.abs(debt).toLocaleString()}</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400">{debt > 0 ? t("We Owe Them") : debt < 0 ? t("Credit from goods you returned") : t("Settled")}</p>
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-gray-600 dark:text-gray-400">{t("Total Purchases")}</span>

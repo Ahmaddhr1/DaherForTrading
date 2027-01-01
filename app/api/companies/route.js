@@ -1,3 +1,4 @@
+import { NET_TOTAL, NET_QUANTITY } from "@/core/suppliers/purchaseBalance";
 import { connectToDB } from "@/core/platform/connectDb";
 import Company from "@/core/suppliers/models/Company";
 import Purchase from "@/core/suppliers/models/Purchase";
@@ -77,7 +78,7 @@ export async function GET(req) {
     let query = {};
 
     if (search) {
-      query.name = { $regex: new RegExp(search, "i") };
+      query.name = { $regex: new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i") };
     }
 
     if (debtFilter === "hasDebt") {
@@ -111,7 +112,7 @@ export async function GET(req) {
     const [debtAgg, purchaseAgg] = await Promise.all([
       Company.aggregate([
         { $match: query },
-        { $group: { _id: null, totalDebt: { $sum: "$debt" } } },
+        { $group: { _id: null, totalDebt: { $sum: { $max: [0, "$debt"] } } } },
       ]),
       Purchase.aggregate([
         ...(hasDateFilter ? [{ $match: { createdAt: dateMatch } }] : []),
@@ -127,12 +128,12 @@ export async function GET(req) {
         {
           $group: {
             _id: null,
-            totalSpent: { $sum: "$total" },
+            totalSpent: { $sum: NET_TOTAL },
             // Expected revenue if the purchased stock sells at each
             // product's CURRENT price - an approximation, since prices can
             // change between purchase and sale.
             expectedRevenue: {
-              $sum: { $multiply: ["$quantity", { $ifNull: ["$productInfo.price", 0] }] },
+              $sum: { $multiply: [NET_QUANTITY, { $ifNull: ["$productInfo.price", 0] }] },
             },
           },
         },

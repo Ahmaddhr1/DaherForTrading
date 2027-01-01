@@ -1,8 +1,28 @@
 import { NextResponse } from "next/server";
 import { connectToDB } from "@/core/platform/connectDb";
+import { getUserFromCookie } from "@/core/platform/auth";
+import { requirePermission } from "@/core/platform/permissions";
+import { respondError } from "@/core/shared/serviceError";
+import { paySupplier } from "@/core/suppliers/purchaseChanges";
 import SupplierPayment from "@/core/payments/models/SupplierPayment";
 import Company from "@/core/suppliers/models/Company";
 import "@/core/suppliers/models/Purchase";
+
+// Pay a supplier any amount of what we owe them: { companyId, amount }, or
+// record a credit they gave back in cash: { companyId, amount, refund: true }.
+export async function POST(req) {
+  await connectToDB();
+  const admin = await getUserFromCookie();
+  const forbidden = await requirePermission(admin, "canRecordPurchases");
+  if (forbidden) return forbidden;
+  try {
+    const { companyId, amount, refund } = await req.json();
+    const result = await paySupplier({ companyId, amount, refund: !!refund, admin });
+    return NextResponse.json({ message: "Payment recorded successfully", ...result }, { status: 201 });
+  } catch (error) {
+    return respondError(error, { message: "Error recording supplier payment" });
+  }
+}
 
 // Paginated, filterable list of payments made to companies (suppliers) -
 // same shape as GET /api/payments so the Payments tab can share its UI.

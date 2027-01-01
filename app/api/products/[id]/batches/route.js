@@ -12,8 +12,8 @@ export async function GET(req, { params }) {
     const { id } = await params;
     const product = await Product.findById(id).select("quantity").lean();
     if (!product) return NextResponse.json({ message: "Product not found" }, { status: 404 });
-    const batches = await Purchase.find({ product: id, expiryDate: { $ne: null } })
-      .select("quantity expiryDate createdAt company")
+    const batches = await Purchase.find({ product: id, expiryDate: { $ne: null }, cancelled: { $ne: true } })
+      .select("quantity returnedQuantity expiryDate createdAt company")
       .populate({ path: "company", select: "name" })
       .lean();
     const inStock = batchesInStock(product.quantity, batches).map((b) => ({

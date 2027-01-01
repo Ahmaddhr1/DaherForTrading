@@ -36,6 +36,8 @@ const ADJUSTMENT_LABELS = {
   expired: "Expired",
   correction: "Correction",
   other: "Other",
+  returned: "Customer Return",
+  supplierReturn: "Returned to supplier",
 };
 
 export default function ProductStockHistoryPage() {

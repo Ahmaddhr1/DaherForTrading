@@ -4,7 +4,7 @@
 // latest expiry down and filling them with the product's current quantity
 // tells which batches - and how many units of each - are still on the shelf.
 //
-// batches: [{ _id, quantity, expiryDate, createdAt }] for ONE product.
+// batches: [{ _id, quantity, returnedQuantity (sent back to the supplier), expiryDate, createdAt }] for ONE product.
 // Returns the batches still in stock with `remaining`, earliest expiry first.
 export function batchesInStock(stockQuantity, batches) {
   let left = Math.max(0, Number(stockQuantity) || 0);
@@ -14,7 +14,7 @@ export function batchesInStock(stockQuantity, batches) {
   const inStock = [];
   for (const b of sorted) {
     if (left <= 0) break;
-    const remaining = Math.min(Number(b.quantity) || 0, left);
+    const remaining = Math.min((Number(b.quantity) || 0) - (b.returnedQuantity || 0), left);
     left -= remaining;
     if (remaining > 0) inStock.push({ ...b, remaining });
   }

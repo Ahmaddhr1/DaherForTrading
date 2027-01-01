@@ -7,11 +7,11 @@ import { applyThermalPageSize } from "@/core/printing/thermalPageSize";
 import DirectPrintButton, { useDirectPrint } from "@/components/DirectPrintButton";
 import { useRouter } from "next/navigation";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "next/navigation";
 import { format } from "@/core/shared/i18n/date";
-import { Package, Building2, Calendar, Printer, MessageCircle, Receipt } from "lucide-react";
+import { Package, Building2, Calendar, Printer, MessageCircle, Receipt, Wallet, Undo2, Ban } from "lucide-react";
 import PurchaseThermalReceipt from "./PurchaseThermalReceipt";
 
 import {
@@ -23,7 +23,11 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import PurchaseStatusBadge from "@/components/purchases/PurchaseStatusBadge";
+import ReturnPurchaseDialog from "@/components/purchases/ReturnPurchaseDialog";
+import { PayPurchaseDialog } from "@/components/payments/SupplierMoney";
+import { balanceRows, dueOn, netQuantity } from "@/core/suppliers/purchaseBalance";
+import { useHasPermission } from "@/core/platform/useHasPermission";
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -42,6 +46,8 @@ export default function PurchaseDetailsPage() {
   const directPrint = useDirectPrint();
   const router = useRouter();
   const { id: companyId, purchaseId } = useParams();
+  const { hasPermission: canRecordPurchases } = useHasPermission("canRecordPurchases");
+  const [dialog, setDialog] = useState(null); // "pay" | "return" | "cancel"
 
   const { data: purchase, isLoading, isError } = useQuery({
     queryKey: ["purchase", purchaseId],
@@ -125,9 +131,7 @@ export default function PurchaseDetailsPage() {
               <h1 className="text-xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100">{t("Purchase Receipt")}</h1>
               <p className="text-gray-600 dark:text-gray-400 mt-1">{t("Purchase #")}{purchase._id}</p>
             </div>
-            <Badge className={`px-3 py-1 text-sm font-medium self-start sm:self-auto ${purchase.paid ? "bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-400" : "bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-400"}`}>
-              {purchase.paid ? t("Paid") : t("Unpaid")}
-            </Badge>
+            <PurchaseStatusBadge purchase={purchase} className="px-3 py-1 text-sm font-medium self-start sm:self-auto" />
           </div>
           <div className="flex items-center text-gray-500 dark:text-gray-400 text-sm">
             <Calendar className="h-4 w-4 me-1" />
@@ -149,10 +153,34 @@ export default function PurchaseDetailsPage() {
               <MessageCircle className="h-4 w-4" />
               {t("Share via WhatsApp")}
             </Button>
+            {canRecordPurchases && !purchase.cancelled && (
+              <>
+                {dueOn(purchase) > 0 && (
+                  <Button onClick={() => setDialog("pay")} className="flex items-center gap-2">
+                    <Wallet className="h-4 w-4" />
+                    {t("Pay")}
+                  </Button>
+                )}
+                {netQuantity(purchase) > 0 && (
+                  <Button variant="outline" onClick={() => setDialog("return")} className="flex items-center gap-2">
+                    <Undo2 className="h-4 w-4" />
+                    {t("Return to supplier")}
+                  </Button>
+                )}
+                {!purchase.returnedQuantity && (
+                  <Button variant="outline" onClick={() => setDialog("cancel")} className="flex items-center gap-2 text-red-600 hover:text-red-700 dark:text-red-400">
+                    <Ban className="h-4 w-4" />
+                    {t("Cancel purchase")}
+                  </Button>
+                )}
+              </>
+            )}
           </div>
         </div>
 
         <PurchaseThermalReceipt purchase={purchase} />
+        {dialog === "pay" && <PayPurchaseDialog purchase={purchase} companyName={purchase.company?.name} onClose={() => setDialog(null)} />}
+        {(dialog === "return" || dialog === "cancel") && <ReturnPurchaseDialog purchase={purchase} mode={dialog} onClose={() => setDialog(null)} />}
 
         <div className="grid gap-6 lg:grid-cols-3">
           <div className="lg:col-span-2 space-y-6">
@@ -191,6 +219,36 @@ export default function PurchaseDetailsPage() {
                 </Table>
               </CardContent>
             </Card>
+
+            {purchase.returns?.length > 0 && (
+              <Card className="shadow-sm border-gray-200 dark:border-gray-800">
+                <CardHeader className="pb-4">
+                  <CardTitle className="flex items-center text-lg">
+                    <Undo2 className="h-5 w-5 me-2 text-primary" />
+                    {purchase.cancelled ? t("Cancelled") : t("Returned to supplier")}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="divide-y divide-gray-100 dark:divide-gray-800">
+                  {purchase.returns.map((r, i) => (
+                    <div key={i} className="flex items-start justify-between gap-3 py-3 text-sm">
+                      <div>
+                        <p className="font-medium text-gray-900 dark:text-gray-100">
+                          {r.quantity} × {purchase.productName}
+                        </p>
+                        <p className="text-gray-500 dark:text-gray-400">
+                          {format(new Date(r.at), "MMM d, yyyy HH:mm")}
+                          {r.reason ? ` · ${r.reason}` : ""}
+                        </p>
+                      </div>
+                      <div className="text-end">
+                        <p className="font-medium text-gray-900 dark:text-gray-100">-${r.total.toFixed(2)}</p>
+                        {r.cashBack > 0 && <p className="text-xs text-gray-500 dark:text-gray-400">{t("{0} received back", { 0: `$${r.cashBack.toFixed(2)}` })}</p>}
+                      </div>
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+            )}
           </div>
 
           <div className="space-y-6">
@@ -245,18 +303,22 @@ export default function PurchaseDetailsPage() {
                     <span className="text-gray-500 dark:text-gray-400">{formatLL(purchase.total, settings.dollarRate)}</span>
                   </div>
                 )}
+                {balanceRows(purchase).map(([label, value]) => (
+                  <div key={label} className="flex justify-between items-center">
+                    <span className="text-gray-600 dark:text-gray-400">{t(label)}</span>
+                    <span className="font-medium text-gray-900 dark:text-gray-100">{value}</span>
+                  </div>
+                ))}
                 <Separator />
                 <div className="flex justify-between items-center pt-2">
                   <span className="font-semibold text-gray-900 dark:text-gray-100">{t("Status")}</span>
-                  <Badge variant="outline" className={purchase.paid ? "bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-400" : "bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-400"}>
-                    {purchase.paid ? t("Paid") : t("Unpaid")}
-                  </Badge>
+                  <PurchaseStatusBadge purchase={purchase} />
                 </div>
                 {typeof purchase.company?.debt === "number" && (
                   <div className="flex justify-between items-center pt-2 border-t">
-                    <span className="text-gray-600 dark:text-gray-400">{t("Supplier's Total Debt")}</span>
+                    <span className="text-gray-600 dark:text-gray-400">{purchase.company.debt < 0 ? t("They owe you") : t("Supplier's Total Debt")}</span>
                     <span className={`font-semibold ${purchase.company.debt > 0 ? "text-red-600" : "text-gray-900 dark:text-gray-100"}`}>
-                      ${purchase.company.debt.toFixed(2)}
+                      ${Math.abs(purchase.company.debt).toFixed(2)}
                     </span>
                   </div>
                 )}

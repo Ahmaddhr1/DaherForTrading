@@ -13,18 +13,18 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { FiltersPanel } from "@/components/ui/filters-panel";
 import { ChevronLeft, ChevronRight, Plus, History, DollarSign, Package, Eye, CheckCircle } from "lucide-react";
-import { toast } from "@/core/shared/i18n/toast";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import PurchaseStatusBadge from "@/components/purchases/PurchaseStatusBadge";
+import { PayPurchaseDialog } from "@/components/payments/SupplierMoney";
+import { dueOn, purchaseStatus } from "@/core/suppliers/purchaseBalance";
 import { useHasPermission } from "@/core/platform/useHasPermission";
 import { TableSkeleton } from "@/components/ui/skeleton-patterns";
 import { format } from "@/core/shared/i18n/date";
 import { useParams } from "next/navigation";
 import axios from "axios";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { localDayStartISO, localDayEndISO } from "@/core/shared/dateUtils";
 import ProductPurchaseBreakdown from "./ProductPurchaseBreakdown";
@@ -37,21 +37,7 @@ export default function CompanyPurchasesPage() {
   const [endDate, setEndDate] = useState("");
   const limit = 10;
   const [payTarget, setPayTarget] = useState(null);
-  const queryClient = useQueryClient();
   const { hasPermission: canRecordPurchases } = useHasPermission("canRecordPurchases");
-
-  // Paying an unpaid purchase reduces what we owe this company and records a
-  // supplier payment (listed under Payments > Supplier payments).
-  const markPaidMutation = useMutation({
-    mutationFn: async (purchaseId) => (await axios.put(`/api/purchases/${purchaseId}/markpaid`)).data,
-    onSuccess: () => {
-      toast.success("Purchase marked as paid - supplier payment recorded");
-      setPayTarget(null);
-      queryClient.invalidateQueries({ queryKey: ["company-purchases", id] });
-      queryClient.invalidateQueries({ queryKey: ["supplier-payments"] });
-    },
-    onError: (err) => toast.error(err.response?.data?.message || "Failed to mark purchase as paid"),
-  });
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ["company-purchases", id, page, startDate, endDate],
@@ -208,19 +194,25 @@ export default function CompanyPurchasesPage() {
                       <TableCell>{(page - 1) * limit + index + 1}</TableCell>
                       <TableCell className="font-medium">{purchase.productName}</TableCell>
                       <TableCell className="text-center">${purchase.unitPrice.toFixed(2)}</TableCell>
-                      <TableCell className="text-center">{purchase.quantity}</TableCell>
+                      <TableCell className="text-center">
+                        {purchase.quantity}
+                        {purchase.returnedQuantity > 0 && !purchase.cancelled && (
+                          <p className="text-xs text-gray-500 dark:text-gray-400">{t("{0} returned", { 0: purchase.returnedQuantity })}</p>
+                        )}
+                      </TableCell>
                       <TableCell className="text-center font-medium">${purchase.total.toFixed(2)}</TableCell>
                       <TableCell className="text-center">
-                        <Badge variant={purchase.paid ? "default" : "destructive"} className={purchase.paid ? "bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-400" : ""}>
-                          {purchase.paid ? t("Paid") : t("Unpaid")}
-                        </Badge>
+                        <PurchaseStatusBadge purchase={purchase} />
+                        {purchaseStatus(purchase) === "partial" && (
+                          <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{t("{0} left", { 0: `$${dueOn(purchase).toFixed(2)}` })}</p>
+                        )}
                       </TableCell>
                       <TableCell className="text-gray-500 dark:text-gray-400 text-sm">
                         {format(new Date(purchase.createdAt), "MMM d, yyyy HH:mm")}
                       </TableCell>
                       <TableCell className="text-end">
                         <div className="flex items-center justify-end gap-1">
-                          {!purchase.paid && canRecordPurchases && (
+                          {!purchase.cancelled && dueOn(purchase) > 0 && canRecordPurchases && (
                             <Button
                               variant="outline"
                               size="sm"
@@ -228,7 +220,7 @@ export default function CompanyPurchasesPage() {
                               className="flex items-center gap-1 text-green-700 border-green-300 hover:bg-green-50 dark:text-green-400 dark:border-green-900 dark:hover:bg-green-950/40"
                             >
                               <CheckCircle className="h-3.5 w-3.5" />
-                              {t("Mark as paid")}
+                              {t("Pay")}
                             </Button>
                           )}
                           <Link href={`/dashboard/companies/${id}/purchases/${purchase._id}`}>
@@ -276,28 +268,7 @@ export default function CompanyPurchasesPage() {
         )}
       </div>
 
-      <ConfirmDialog
-        open={!!payTarget}
-        onClose={() => !markPaidMutation.isPending && setPayTarget(null)}
-        title={t("Mark purchase as paid?")}
-        description={
-          payTarget
-            ? t(
-            "Pay {0} ${1} for {2} x {3}? This reduces what you owe them and records a supplier payment.",
-            {
-              0: data?.companyName || "this company",
-              1: payTarget.total.toFixed(2),
-              2: payTarget.quantity,
-              3: payTarget.productName
-            }
-          )
-            : ""
-        }
-        confirmLabel={t("Mark as Paid")}
-        variant="default"
-        loading={markPaidMutation.isPending}
-        onConfirm={() => markPaidMutation.mutate(payTarget._id)}
-      />
+      <PayPurchaseDialog purchase={payTarget} companyName={data?.companyName} onClose={() => setPayTarget(null)} />
     </div>
   );
 }

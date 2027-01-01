@@ -254,3 +254,44 @@ export async function markUnitsReturned(unitIds, admin = null, note = "Customer 
 export async function hasUnits(productIds) {
   return !!(await SerialUnit.exists({ product: { $in: productIds } }));
 }
+
+// ---- Going back to the supplier --------------------------------------------
+
+// Before goods go back (or a purchase is cancelled): which units of that
+// delivery leave. `keep`: how many of it stay with us.
+export async function planSupplierReturn({ purchaseId, keep, cancel = false, chosen = [] }) {
+  if (!isId(purchaseId)) return [];
+  const units = await SerialUnit.find({ purchase: purchaseId }).select("_id serial status").lean();
+  if (!units.length) return [];
+  const sold = units.find((u) => u.status === "sold");
+  if (cancel && sold) throw bad(`${sold.serial} from this purchase was already sold, so it can't be cancelled`);
+  const here = units.filter((u) => u.status !== "sold");
+  const mustGo = Math.min(here.length, Math.max(0, units.length - Math.max(0, keep)));
+  if (!mustGo) return [];
+  if (mustGo === here.length) return here.map((u) => u._id);
+  const picked = new Set((chosen || []).map(String));
+  const mine = here.filter((u) => picked.has(String(u._id)));
+  if (mine.length !== mustGo) throw bad(`Pick which ${mustGo} serial number(s) go back`);
+  return mine.map((u) => u._id);
+}
+
+// They're no longer ours: taken off the list, so the same numbers can be
+// received again later. The activity log keeps them.
+export async function removeUnits(unitIds, admin = null) {
+  const units = await SerialUnit.find({ _id: { $in: unitIds } }).populate("product", "name").lean();
+  if (!units.length) return;
+  await SerialUnit.deleteMany({ _id: { $in: unitIds } });
+  await logActivity({
+    admin,
+    action: "product.serialStatus",
+    entityType: "Product",
+    entityId: units[0].product?._id,
+    entityLabel: units[0].product?.name,
+    summary: `Serial number(s) sent back to the supplier: ${units.map((u) => u.serial).join(", ")}`,
+  });
+}
+
+export async function unitsForPurchase(purchaseId) {
+  if (!isId(purchaseId)) return [];
+  return SerialUnit.find({ purchase: purchaseId }).select("serial status").lean();
+}

@@ -6,6 +6,8 @@ import BusinessHeading from "@/components/BusinessHeading";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { format } from "@/core/shared/i18n/date";
+import { balanceRows, purchaseStatus } from "@/core/suppliers/purchaseBalance";
+import { purchaseStatusLabel } from "@/components/purchases/PurchaseStatusBadge";
 import { useSettings, formatLL } from "@/core/shared/currency";
 
 // Same narrow 80mm thermal-receipt look as the order receipt (see
@@ -26,6 +28,7 @@ export default function PurchaseThermalReceipt({ purchase }) {
   const taxRate = purchase.taxRate || 0;
   const taxAmount = purchase.taxAmount || 0;
   const dollarRate = settings?.dollarRate;
+  const status = purchaseStatus(purchase);
   const companyDebt = purchase.company?.debt;
 
   return createPortal(
@@ -86,9 +89,15 @@ export default function PurchaseThermalReceipt({ purchase }) {
             <span>{formatLL(purchase.total, dollarRate)}</span>
           </div>
         )}
+        {balanceRows(purchase).map(([label, value]) => (
+          <div key={label} className="flex justify-between">
+            <span>{t(label)}</span>
+            <span>{value}</span>
+          </div>
+        ))}
         <div className="flex justify-between font-bold">
           <span>{t("Status")}</span>
-          <span>{purchase.paid ? t("PAID") : t("NOT PAID")}</span>
+          <span>{status === "paid" ? t("PAID") : status === "unpaid" ? t("NOT PAID") : t(purchaseStatusLabel(purchase))}</span>
         </div>
 
         {typeof companyDebt === "number" && (
@@ -96,7 +105,7 @@ export default function PurchaseThermalReceipt({ purchase }) {
             <div className="thermal-rule my-1" />
             <div className="flex justify-between font-bold">
               <span>{t("Supplier Total Debt")}</span>
-              <span>${companyDebt.toFixed(2)}</span>
+              <span>{companyDebt < 0 ? "-" : ""}${Math.abs(companyDebt).toFixed(2)}</span>
             </div>
           </>
         )}

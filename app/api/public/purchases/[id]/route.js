@@ -27,6 +27,10 @@ export async function GET(_, { params }) {
         taxAmount: purchase.taxAmount,
         total: purchase.total,
         paid: purchase.paid,
+        amountPaid: purchase.amountPaid,
+        returnedQuantity: purchase.returnedQuantity,
+        returnedTotal: purchase.returnedTotal,
+        cancelled: purchase.cancelled,
         createdAt: purchase.createdAt,
       },
       { status: 200 }

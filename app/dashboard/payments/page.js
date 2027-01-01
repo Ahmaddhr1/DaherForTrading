@@ -175,7 +175,7 @@ export default function PaymentsPage() {
               </div>
               <div className="min-w-0">
                 <h1 className="text-xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100 truncate">{t("Payments")}</h1>
-                <p className="text-gray-600 dark:text-gray-400 text-sm sm:text-base truncate">
+                <p className="text-gray-600 dark:text-gray-400 text-sm sm:text-base sm:truncate">
                   {view === "suppliers" ? t("Payments made to your companies (suppliers)") : t("Payment history across all customers")}
                 </p>
               </div>
@@ -188,9 +188,9 @@ export default function PaymentsPage() {
               </Button>
             )}
             {canRecordPurchases && view === "suppliers" && (
-              <Button data-keep-label onClick={() => setPayOpen(true)} className="flex items-center gap-2 shrink-0">
+              <Button aria-label={t("Pay a supplier")} onClick={() => setPayOpen(true)} className="flex items-center gap-2 shrink-0">
                 <Plus className="h-4 w-4" />
-                {t("Pay a supplier")}
+                <span className="hidden sm:inline">{t("Pay a supplier")}</span>
               </Button>
             )}
           </div>

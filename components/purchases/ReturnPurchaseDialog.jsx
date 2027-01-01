@@ -49,7 +49,7 @@ export default function ReturnPurchaseDialog({ purchase, mode, onClose }) {
       open
       onClose={onClose}
       title={cancel ? t("Cancel this purchase?") : t("Return to supplier")}
-      description={`${purchase.quantity} × ${purchase.productName} · ${purchase.company?.name || ""}`}
+      description={<><bdi dir="ltr">{purchase.quantity} × {purchase.productName}</bdi> · <bdi>{purchase.company?.name || ""}</bdi></>}
     >
       <form
         className="space-y-4"

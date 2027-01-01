@@ -92,7 +92,7 @@ export default function PurchaseThermalReceipt({ purchase }) {
         {balanceRows(purchase).map(([label, value]) => (
           <div key={label} className="flex justify-between">
             <span>{t(label)}</span>
-            <span>{value}</span>
+            <span className="ltr-text">{value}</span>
           </div>
         ))}
         <div className="flex justify-between font-bold">

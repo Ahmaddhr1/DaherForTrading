@@ -195,17 +195,21 @@ export default function CompanyPurchasesPage() {
                       <TableCell className="font-medium">{purchase.productName}</TableCell>
                       <TableCell className="text-center">${purchase.unitPrice.toFixed(2)}</TableCell>
                       <TableCell className="text-center">
-                        {purchase.quantity}
-                        {purchase.returnedQuantity > 0 && !purchase.cancelled && (
-                          <p className="text-xs text-gray-500 dark:text-gray-400">{t("{0} returned", { 0: purchase.returnedQuantity })}</p>
-                        )}
+                        <div className="text-end sm:text-center">
+                          {purchase.quantity}
+                          {purchase.returnedQuantity > 0 && !purchase.cancelled && (
+                            <p className="text-xs text-gray-500 dark:text-gray-400">{t("{0} returned", { 0: purchase.returnedQuantity })}</p>
+                          )}
+                        </div>
                       </TableCell>
                       <TableCell className="text-center font-medium">${purchase.total.toFixed(2)}</TableCell>
                       <TableCell className="text-center">
-                        <PurchaseStatusBadge purchase={purchase} />
-                        {purchaseStatus(purchase) === "partial" && (
-                          <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{t("{0} left", { 0: `$${dueOn(purchase).toFixed(2)}` })}</p>
-                        )}
+                        <div className="text-end sm:text-center">
+                          <PurchaseStatusBadge purchase={purchase} />
+                          {purchaseStatus(purchase) === "partial" && (
+                            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{t("{0} left", { 0: `$${dueOn(purchase).toFixed(2)}` })}</p>
+                          )}
+                        </div>
                       </TableCell>
                       <TableCell className="text-gray-500 dark:text-gray-400 text-sm">
                         {format(new Date(purchase.createdAt), "MMM d, yyyy HH:mm")}

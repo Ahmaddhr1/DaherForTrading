@@ -1,3 +1,4 @@
+import { NET_TOTAL, NET_QUANTITY } from "@/core/suppliers/purchaseBalance";
 import { connectToDB } from "@/core/platform/connectDb";
 import { recordPurchase } from "@/core/suppliers/purchaseService";
 import { respondError } from "@/core/shared/serviceError";
@@ -24,7 +25,7 @@ export async function GET(req, { params }) {
       return NextResponse.json({ message: "Company not found" }, { status: 404 });
     }
 
-    const query = { company: id };
+    const query = { company: company._id };
     if (startDateParam || endDateParam) {
       // The client resolves these to precise instants before sending them
       // (see core/shared/dateUtils.js localDayStartISO/localDayEndISO).
@@ -44,8 +45,8 @@ export async function GET(req, { params }) {
       {
         $group: {
           _id: null,
-          totalAmount: { $sum: "$total" },
-          totalQuantity: { $sum: "$quantity" },
+          totalAmount: { $sum: NET_TOTAL },
+          totalQuantity: { $sum: NET_QUANTITY },
         },
       },
     ]);

@@ -28,7 +28,7 @@ export function groupPurchasesByOrder(purchases) {
     const order = map.get(key) || { key, date: p.createdAt, items: [], total: 0, owed: 0 };
     order.items.push(p);
     order.total += Number(p.total) || 0;
-    if (!p.paid) order.owed += Number(p.total) || 0;
+    order.owed += Number(p.owed) || 0;
     if (new Date(p.createdAt) < new Date(order.date)) order.date = p.createdAt;
     map.set(key, order);
   }
@@ -49,7 +49,7 @@ export function groupPurchasesByProduct(purchases) {
     row.count += 1;
     row.quantity += Number(p.quantity) || 0;
     row.total += Number(p.total) || 0;
-    if (!p.paid) row.owed += Number(p.total) || 0;
+    row.owed += Number(p.owed) || 0;
     map.set(key, row);
   }
   return [...map.values()]
@@ -179,7 +179,7 @@ export default function CompanyStatementDoc({ statement, periodLabel, view = "or
                           <TableCell className="text-end text-gray-700 dark:text-gray-300 whitespace-nowrap">${purchase.total.toFixed(2)}</TableCell>
                           <TableCell className="text-center whitespace-nowrap">
                             <span className={`text-xs font-medium ${purchase.paid ? "text-green-700 dark:text-green-400" : "text-red-600 dark:text-red-400"}`}>
-                              {purchase.paid ? t("Paid") : t("Unpaid")}
+                              {purchase.paid ? t("Paid") : purchase.amountPaid > 0 ? t("{0} left", { 0: `$${purchase.owed.toFixed(2)}` }) : t("Unpaid")}
                             </span>
                           </TableCell>
                         </TableRow>

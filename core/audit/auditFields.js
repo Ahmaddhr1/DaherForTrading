@@ -212,6 +212,8 @@ const ACTION_VERBS = {
   markPaid: "marked paid",
   payment: "payment recorded",
   return: "return processed",
+  cancel: "cancelled",
+  refund: "cash refunded",
   update: "updated",
   restore: "backup restored",
   wipe: "all data deleted",
@@ -229,6 +231,7 @@ const ENTITY_WORDS = {
   recurringDisbursement: "Recurring disbursement",
   activityLog: "Activity log",
   settings: "Settings",
+  supplierPayment: "Supplier payment",
 };
 
 export function describeAction(action = "", tr = identity) {

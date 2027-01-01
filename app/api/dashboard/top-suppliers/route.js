@@ -1,3 +1,4 @@
+import { NET_TOTAL, NET_QUANTITY } from "@/core/suppliers/purchaseBalance";
 import { NextResponse } from "next/server";
 import { connectToDB } from "@/core/platform/connectDb";
 import Purchase from "@/core/suppliers/models/Purchase";
@@ -20,7 +21,7 @@ export async function GET(req) {
     const startDateParam = searchParams.get("startDate");
     const endDateParam = searchParams.get("endDate");
 
-    const match = {};
+    const match = { cancelled: { $ne: true } };
     if (startDateParam || endDateParam) {
       match.createdAt = {};
       if (startDateParam) match.createdAt.$gte = new Date(startDateParam);
@@ -41,11 +42,11 @@ export async function GET(req) {
       {
         $group: {
           _id: "$company",
-          purchased: { $sum: { $ifNull: ["$total", 0] } },
+          purchased: { $sum: NET_TOTAL },
           expectedRevenue: {
-            $sum: { $multiply: ["$quantity", { $ifNull: ["$productInfo.price", 0] }] },
+            $sum: { $multiply: [NET_QUANTITY, { $ifNull: ["$productInfo.price", 0] }] },
           },
-          quantity: { $sum: "$quantity" },
+          quantity: { $sum: NET_QUANTITY },
           purchasesCount: { $sum: 1 },
         },
       },

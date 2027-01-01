@@ -6,7 +6,7 @@ import Purchase from "@/core/suppliers/models/Purchase";
 // purchases for any one product/company pair are usually infrequent enough
 // that every data point is worth showing on the chart.
 export async function getSupplierPriceTrend(productId, { startDate, endDate } = {}) {
-  const query = { product: productId };
+  const query = { product: productId, cancelled: { $ne: true } };
   if (startDate || endDate) {
     query.createdAt = {};
     if (startDate) query.createdAt.$gte = new Date(startDate);

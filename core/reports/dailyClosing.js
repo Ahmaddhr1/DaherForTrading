@@ -19,8 +19,8 @@ export async function dailyClosing(start, end) {
     Payment.find(inDay).populate({ path: "customer", select: "fullName" }).select("amount source createdAt customer").sort({ createdAt: 1 }).lean(),
     SupplierPayment.find(inDay).populate({ path: "company", select: "name" }).select("amount createdAt company").sort({ createdAt: 1 }).lean(),
     Disbursement.find(inDay).select("description amount category createdAt").sort({ createdAt: 1 }).lean(),
-    Company.aggregate([{ $group: { _id: null, total: { $sum: "$debt" } } }]),
-    Customer.aggregate([{ $group: { _id: null, total: { $sum: "$debt" } } }]),
+    Company.aggregate([{ $group: { _id: null, total: { $sum: { $max: [0, "$debt"] } } } }]),
+    Customer.aggregate([{ $group: { _id: null, total: { $sum: { $max: [0, "$debt"] } } } }]),
     AppSettings.findOne({ key: "app" }).select("dollarRate").lean(),
     // Walk-in sales are paid in cash when made (no Payment record - there's
     // no customer), and their returns are refunded in cash.

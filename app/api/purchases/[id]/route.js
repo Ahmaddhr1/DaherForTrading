@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import { connectToDB } from "@/core/platform/connectDb";
 import Purchase from "@/core/suppliers/models/Purchase";
+import { unitsForPurchase } from "@/modules/serials/service";
 import { NextResponse } from "next/server";
 
 // GET one purchase, with its company populated - used by the purchase
@@ -18,7 +19,8 @@ export async function GET(_, { params }) {
     if (!purchase) {
       return NextResponse.json({ message: "Purchase not found" }, { status: 404 });
     }
-    return NextResponse.json(purchase, { status: 200 });
+    const units = (await unitsForPurchase(id)).filter((u) => u.status !== "sold");
+    return NextResponse.json({ ...purchase.toObject(), ...(units.length ? { units } : {}) }, { status: 200 });
   } catch (error) {
     return NextResponse.json(
       { message: "Error fetching purchase", error: error.message },

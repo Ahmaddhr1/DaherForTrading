@@ -80,7 +80,7 @@ const NewPurchasePage = () => {
       .then(([product]) => {
         if (!product) return;
         cache.loadStyle(product);
-        setRows([{ id: nextRowId++, productId: product._id, unitPrice: product.initialPrice?.toString() || "", quantity: "1", discount: "", expiryDate: "" }]);
+        setRows([{ id: nextRowId++, productId: product._id, unitPrice: (product.lastPurchasePrice ?? product.initialPrice)?.toString() || "", quantity: "1", discount: "", expiryDate: "" }]);
       })
       .catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -94,10 +94,10 @@ const NewPurchasePage = () => {
       prev.map((row) => {
         if (row.id !== id) return row;
         const updated = { ...row, [field]: value };
-        // Prefill the unit price with the product's current cost when selected
+        // Prefill the unit price with the last price paid for it
         if (field === "productId") {
           const product = cache.get(value);
-          updated.unitPrice = product?.initialPrice?.toString() || "";
+          updated.unitPrice = (product?.lastPurchasePrice ?? product?.initialPrice)?.toString() || "";
         }
         return updated;
       })
@@ -385,7 +385,7 @@ const NewPurchasePage = () => {
               {!paid && (
                 <p className="text-xs text-amber-700 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-900/50 rounded-md p-2">
                   {t(
-                    "This purchase is unpaid — the full total will be added to what we owe this company."
+                    "This purchase is unpaid — the full total will be added to what we owe this company. You can pay it later, all at once or in parts."
                   )}
                 </p>
               )}

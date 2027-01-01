@@ -462,9 +462,9 @@ export default function CompaniesPage() {
                           </div>
                           <div className="text-end shrink-0">
                             <p className={`text-lg font-bold ${hasDebt ? "text-red-600" : "text-gray-900 dark:text-gray-100"}`}>
-                              ${Number(company.debt || 0).toLocaleString()}
+                              ${Math.abs(Number(company.debt || 0)).toLocaleString()}
                             </p>
-                            <p className="text-[11px] text-gray-500 dark:text-gray-400">{t("balance")}</p>
+                            <p className="text-[11px] text-gray-500 dark:text-gray-400">{company.debt < 0 ? t("credit") : t("balance")}</p>
                           </div>
                         </div>
 

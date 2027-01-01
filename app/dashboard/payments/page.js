@@ -43,6 +43,7 @@ import {
 import { format } from "@/core/shared/i18n/date";
 import { useHasPermission } from "@/core/platform/useHasPermission";
 import Link from "next/link";
+import { MoneyForm } from "@/components/payments/MoneyForm";
 import SupplierPaymentsView from "@/components/payments/SupplierPaymentsView";
 
 const SORT_OPTIONS = [
@@ -51,6 +52,8 @@ const SORT_OPTIONS = [
   { value: "amountDesc", label: "Amount: High to Low" },
   { value: "amountAsc", label: "Amount: Low to High" },
 ];
+
+const signed = (n) => `${n < 0 ? "-" : ""}$${Math.abs(n).toLocaleString()}`;
 
 const PAGE_SIZE_OPTIONS = [10, 20, 50];
 
@@ -75,6 +78,9 @@ export default function PaymentsPage() {
   // "suppliers" = payments made to companies when a purchase is marked paid.
   const [view, setView] = useState("customers");
   const { hasPermission: canManagePayments } = useHasPermission("canManagePayments");
+
+  const { hasPermission: canRecordPurchases } = useHasPermission("canRecordPurchases");
+  const [payOpen, setPayOpen] = useState(false);
 
   const queryClient = useQueryClient();
 
@@ -181,6 +187,12 @@ export default function PaymentsPage() {
                 <span className="hidden sm:inline">{t("Make a Payment")}</span>
               </Button>
             )}
+            {canRecordPurchases && view === "suppliers" && (
+              <Button data-keep-label onClick={() => setPayOpen(true)} className="flex items-center gap-2 shrink-0">
+                <Plus className="h-4 w-4" />
+                {t("Pay a supplier")}
+              </Button>
+            )}
           </div>
         </div>
 
@@ -206,7 +218,7 @@ export default function PaymentsPage() {
         </div>
 
         {view === "suppliers" ? (
-          <SupplierPaymentsView />
+          <SupplierPaymentsView payOpen={payOpen} onPayClose={() => setPayOpen(false)} />
         ) : (
         <>
         {/* Summary */}
@@ -373,17 +385,18 @@ export default function PaymentsPage() {
                       )}
                     </TableCell>
                     <TableCell className="text-center font-semibold text-green-600">
-                      +${payment.amount.toLocaleString()}
+                      {payment.amount < 0 ? <span className="text-red-600">-${Math.abs(payment.amount).toLocaleString()}</span> : `+$${payment.amount.toLocaleString()}`}
                     </TableCell>
                     <TableCell className="text-center text-gray-600 dark:text-gray-400">
-                      ${payment.previousDebt.toLocaleString()}
+                      {signed(payment.previousDebt)}
                     </TableCell>
                     <TableCell className="text-center">
-                      <Badge variant={payment.newDebt > 0 ? "destructive" : "default"} className={payment.newDebt === 0 ? "bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-400" : ""}>
-                        ${payment.newDebt.toLocaleString()}
+                      <Badge variant={payment.newDebt > 0 ? "destructive" : "default"} className={payment.newDebt <= 0 ? "bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-400" : ""}>
+                        {signed(payment.newDebt)}
                       </Badge>
                     </TableCell>
                     <TableCell className="text-sm">
+                      {payment.source === "refund" && <p className="mb-1 text-xs font-medium text-gray-700 dark:text-gray-300">{t("Cash given back")}</p>}
                       {payment.order ? (
                         <Link
                           href={`/dashboard/invoices/${payment.order}`}
@@ -392,7 +405,7 @@ export default function PaymentsPage() {
                           {t("Order #")}{String(payment.order).slice(-6).toUpperCase()}
                         </Link>
                       ) : (
-                        <span className="text-xs text-gray-500 dark:text-gray-400">{t("Manual payment")}</span>
+                        payment.source !== "refund" && <span className="text-xs text-gray-500 dark:text-gray-400">{t("Manual payment")}</span>
                       )}
                     </TableCell>
                     <TableCell className="text-gray-500 dark:text-gray-400 text-sm">
@@ -612,10 +625,23 @@ function MakePaymentForm({ onSuccess }) {
       {selectedCustomer && (
         <div className="space-y-4">
           <p className="text-sm text-gray-600 dark:text-gray-400">
-            {t("Current debt:")} <span className="font-semibold text-red-600">${currentDebt.toLocaleString()}</span>
+            {currentDebt < 0 ? t("Credit:") : t("Current debt:")}{" "}
+            <span className={`font-semibold ${currentDebt > 0 ? "text-red-600" : "text-green-600"}`}>${Math.abs(currentDebt).toLocaleString()}</span>
           </p>
 
-          {currentDebt <= 0 ? (
+          {currentDebt < 0 ? (
+            <MoneyForm
+              key={`credit-${currentDebt}`}
+              max={-currentDebt}
+              maxLabel={t("Their credit")}
+              leftLabel={t("Credit left after this")}
+              hint={t("This customer paid for something they returned. Give it back in cash, or leave it for their next order.")}
+              confirmLabel={t("Give cash back")}
+              success="Cash refund recorded"
+              save={(cash) => axios.post("/api/payments", { customerId: selectedCustomer._id, amount: cash, refund: true })}
+              onDone={onSuccess}
+            />
+          ) : currentDebt === 0 ? (
             <div className="text-center py-6 text-green-600 flex flex-col items-center gap-2">
               <CheckCircle className="h-8 w-8" />
               <p className="font-medium">{t("This customer has no outstanding debt.")}</p>

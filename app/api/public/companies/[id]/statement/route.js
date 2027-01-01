@@ -1,3 +1,4 @@
+import { BALANCE_FIELDS, forStatement, statementTotals } from "@/core/suppliers/purchaseBalance";
 import { connectToDB } from "@/core/platform/connectDb";
 import Company from "@/core/suppliers/models/Company";
 import Purchase from "@/core/suppliers/models/Purchase";
@@ -17,31 +18,18 @@ export async function GET(req, { params }) {
       return NextResponse.json({ message: "Company not found" }, { status: 404 });
     }
 
-    const purchases = await Purchase.find({ company: company._id })
-      .select("productName quantity unitPrice total paid createdAt")
-      .sort({ createdAt: -1 });
-
-    const totals = purchases.reduce(
-      (acc, p) => ({
-        totalPurchased: acc.totalPurchased + p.total,
-        totalPaid: acc.totalPaid + (p.paid ? p.total : 0),
-        totalOwed: acc.totalOwed + (p.paid ? 0 : p.total),
-      }),
-      { totalPurchased: 0, totalPaid: 0, totalOwed: 0 }
-    );
+    const found = await Purchase.find({ company: company._id })
+      .select(`${BALANCE_FIELDS} productName unitPrice createdAt batchId`)
+      .sort({ createdAt: -1 })
+      .lean();
+    // What was sent back (or cancelled) isn't part of the account any more.
+    const purchases = found.map((p) => ({ ...forStatement(p), batchId: p.batchId || null })).filter((p) => p.quantity > 0);
+    const totals = statementTotals(purchases);
 
     return NextResponse.json(
       {
         name: company.name,
-        purchases: purchases.map((p) => ({
-          _id: p._id,
-          productName: p.productName,
-          quantity: p.quantity,
-          unitPrice: p.unitPrice,
-          total: p.total,
-          paid: p.paid,
-          createdAt: p.createdAt,
-        })),
+        purchases,
         totals,
       },
       { status: 200 }

@@ -409,9 +409,9 @@ export default function CustomersPage() {
                           </div>
                           <div className="text-end shrink-0">
                             <p className={`text-lg font-bold ${hasDebt ? "text-red-600" : "text-gray-900 dark:text-gray-100"}`}>
-                              ${Number(customer.debt || 0).toLocaleString()}
+                              ${Math.abs(Number(customer.debt || 0)).toLocaleString()}
                             </p>
-                            <p className="text-[11px] text-gray-500 dark:text-gray-400">{t("debt")}</p>
+                            <p className="text-[11px] text-gray-500 dark:text-gray-400">{customer.debt < 0 ? t("credit") : t("debt")}</p>
                           </div>
                         </div>
 

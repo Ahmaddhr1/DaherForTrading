@@ -35,6 +35,7 @@ const TYPE_LABELS = {
   // Only ever created programmatically (see core/orders/models/Return.js) - never a
   // manual option below, but still needs a label/badge to display.
   returned: "Customer Return",
+  supplierReturn: "Returned to supplier",
 };
 
 const TYPE_BADGE_CLASSES = {
@@ -43,10 +44,11 @@ const TYPE_BADGE_CLASSES = {
   expired: "bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-400",
   correction: "bg-primary/10 text-gray-800 dark:text-gray-200",
   other: "bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200",
+  supplierReturn: "bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200",
   returned: "bg-emerald-100 dark:bg-emerald-900/30 text-emerald-800 dark:text-emerald-400",
 };
 
-const MANUAL_TYPE_OPTIONS = Object.entries(TYPE_LABELS).filter(([value]) => value !== "returned");
+const MANUAL_TYPE_OPTIONS = Object.entries(TYPE_LABELS).filter(([value]) => value !== "returned" && value !== "supplierReturn");
 
 const EMPTY_FORM = { type: "damaged", quantityChange: "", reason: "", unit: "box" };
 

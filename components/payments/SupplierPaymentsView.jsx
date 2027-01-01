@@ -14,11 +14,14 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { TableSkeleton } from "@/components/ui/skeleton-patterns";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { PaySupplierModal } from "@/components/payments/SupplierMoney";
 import { getTodayDateString, localDayStartISO, localDayEndISO } from "@/core/shared/dateUtils";
 
 // "Supplier payments" view of the Payments tab: money paid to companies,
-// created when an unpaid purchase is marked as paid.
-export default function SupplierPaymentsView() {
+// recorded here with "Pay a supplier", or from a purchase.
+const signed = (n) => `${n < 0 ? "-" : ""}$${Math.abs(n).toLocaleString()}`;
+
+export default function SupplierPaymentsView({ payOpen, onPayClose }) {
   const t = useT();
   const [searchInput, setSearchInput] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
@@ -65,6 +68,7 @@ export default function SupplierPaymentsView() {
 
   return (
     <>
+      <PaySupplierModal open={payOpen} onClose={onPayClose} />
       <Card className="shadow-sm border-gray-200 dark:border-gray-800 mb-6">
         <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <div className="flex items-center gap-2 text-gray-700 dark:text-gray-300">
@@ -139,7 +143,7 @@ export default function SupplierPaymentsView() {
             <p className="text-gray-500 dark:text-gray-400 text-lg mb-1">{t("No supplier payments found")}</p>
             <p className="text-sm text-gray-500 dark:text-gray-400">
               {t(
-                "Mark an unpaid purchase as paid from a company's purchase history to record one."
+                "Use \"Pay a supplier\" above to record one."
               )}
             </p>
           </CardContent>
@@ -182,17 +186,18 @@ export default function SupplierPaymentsView() {
                     }) : "—"}
                   </TableCell>
                   <TableCell className="text-center font-semibold text-violet-600">
-                    -${p.amount.toLocaleString()}
+                    {p.amount < 0 ? "+" : "-"}${Math.abs(p.amount).toLocaleString()}
+                    {p.amount < 0 && <p className="text-xs font-normal text-gray-500 dark:text-gray-400">{t("Money back")}</p>}
                   </TableCell>
                   <TableCell className="text-center text-gray-600 dark:text-gray-400">
-                    ${p.previousDebt.toLocaleString()}
+                    {signed(p.previousDebt)}
                   </TableCell>
                   <TableCell className="text-center">
                     <Badge
                       variant={p.newDebt > 0 ? "destructive" : "default"}
-                      className={p.newDebt === 0 ? "bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-400" : ""}
+                      className={p.newDebt <= 0 ? "bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-400" : ""}
                     >
-                      ${p.newDebt.toLocaleString()}
+                      {signed(p.newDebt)}
                     </Badge>
                   </TableCell>
                   <TableCell className="text-sm text-gray-500 dark:text-gray-400">

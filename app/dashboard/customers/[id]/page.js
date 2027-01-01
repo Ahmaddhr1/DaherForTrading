@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -8,6 +9,7 @@ import { User, Phone, Layers, StickyNote, Pencil, Package, Eye, FileText, PhoneC
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { PageHeaderSkeleton, FormSkeleton } from "@/components/ui/skeleton-patterns";
+import { MoneyDialog } from "@/components/payments/MoneyForm";
 import { useT } from "@/core/shared/i18n/LangProvider";
 import { format } from "@/core/shared/i18n/date";
 import { useHasPermission } from "@/core/platform/useHasPermission";
@@ -23,6 +25,8 @@ export default function CustomerViewPage() {
   const { hasPermission: canEdit } = useHasPermission("canEditCustomers");
   const { hasPermission: canCreateOrders } = useHasPermission("canCreateOrders");
 
+  const { hasPermission: canManagePayments } = useHasPermission("canManagePayments");
+  const [refundOpen, setRefundOpen] = useState(false);
   const { data: customer, isLoading, isError } = useQuery({
     queryKey: ["customer", id],
     queryFn: async () => (await axios.get(`/api/customers/${id}`)).data,
@@ -57,6 +61,19 @@ export default function CustomerViewPage() {
 
   return (
     <div className="min-h-screen bg-gray-50/30 dark:bg-gray-900/30 py-8">
+      {refundOpen && debt < 0 && (
+        <MoneyDialog
+          open
+          onClose={() => setRefundOpen(false)}
+          title={t("Give cash back to {0}", { 0: customer.fullName })}
+          max={-debt}
+          maxLabel={t("Their credit")}
+          leftLabel={t("Credit left after this")}
+          confirmLabel={t("Give cash back")}
+          success="Cash refund recorded"
+          save={(amount) => axios.post("/api/payments", { customerId: id, amount, refund: true })}
+        />
+      )}
       <div className="container mx-auto px-4">
         <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
@@ -114,9 +131,12 @@ export default function CustomerViewPage() {
             <CardHeader className="pb-2"><CardTitle className="text-lg">{t("Customer Summary")}</CardTitle></CardHeader>
             <CardContent className="space-y-3">
               <div className={`rounded-lg border p-4 ${debt > 0 ? "border-red-200 bg-red-50 dark:border-red-900/50 dark:bg-red-900/20" : "border-green-200 bg-green-50 dark:border-green-900/50 dark:bg-green-900/20"}`}>
-                <p className="flex items-center gap-1.5 text-sm text-gray-600 dark:text-gray-400"><DollarSign className="h-4 w-4" />{t("Amount Owed")}</p>
-                <p className={`text-2xl font-bold ${debt > 0 ? "text-red-600 dark:text-red-400" : "text-green-700 dark:text-green-400"}`}>${debt.toLocaleString()}</p>
-                <p className="text-xs text-gray-500 dark:text-gray-400">{debt > 0 ? t("Customer Has Debt") : t("No Outstanding Debt")}</p>
+                <p className="flex items-center gap-1.5 text-sm text-gray-600 dark:text-gray-400"><DollarSign className="h-4 w-4" />{debt < 0 ? t("Their credit") : t("Amount Owed")}</p>
+                <p className={`text-2xl font-bold ${debt > 0 ? "text-red-600 dark:text-red-400" : "text-green-700 dark:text-green-400"}`}>${Math.abs(debt).toLocaleString()}</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400">{debt > 0 ? t("Customer Has Debt") : debt < 0 ? t("Used on their next order, or give it back in cash") : t("No Outstanding Debt")}</p>
+                {debt < 0 && canManagePayments && (
+                  <Button size="sm" className="mt-3 w-full" onClick={() => setRefundOpen(true)}>{t("Give cash back")}</Button>
+                )}
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-gray-600 dark:text-gray-400">{t("Total Orders")}</span>

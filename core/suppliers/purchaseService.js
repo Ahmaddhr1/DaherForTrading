@@ -7,6 +7,8 @@ import Purchase from "@/core/suppliers/models/Purchase";
 import { recordSupplierPayment } from "@/core/payments/recordPayment";
 import { logActivity } from "@/core/audit/activityLog";
 import { auditView, snapshotChanges, extraChange } from "@/core/audit/audit";
+import { unitCostOf, receiveStock } from "@/core/suppliers/costPrice";
+import { settlePurchases } from "@/core/suppliers/supplierBalance";
 import { ServiceError } from "@/core/shared/serviceError";
 
 // input: { productId, unitPrice, quantity, discount, taxRate, paid, batchId, expiryDate } -> the purchase
@@ -44,6 +46,12 @@ export async function recordPurchase({ companyId, input, user }) {
 
   const isPaid = !!paid;
 
+  // Stock goes up, and the cost price becomes the average of old and new.
+  const unitCost = unitCostOf(afterDiscount, numericQuantity);
+  const received = await receiveStock(productId, { quantity: numericQuantity, unitCost, unitPrice: numericUnitPrice });
+  if (!received) throw new ServiceError(404, { message: "Product not found" });
+  const { stockBefore, costBefore, costAfter } = received;
+
   const purchase = await Purchase.create({
     company: id,
     product: productId,
@@ -55,14 +63,13 @@ export async function recordPurchase({ companyId, input, user }) {
     taxAmount: numericTaxAmount,
     total,
     paid: isPaid,
+    amountPaid: isPaid ? total : 0,
+    unitCost,
+    stockBefore,
+    costBefore,
+    costAfter,
     batchId: typeof batchId === "string" && batchId ? batchId.slice(0, 64) : undefined,
     expiryDate: expiryDate && !isNaN(new Date(expiryDate)) ? new Date(expiryDate) : null,
-  });
-
-  // Restock the product and refresh its cost basis to the new unit price.
-  await Product.findByIdAndUpdate(productId, {
-    $inc: { quantity: numericQuantity },
-    $set: { initialPrice: numericUnitPrice },
   });
 
   // A purchase paid upfront is money paid to the supplier on the spot, so it
@@ -83,6 +90,8 @@ export async function recordPurchase({ companyId, input, user }) {
     $push: { purchases: purchase._id },
     $inc: { debt: isPaid ? 0 : total },
   });
+  // A credit we have with them pays for it first.
+  if (!isPaid) await settlePurchases(id);
 
   await logActivity({
     admin: user,
@@ -92,13 +101,13 @@ export async function recordPurchase({ companyId, input, user }) {
     entityLabel: `${numericQuantity} x ${product.name}`,
     changes: [
       ...snapshotChanges("Purchase", await auditView("Purchase", purchase), "create"),
-      extraChange("product.quantity", `${product.name} — Stock quantity`, product.quantity, product.quantity + numericQuantity, "number"),
-      extraChange("product.initialPrice", `${product.name} — Cost price`, product.initialPrice, numericUnitPrice, "money"),
+      extraChange("product.quantity", `${product.name} — Stock quantity`, stockBefore, stockBefore + numericQuantity, "number"),
+      extraChange("product.initialPrice", `${product.name} — Cost price`, costBefore, costAfter, "money"),
       extraChange("company.debt", `${company.name} — Debt (owed to them)`, company.debt, company.debt + (isPaid ? 0 : total), "money"),
     ],
     summary: `Recorded a purchase of ${numericQuantity} x "${product.name}" from ${company.name} for $${total.toFixed(2)}`,
     metadata: { companyId: id, productId, unitPrice: numericUnitPrice, quantity: numericQuantity, discount: numericDiscount, taxRate: numericTaxRate, paid: isPaid },
   });
 
-  return purchase;
+  return Purchase.findById(purchase._id);
 }

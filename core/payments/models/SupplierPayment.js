@@ -9,6 +9,7 @@ const supplierPaymentSchema = new mongoose.Schema(
     company: { type: mongoose.Types.ObjectId, ref: "Company", required: true },
     // The purchase this payment settled, when it came from one.
     purchase: { type: mongoose.Types.ObjectId, ref: "Purchase", default: null },
+    // Below 0: the supplier gave us money back.
     amount: { type: Number, required: true },
     // What we owed this company before/after the payment.
     previousDebt: { type: Number, required: true },

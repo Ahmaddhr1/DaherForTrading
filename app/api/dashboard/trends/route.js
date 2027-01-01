@@ -1,3 +1,4 @@
+import { NET_TOTAL } from "@/core/suppliers/purchaseBalance";
 import { NextResponse } from "next/server";
 import { connectToDB } from "@/core/platform/connectDb";
 import Order from "@/core/orders/models/Orders";
@@ -49,7 +50,7 @@ export async function GET(req) {
         {
           $group: {
             _id: { $dateToString: { format: dateFormat, date: "$createdAt", timezone } },
-            purchasesTotal: { $sum: "$total" },
+            purchasesTotal: { $sum: NET_TOTAL },
           },
         },
       ]),

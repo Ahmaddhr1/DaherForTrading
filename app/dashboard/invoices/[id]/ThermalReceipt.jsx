@@ -141,7 +141,7 @@ export default function ThermalReceipt({ order }) {
             <div className="thermal-rule my-1" />
             <div className="flex justify-between font-bold">
               <span>{t("Customer Total Debt")}</span>
-              <span>${customerDebt.toFixed(2)}</span>
+              <span>{customerDebt < 0 ? "-" : ""}${Math.abs(customerDebt).toFixed(2)}</span>
             </div>
           </>
         )}

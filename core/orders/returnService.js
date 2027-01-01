@@ -13,12 +13,13 @@ import { STOCK_EPS, round2 } from "@/core/products/pieces";
 import { roundStock } from "@/core/orders/pieceLines";
 import { lineKey, perUnit, lineNet, returnedPerLine, returnRefund } from "@/core/orders/returnMath";
 import { owedOn, setOwed, claimOrder, CHANGED } from "@/core/orders/orderBalance";
+import { refundCustomerCredit } from "@/core/payments/recordPayment";
 import { applyUnallocatedPayments } from "@/core/payments/applyPayments";
 
 // input: { items: [{ productId | name, quantity, line? }], reason, restocked } -> the Return
 export async function processReturn({ orderId, input, admin }) {
   const id = orderId;
-  const { items, reason, restocked } = input;
+  const { items, reason, restocked, cashBack } = input;
 
   if (!Array.isArray(items) || items.length === 0) {
     throw new ServiceError(400, { error: "Select at least one item to return" });
@@ -158,6 +159,14 @@ export async function processReturn({ orderId, input, admin }) {
     await applyUnallocatedPayments(customer._id);
   }
 
+  // They had already paid for it and want the money, not a credit.
+  const credit = Math.min(totalRefundAmount, Math.max(0, -newDebt));
+  const given = cashBack && credit > 0 ? await refundCustomerCredit({ customerId: customer._id, amount: credit, order: order._id }) : null;
+  if (given) {
+    returnDoc.cashBack = credit;
+    await returnDoc.save();
+  }
+
   await logActivity({
     admin,
     action: "order.return",
@@ -177,7 +186,8 @@ export async function processReturn({ orderId, input, admin }) {
       extraChange("return.refund", "Refund amount", null, totalRefundAmount, "money"),
       extraChange("return.restocked", "Returned to stock", null, shouldRestock, "bool"),
       extraChange("return.reason", "Reason", null, reason?.trim() || null),
-      walkIn ? null : extraChange("customer.debt", "Customer debt", previousDebt, newDebt, "money"),
+      walkIn ? null : extraChange("customer.debt", "Customer debt", previousDebt, given ? given.newDebt : newDebt, "money"),
+      given ? extraChange("return.cashBack", "Cash given back", null, credit, "money") : null,
     ],
     summary: walkIn
       ? `Refunded $${totalRefundAmount.toFixed(2)} in cash for a walk-in sale (order ${order._id})`

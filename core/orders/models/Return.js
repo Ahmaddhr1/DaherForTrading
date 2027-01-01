@@ -37,6 +37,8 @@ const returnSchema = new mongoose.Schema(
     // Whether returned items were added back to inventory (unchecked for
     // damaged/unsellable stock - still refunded, just not restocked).
     restocked: { type: Boolean, default: true },
+    // Part of the refund handed back in cash (the rest lowers the debt or stays as credit).
+    cashBack: { type: Number, default: 0 },
     totalRefundAmount: { type: Number, required: true },
     reason: { type: String, trim: true },
     // Customer.debt before/after this return, for an audit trail - same
